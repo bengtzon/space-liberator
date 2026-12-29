@@ -41,9 +41,95 @@
     stage4: { bpm: 80, root: 45, scale: 'phrygian', form: ['intro', 'calm', 'build', 'build'], loop: true },
     midboss: { bpm: 132, root: 47, scale: 'phrygian', form: ['break', 'rush', 'drive', 'build', 'rush', 'peak', 'break', 'rush', 'peak'], loop: true },
     boss: { bpm: 148, root: 48, scale: 'harmonic', form: ['build', 'rush', 'peak', 'drive', 'rush', 'break', 'build', 'peak', 'rush', 'peak', 'drive', 'rush'], loop: true },
-    victory: { bpm: 108, root: 55, scale: 'major', form: ['peak', 'drive', 'calm', 'peak'], loop: true },
-    gameover: { bpm: 72, root: 50, scale: 'minor', form: ['calm', 'intro', 'calm'], loop: true }
+    gameover: { bpm: 72, root: 50, scale: 'minor', form: ['calm', 'intro', 'calm'], loop: true },
+    // Mission 2: storm, ruined city, canyon, camp and the yard before the boss.
+    stage5: { bpm: 124, root: 47, scale: 'dorian', form: ['intro', 'break', 'drive', 'build', 'peak', 'calm', 'drive', 'rush', 'peak'], loop: true },
+    stage6: { bpm: 100, root: 53, scale: 'minor', form: ['calm', 'calm', 'drive', 'break', 'build', 'peak', 'drive'], loop: true },
+    stage7: { bpm: 132, root: 52, scale: 'phrygian', form: ['drive', 'break', 'build', 'rush', 'drive', 'peak', 'break', 'rush', 'peak'], loop: true },
+    stage8: { bpm: 116, root: 57, scale: 'harmonic', form: ['build', 'drive', 'calm', 'drive', 'build', 'peak', 'break', 'peak'], loop: true },
+    midboss2: { bpm: 144, root: 44, scale: 'harmonic', form: ['build', 'rush', 'break', 'peak', 'rush', 'drive', 'rush', 'peak', 'build'], loop: true },
+    boss2: { bpm: 156, root: 46, scale: 'phrygian', form: ['intro', 'build', 'rush', 'peak', 'rush', 'break', 'drive', 'peak', 'build', 'rush', 'peak', 'drive', 'rush'], loop: true },
+    briefing: { bpm: 84, root: 50, scale: 'minor', form: ['intro', 'calm', 'break', 'intro'], loop: true },
+    result: { bpm: 96, root: 57, scale: 'major', form: ['calm', 'drive', 'calm'], loop: true }
   };
+
+  // ---- the hymn -----------------------------------------------------------
+  // An original melody in major, written out by hand: [beat, length, scale degree].
+  const HYMN_A = [
+    [[0, 1.5, 4], [1.5, 0.5, 2], [2, 2, 5]],
+    [[0, 1, 4], [1, 1, 3], [2, 2, 1]],
+    [[0, 1.5, 2], [1.5, 0.5, 4], [2, 1, 7], [3, 1, 6]],
+    [[0, 3, 4], [3, 1, 2]]
+  ];
+  const HYMN_B = [
+    [[0, 1.5, 5], [1.5, 0.5, 4], [2, 2, 7]],
+    [[0, 1, 8], [1, 1, 7], [2, 2, 4]],
+    [[0, 1, 5], [1, 1, 6], [2, 1, 7], [3, 1, 9]],
+    [[0, 4, 7]]
+  ];
+  const HYMN_CHORDS = [0, 4, 5, 0, 3, 4, 3, 0];
+  const HYMN_BPM = 92, HYMN_ROOT = 50;
+
+  // It grows quickly enough for the victory scene: one lonely voice for four bars,
+  // strings, then choir, and the full orchestra from the ninth bar (about 21 s).
+  // After that come a descant verse, a quieter reprise and the full sound once more.
+  function hymn() {
+    const tune = HYMN_A.concat(HYMN_B);
+    const bars = [];
+    for (let n = 0; n < 40; n++) {
+      const i = n % 8, melodyBar = tune[i], chord = HYMN_CHORDS[i];
+      const stage = n < 4 ? 'solo' : n < 6 ? 'strings' : n < 8 ? 'choir' : n < 16 ? 'full' :
+        n < 24 ? 'descant' : n < 32 ? 'reprise' : 'finale';
+      const big = stage === 'full' || stage === 'descant' || stage === 'finale';
+      const bar = [];
+      const sing = (inst, octave, vel, shift) => {
+        for (const [t, len, d] of melodyBar) add(bar, inst, t, len * 0.97, note(HYMN_ROOT + octave, 'major', d + (shift || 0)), vel);
+      };
+      for (const step of [0, 2, 4]) add(bar, 'pad', 0, 3.95, note(HYMN_ROOT, 'major', chord + step), stage === 'solo' ? 0.35 : 0.9);
+      if (stage === 'solo' || stage === 'strings') sing('voice', 12, 0.95);
+      if (stage === 'strings' || stage === 'reprise') {
+        add(bar, 'bass', 0, 3.8, note(HYMN_ROOT - 12, 'major', chord), 0.6);
+        for (let k = 0; k < 4; k++) add(bar, 'arp', k, 0.8, note(HYMN_ROOT + 12, 'major', chord + [0, 4, 2, 4][k]), 0.35);
+      }
+      if (stage === 'choir' || stage === 'reprise') sing('choir', 0, stage === 'choir' ? 0.8 : 0.7);
+      if (stage === 'choir' || big) {
+        add(bar, 'bass', 0, 1.9, note(HYMN_ROOT - 12, 'major', chord), 0.85);
+        add(bar, 'bass', 2, 1.9, note(HYMN_ROOT - 12, 'major', chord + (i % 2 ? 4 : 0)), 0.75);
+        add(bar, 'timp', 0, 0.6, note(HYMN_ROOT - 12, 'major', chord), stage === 'choir' ? 0.5 : 0.9);
+      }
+      if (big) {
+        // Full choir in two octaves, brass in thirds below, drums and bells.
+        sing('choir', 0, 1);
+        sing('choir', 12, 0.75);
+        sing('brass', 0, 0.8, -2);
+        add(bar, 'kick', 0, 0.2, 0, 0.8);
+        add(bar, 'snare', 1, 0.2, 0, 0.5);
+        add(bar, 'snare', 3, 0.2, 0, 0.5);
+        add(bar, 'snare', 3.5, 0.2, 0, 0.35);
+        if (i % 4 === 0) add(bar, 'crash', 0, 2, 0, 0.9);
+        if (i % 2) add(bar, 'timp', 3, 0.5, note(HYMN_ROOT - 12, 'major', chord + 4), 0.8);
+        for (let k = 0; k < 2; k++) add(bar, 'bell', k * 2, 1.6, note(HYMN_ROOT + 24, 'major', chord + [2, 4][k]), 0.6);
+      }
+      if (stage === 'descant') sing('voice', 12, 0.7, 2);
+      if ((stage === 'choir' || big) && i === 7) {
+        for (let t = 2; t < 4; t += 0.25) add(bar, 'timp', t, 0.2, note(HYMN_ROOT - 12, 'major', chord), 0.3 + t * 0.12);
+      }
+      bar.sort((x, y) => x.t - y.t);
+      bars.push(bar);
+    }
+    return bars;
+  }
+
+  // The hymn's first phrase, heard softly in other music.
+  function hint(bars, from, root, inst, vel) {
+    HYMN_A.forEach((melodyBar, i) => {
+      const bar = bars[from + i];
+      // Makes room for it.
+      for (let k = bar.length - 1; k >= 0; k--) if (bar[k].inst === 'lead' || bar[k].inst === 'arp') bar.splice(k, 1);
+      for (const [t, len, d] of melodyBar) add(bar, inst, t, len * 0.95, note(root, 'major', d), vel);
+      bar.sort((x, y) => x.t - y.t);
+    });
+  }
 
   function note(midiRoot, scale, degree) {
     const s = SCALES[scale];
@@ -194,12 +280,21 @@
   const cache = {};
   function compose(name) {
     if (cache[name]) return cache[name];
+    if (name === 'anthem') return (cache[name] = { name, bpm: HYMN_BPM, bars: hymn(), loop: true });
     const theme = THEMES[name];
     let seed = 7;
     for (const ch of name) seed = (Math.imul(seed, 31) + ch.charCodeAt(0)) >>> 0;
     const rng = SL.createRng(seed);
     const bars = [];
     theme.form.forEach((feel, i) => bars.push(...phrase(theme, feel, rng, i)));
+    // Quiet reminders of the hymn: in the title music and in the result.
+    // The title is in D dorian, which has the notes of C major: the hymn is sung in C.
+    if (name === 'title') {
+      hint(bars, 12, theme.root + 10, 'voice', 0.55);
+      hint(bars, 36, theme.root + 10, 'bell', 0.6);
+    }
+    // Early, so that it is heard while the result is on screen.
+    if (name === 'result') hint(bars, 2, theme.root + 12, 'voice', 0.6);
     cache[name] = { name, bpm: theme.bpm, bars, loop: theme.loop };
     return cache[name];
   }
@@ -208,13 +303,18 @@
   function themeFor(flow) {
     if (flow.state === 'demo') return 'title';
     if (flow.state === 'coin') return null;
-    if (flow.state === 'victory') return 'victory';
-    if (flow.state === 'entry' || flow.state === 'gameover') return flow.world && flow.world.won ? 'victory' : 'gameover';
+    if (flow.state === 'select' || flow.state === 'briefing') return 'briefing';
+    if (flow.state === 'victory') return 'anthem';
+    // After the last mission the hymn goes on to the end, without starting over.
+    if (flow.state === 'result') return flow.mission === SL.missions.length - 1 ? 'anthem' : 'result';
+    if (flow.state === 'entry' || flow.state === 'gameover') return flow.world && flow.world.won ? 'anthem' : 'gameover';
     const world = flow.world;
     if (!world.live) return null;
-    if (world.boss) return world.boss.dying ? 'victory' : 'boss';
+    // The hymn rises as soon as a boss falls.
+    if (world.boss) return world.boss.dying ? 'anthem' : world.mission ? 'boss2' : 'boss';
     if (world.enemies.some(e => e.type === 'foreman')) return 'midboss';
-    return 'stage' + (world.level ? world.level.section : 0);
+    if (world.enemies.some(e => e.type === 'stormcaller')) return 'midboss2';
+    return 'stage' + (world.level ? world.level.data.sections[world.level.section].look : 0);
   }
 
   SL.composer = { THEMES, compose, themeFor };

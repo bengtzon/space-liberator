@@ -1,14 +1,16 @@
-// Parallax background with one environment per part of the station. Everything here
-// is dark and low in contrast, so it is never mistaken for shots, walls or obstacles.
+// Parallax backgrounds, one environment per part of each mission. Everything here is
+// dark and low in contrast, so it is never mistaken for shots, walls or obstacles.
 (function (SL) {
   'use strict';
   const C = SL.CONFIG;
   const R = SL.art.RAMPS;
-  const TILE = 960;
+  const TILE = 1280;
+  const H = C.height;
+  const MID = H / 2;
   const gfx = SL.gfx;
 
   function layer(paint, seed) {
-    const c = gfx.canvas(TILE, C.height);
+    const c = gfx.canvas(TILE, H);
     paint(c.getContext('2d'), SL.createRng(seed));
     return c;
   }
@@ -23,13 +25,13 @@
   // Dithered soft cloud.
   function cloud(ctx, rng, cx, cy, rx, ry, color, density) {
     ctx.fillStyle = color;
-    for (let y = Math.floor(cy - ry); y < cy + ry; y += 2) {
-      for (let x = Math.floor(cx - rx); x < cx + rx; x += 2) {
+    for (let y = Math.floor(cy - ry); y < cy + ry; y += 3) {
+      for (let x = Math.floor(cx - rx); x < cx + rx; x += 3) {
         const d = Math.hypot((x - cx) / rx, (y - cy) / ry) + (rng() - 0.5) * 0.3;
         if (d >= 1) continue;
         const px = (x + TILE) % TILE;
-        if (d < 0.5 || rng() < (1 - d) * density) ctx.fillRect(px, y, 2, 2);
-        else if (rng() < 0.3) ctx.fillRect(px + 1, y, 1, 1);
+        if (d < 0.5 || rng() < (1 - d) * density) ctx.fillRect(px, y, 3, 3);
+        else if (rng() < 0.3) ctx.fillRect(px + 1, y + 1, 2, 2);
       }
     }
   }
@@ -37,11 +39,11 @@
   function sky(base, clouds) {
     return function (ctx, rng) {
       ctx.fillStyle = R[base][0];
-      ctx.fillRect(0, 0, TILE, C.height);
-      for (let i = 0; i < 12; i++) {
-        const x = rng() * TILE, y = rng() * C.height;
-        cloud(ctx, rng, x, y, 90 + rng() * 120, 36 + rng() * 60, R[base][1], 1.2);
-        cloud(ctx, rng, x + 30, y + 8, 40 + rng() * 60, 16 + rng() * 26, R[clouds][2], 0.55);
+      ctx.fillRect(0, 0, TILE, H);
+      for (let i = 0; i < 14; i++) {
+        const x = rng() * TILE, y = rng() * H;
+        cloud(ctx, rng, x, y, 130 + rng() * 170, 50 + rng() * 90, R[base][1], 1.2);
+        cloud(ctx, rng, x + 40, y + 12, 60 + rng() * 90, 24 + rng() * 40, R[clouds][2], 0.55);
       }
     };
   }
@@ -51,7 +53,7 @@
     return function (ctx, rng) {
       for (let i = 0; i < count; i++) {
         ctx.fillStyle = colors[Math.floor(rng() * colors.length)];
-        ctx.fillRect(Math.floor(rng() * TILE), Math.floor(rng() * C.height), 1, 1);
+        ctx.fillRect(Math.floor(rng() * TILE), Math.floor(rng() * H), 1, 1);
       }
     };
   }
@@ -70,127 +72,207 @@
     }
   }
 
-  // Part 1: the station far away, a ring with a spire, and slow wreckage.
+  // Station part 1: the station far away, a ring with a spire, and slow wreckage.
   function farStation(ctx, rng) {
-    wrap(560, x => {
-      ring(ctx, x, 180, 70, 82, R.night[2], 0.55);
-      ring(ctx, x, 180, 82, 84, R.night[3], 0.55);
+    wrap(760, x => {
+      ring(ctx, x, MID, 105, 123, R.night[2], 0.55);
+      ring(ctx, x, MID, 123, 126, R.night[3], 0.55);
       ctx.fillStyle = R.night[2];
-      ctx.fillRect(x - 9, 96, 18, 168);
-      ctx.fillRect(x - 78, 176, 156, 8);
+      ctx.fillRect(x - 14, MID - 126, 28, 252);
+      ctx.fillRect(x - 117, MID - 6, 234, 12);
       ctx.fillStyle = R.night[3];
-      ctx.fillRect(x - 9, 96, 2, 168);
-      ctx.fillRect(x - 3, 70, 3, 28);
-      for (let i = 0; i < 26; i++) {
+      ctx.fillRect(x - 14, MID - 126, 3, 252);
+      ctx.fillRect(x - 4, MID - 164, 4, 40);
+      for (let i = 0; i < 40; i++) {
         ctx.fillStyle = rng() < 0.6 ? R.orange[1] : R.gold[1];
-        ctx.fillRect(x - 6 + Math.floor(rng() * 12), 104 + Math.floor(rng() * 150), 2, 1);
+        ctx.fillRect(x - 9 + Math.floor(rng() * 18), MID - 114 + Math.floor(rng() * 226), 3, 2);
       }
     });
   }
 
   function wreckage(ctx, rng) {
-    for (let i = 0; i < 16; i++) {
-      const x = rng() * TILE, y = 30 + rng() * 300, size = 5 + rng() * 16;
+    for (let i = 0; i < 30; i++) {
+      const x = rng() * TILE, y = 50 + rng() * 440, size = 8 + rng() * 26;
       wrap(x, px => {
         ctx.fillStyle = R.night[2];
-        for (let k = 0; k < size; k += 2) {
+        for (let k = 0; k < size; k += 3) {
           const w = Math.round(size - Math.abs(k - size / 2));
-          ctx.fillRect(Math.round(px + k), Math.round(y + k * 0.6), w, 3);
+          ctx.fillRect(Math.round(px + k), Math.round(y + k * 0.6), w, 4);
         }
         ctx.fillStyle = R.night[3];
-        ctx.fillRect(Math.round(px), Math.round(y), Math.round(size * 0.6), 1);
+        ctx.fillRect(Math.round(px), Math.round(y), Math.round(size * 0.6), 2);
       });
     }
   }
 
-  // Part 2: the back wall of a cargo hall.
+  // Station part 2: the back wall of a cargo hall.
   function cargoBack(ctx, rng) {
-    for (let x = 0; x < TILE; x += 120) {
+    for (let x = 0; x < TILE; x += 160) {
       ctx.fillStyle = R.deep[2];
-      ctx.fillRect(x, 0, 14, C.height);
+      ctx.fillRect(x, 0, 20, H);
       ctx.fillStyle = R.deep[3];
-      ctx.fillRect(x, 0, 2, C.height);
-      for (let y = 40; y < C.height - 40; y += 56) {
+      ctx.fillRect(x, 0, 3, H);
+      for (let y = 56; y < H - 60; y += 82) {
         if (rng() < 0.75) {
           ctx.fillStyle = R.deep[2];
-          const w = 30 + Math.floor(rng() * 40), ox = x + 24 + Math.floor(rng() * 30);
-          ctx.fillRect(ox, y, w, 34);
+          const w = 44 + Math.floor(rng() * 56), ox = x + 34 + Math.floor(rng() * 40);
+          ctx.fillRect(ox, y, w, 50);
           ctx.fillStyle = R.deep[3];
-          ctx.fillRect(ox, y, w, 1);
-          ctx.fillRect(ox + (w >> 1), y, 1, 34);
+          ctx.fillRect(ox, y, w, 2);
+          ctx.fillRect(ox + (w >> 1), y, 2, 50);
         }
         ctx.fillStyle = rng() < 0.3 ? R.orange[2] : R.deep[3];
-        ctx.fillRect(x + 6, y + 12, 2, 3);
+        ctx.fillRect(x + 8, y + 18, 3, 5);
       }
     }
   }
 
-  // Part 3: machinery, cog wheels and pipes.
+  // Station part 3: machinery, cog wheels and pipes.
   function machineBack(ctx, rng) {
-    for (let i = 0; i < 12; i++) {
-      const x = i * 80 + rng() * 40, y = 60 + rng() * 240, r = 20 + rng() * 40;
+    for (let i = 0; i < 14; i++) {
+      const x = i * 92 + rng() * 50, y = 90 + rng() * 360, r = 30 + rng() * 60;
       wrap(x, px => {
-        ring(ctx, px, y, r - 8, r, R.dusk[2], 1);
-        ring(ctx, px, y, 4, 9, R.dusk[3], 1);
+        ring(ctx, px, y, r - 12, r, R.dusk[2], 1);
+        ring(ctx, px, y, 6, 14, R.dusk[3], 1);
         ctx.fillStyle = R.dusk[2];
-        ctx.fillRect(Math.round(px - r), Math.round(y - 2), Math.round(r * 2), 4);
-        ctx.fillRect(Math.round(px - 2), Math.round(y - r), 4, Math.round(r * 2));
+        ctx.fillRect(Math.round(px - r), Math.round(y - 3), Math.round(r * 2), 6);
+        ctx.fillRect(Math.round(px - 3), Math.round(y - r), 6, Math.round(r * 2));
         for (let a = 0; a < 12; a++) {
           const t = a / 12 * Math.PI * 2;
-          ctx.fillRect(Math.round(px + Math.cos(t) * r - 3), Math.round(y + Math.sin(t) * r - 3), 6, 6);
+          ctx.fillRect(Math.round(px + Math.cos(t) * r - 4), Math.round(y + Math.sin(t) * r - 4), 9, 9);
         }
       });
     }
-    for (let x = 30; x < TILE; x += 190) {
+    for (let x = 40; x < TILE; x += 256) {
       ctx.fillStyle = R.dusk[1];
-      ctx.fillRect(x, 0, 22, C.height);
+      ctx.fillRect(x, 0, 32, H);
       ctx.fillStyle = R.dusk[3];
-      ctx.fillRect(x + 4, 0, 2, C.height);
-      for (let y = 20; y < C.height; y += 64) ctx.fillRect(x - 3, y, 28, 5);
+      ctx.fillRect(x + 6, 0, 3, H);
+      for (let y = 30; y < H; y += 96) ctx.fillRect(x - 4, y, 40, 7);
     }
   }
 
-  // Part 4: reactor coils.
+  // Station part 4: reactor coils.
   function reactorBack(ctx) {
-    for (let x = 90; x < TILE; x += 240) {
+    for (let x = 130; x < TILE; x += 320) {
       wrap(x, px => {
         ctx.fillStyle = R.ember[2];
-        ctx.fillRect(px - 26, 0, 52, C.height);
+        ctx.fillRect(px - 38, 0, 76, H);
         ctx.fillStyle = R.ember[1];
-        ctx.fillRect(px - 14, 0, 28, C.height);
+        ctx.fillRect(px - 20, 0, 40, H);
         ctx.fillStyle = R.ember[3];
-        for (let y = 12; y < C.height; y += 26) ctx.fillRect(px - 32, y, 64, 6);
-        ctx.fillRect(px - 26, 0, 2, C.height);
+        for (let y = 18; y < H; y += 38) ctx.fillRect(px - 46, y, 92, 8);
+        ctx.fillRect(px - 38, 0, 3, H);
       });
     }
-    for (let x = 210; x < TILE; x += 240) {
+    for (let x = 290; x < TILE; x += 320) {
       wrap(x, px => {
-        ring(ctx, px, 180, 42, 52, R.ember[2], 1);
-        ring(ctx, px, 180, 18, 24, R.ember[3], 1);
+        ring(ctx, px, MID, 62, 76, R.ember[2], 1);
+        ring(ctx, px, MID, 27, 35, R.ember[3], 1);
       });
     }
   }
 
-  // Part 5: the chamber of the core.
+  // Station part 5: the chamber of the core.
   function coreBack(ctx, rng) {
-    for (let x = 0; x < TILE; x += 160) {
+    for (let x = 0; x < TILE; x += 256) {
       ctx.fillStyle = R.ember[1];
-      for (let y = 0; y < C.height; y++) {
-        const w = 14 + Math.round(Math.abs(y - 180) * 0.22);
-        ctx.fillRect(x + 80 - (w >> 1), y, w, 1);
+      for (let y = 0; y < H; y++) {
+        const w = 20 + Math.round(Math.abs(y - MID) * 0.22);
+        ctx.fillRect(x + 128 - (w >> 1), y, w, 1);
       }
       ctx.fillStyle = R.ember[3];
-      for (let i = 0; i < 9; i++) ctx.fillRect(x + 74 + Math.floor(rng() * 12), Math.floor(rng() * C.height), 3, 2);
+      for (let i = 0; i < 14; i++) ctx.fillRect(x + 120 + Math.floor(rng() * 16), Math.floor(rng() * H), 4, 3);
     }
     for (let i = 0; i < 3; i++) {
-      wrap(140 + i * 320, px => {
-        ring(ctx, px, 180, 96, 104, R.ember[2], 1);
-        ring(ctx, px, 180, 66, 68, R.ember[2], 1);
+      wrap(200 + i * 426, px => {
+        ring(ctx, px, MID, 144, 156, R.ember[2], 1);
+        ring(ctx, px, MID, 99, 102, R.ember[2], 1);
       });
     }
   }
 
-  // The world below, waiting to be freed. bright: after the victory.
+  // Storm: banks of cloud, darker underneath.
+  function cloudBank(tone, count, low) {
+    return function (ctx, rng) {
+      for (let i = 0; i < count; i++) {
+        const x = rng() * TILE, y = low + rng() * (H - low);
+        cloud(ctx, rng, x, y, 60 + rng() * 130, 20 + rng() * 40, R[tone][2], 1);
+        cloud(ctx, rng, x - 20, y - 10, 40 + rng() * 70, 12 + rng() * 22, R[tone][3], 0.7);
+      }
+    };
+  }
+
+  // A city far away: broken towers with a few lights.
+  function skyline(tone, base, height, step) {
+    return function (ctx, rng) {
+      for (let x = 0; x < TILE; x += step) {
+        const w = step - 6 - Math.floor(rng() * 16), h = height * (0.3 + rng() * 0.7);
+        ctx.fillStyle = R[tone][1];
+        ctx.fillRect(x, Math.round(base - h), w, H);
+        ctx.fillStyle = R[tone][2];
+        ctx.fillRect(x, Math.round(base - h), 2, H);
+        // Broken tops.
+        for (let k = 0; k < w; k += 8) if (rng() < 0.5) ctx.fillRect(x + k, Math.round(base - h - rng() * 18), 4, 20);
+        for (let i = 0; i < 6; i++) {
+          ctx.fillStyle = rng() < 0.7 ? R[tone][3] : R.orange[1];
+          ctx.fillRect(x + 6 + Math.floor(rng() * Math.max(1, w - 12)), Math.round(base - h + 10 + rng() * h), 3, 4);
+        }
+      }
+    };
+  }
+
+  // Canyon walls far away, in layers of rock.
+  function mesas(tone, base, height) {
+    return function (ctx, rng) {
+      let h = height * 0.6;
+      for (let x = 0; x < TILE; x += 40) {
+        h = Math.max(height * 0.25, Math.min(height, h + (rng() - 0.5) * 60));
+        const top = Math.round(base - h);
+        ctx.fillStyle = R[tone][1];
+        ctx.fillRect(x, top, 40, H - top);
+        ctx.fillStyle = R[tone][2];
+        ctx.fillRect(x, top, 40, 3);
+        for (let y = top + 26; y < H; y += 34) ctx.fillRect(x, y, 40, 2);
+        // The other wall hangs from above.
+        const roof = Math.round((height - h) * 0.6 + 20);
+        ctx.fillStyle = R[tone][1];
+        ctx.fillRect(x, 0, 40, roof);
+        ctx.fillStyle = R[tone][2];
+        ctx.fillRect(x, roof - 3, 40, 3);
+      }
+    };
+  }
+
+  // Watchtowers, fences and cell blocks of the camp.
+  function camp(ctx, rng) {
+    for (let x = 100; x < TILE; x += 320) {
+      wrap(x, px => {
+        ctx.fillStyle = R.dusk[2];
+        ctx.fillRect(px, 200, 8, H - 200);
+        ctx.fillRect(px + 46, 200, 8, H - 200);
+        for (let y = 220; y < H; y += 40) ctx.fillRect(px, y, 54, 3);
+        ctx.fillRect(px - 10, 172, 74, 30);
+        ctx.fillStyle = R.dusk[3];
+        ctx.fillRect(px - 10, 172, 74, 3);
+        ctx.fillStyle = R.gold[1];
+        ctx.fillRect(px + 18, 184, 18, 8);
+      });
+    }
+    for (let x = 0; x < TILE; x += 26) {
+      ctx.fillStyle = R.dusk[2];
+      ctx.fillRect(x, 400, 3, H - 400);
+    }
+    ctx.fillStyle = R.dusk[3];
+    ctx.fillRect(0, 404, TILE, 2);
+    ctx.fillRect(0, 436, TILE, 2);
+    for (let i = 0; i < 80; i++) {
+      ctx.fillStyle = rng() < 0.5 ? R.orange[1] : R.dusk[3];
+      ctx.fillRect(Math.floor(rng() * TILE), 450 + Math.floor(rng() * 70), 4, 3);
+    }
+  }
+
+  // A world seen from space. bright: after the victory.
   function planet(r, bright) {
     const c = gfx.canvas(r * 2 + 8, r * 2 + 8);
     const ctx = c.getContext('2d');
@@ -207,7 +289,7 @@
       for (let j = 0; j < 34; j++) {
         x += (rng() - 0.5) * r * 0.09;
         y += (rng() - 0.5) * r * 0.06;
-        if (Math.hypot(x - mid, y - mid) < r - 8) gfx.disc(ctx, x, y, 1 + rng() * 4, land[j % 3 ? 0 : j % 2 ? 2 : 1]);
+        if (Math.hypot(x - mid, y - mid) < r - 8) gfx.disc(ctx, x, y, 1 + rng() * r / 36, land[j % 3 ? 0 : j % 2 ? 2 : 1]);
       }
     }
     // Night side, dithered towards the lower right.
@@ -224,18 +306,27 @@
     return c;
   }
 
+  // Painted when first needed, so that the game starts quickly.
   function create() {
-    const far = layer(stars(260, [R.night[3], R.steel[1], R.steel[2], R.violet[2]]), 12);
-    const near = layer(stars(90, [R.steel[3], R.steel[4], R.violet[3]]), 13);
-    const theme = (base, clouds, seed, mids) => ({ sky: layer(sky(base, clouds), seed), mids });
-    const themes = [
-      theme('night', 'dusk', 21, [{ img: layer(farStation, 31), speed: 0.12 }, { img: layer(wreckage, 32), speed: 0.55 }]),
-      theme('deep', 'deep', 22, [{ img: layer(cargoBack, 33), speed: 0.5 }]),
-      theme('dusk', 'night', 23, [{ img: layer(machineBack, 34), speed: 0.5 }]),
-      theme('ember', 'ember', 24, [{ img: layer(reactorBack, 35), speed: 0.7 }]),
-      theme('ember', 'dusk', 25, [{ img: layer(coreBack, 36), speed: 0.3 }])
+    const cache = {};
+    const lazy = (key, make) => cache[key] || (cache[key] = make());
+    const far = () => lazy('far', () => layer(stars(520, [R.night[3], R.steel[1], R.steel[2], R.violet[2]]), 12));
+    const near = () => lazy('near', () => layer(stars(180, [R.steel[3], R.steel[4], R.violet[3]]), 13));
+    const world = () => lazy('planet', () => planet(225, false));
+    const mid = (key, paint, seed) => lazy(key, () => layer(paint, seed));
+
+    // Index = look of a level section. Mission 1 uses 0-4, mission 2 5-8.
+    const THEMES = [
+      { sky: ['night', 'dusk', 21], space: true, mids: () => [[mid('a', farStation, 31), 0.12], [mid('b', wreckage, 32), 0.55]] },
+      { sky: ['deep', 'deep', 22], mids: () => [[mid('c', cargoBack, 33), 0.5]] },
+      { sky: ['dusk', 'night', 23], mids: () => [[mid('d', machineBack, 34), 0.5]] },
+      { sky: ['ember', 'ember', 24], mids: () => [[mid('e', reactorBack, 35), 0.7]] },
+      { sky: ['ember', 'dusk', 25], mids: () => [[mid('f', coreBack, 36), 0.3]] },
+      { sky: ['night', 'deep', 26], mids: () => [[mid('g', cloudBank('night', 14, 60), 41), 0.25], [mid('h', cloudBank('deep', 9, 330), 42), 0.7]] },
+      { sky: ['dusk', 'ember', 27], mids: () => [[mid('i', skyline('night', 380, 220, 80), 43), 0.2], [mid('j', skyline('dusk', 480, 180, 110), 44), 0.45]] },
+      { sky: ['ember', 'dusk', 28], mids: () => [[mid('k', mesas('ember', 470, 200), 45), 0.35]] },
+      { sky: ['night', 'dusk', 29], mids: () => [[mid('l', skyline('night', 420, 130, 140), 46), 0.2], [mid('m', camp, 47), 0.5]] }
     ];
-    const world = planet(150, false);
 
     function scroll(ctx, img, offset) {
       const x = -Math.floor(offset % TILE);
@@ -244,23 +335,23 @@
     }
 
     function base(ctx, index, time) {
-      const t = themes[index];
-      scroll(ctx, t.sky, time * 0.06);
-      scroll(ctx, far, time * 0.16);
-      if (index === 0 || index === 4) scroll(ctx, near, time * 0.4);
+      const t = THEMES[index];
+      scroll(ctx, lazy('sky' + index, () => layer(sky(t.sky[0], t.sky[1]), t.sky[2])), time * 0.06);
+      if (index < 5) scroll(ctx, far(), time * 0.16);
+      if (index === 0 || index === 4) scroll(ctx, near(), time * 0.4);
       // The planet is only seen from open space.
-      if (index === 0) ctx.drawImage(world, C.width - 260 - Math.floor((time * 0.03) % 500), 170);
-      for (const m of t.mids) scroll(ctx, m.img, time * m.speed);
+      if (index === 0) ctx.drawImage(world(), C.width - 390 - Math.floor((time * 0.04) % 750), 260);
+      for (const [img, speed] of t.mids()) scroll(ctx, img, time * speed);
     }
 
     return {
       planet,
-      // section 0..4; blend 0..1 fades in the next one.
-      draw(ctx, time, section, blend) {
-        base(ctx, section, time);
-        if (blend > 0 && section < 4) {
+      // look: theme of this section; next: theme that fades in by blend 0..1.
+      draw(ctx, time, look, next, blend) {
+        base(ctx, look, time);
+        if (blend > 0 && next !== undefined && next !== look) {
           ctx.globalAlpha = blend;
-          base(ctx, section + 1, time);
+          base(ctx, next, time);
           ctx.globalAlpha = 1;
         }
       }

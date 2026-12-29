@@ -25,7 +25,15 @@
     shard: { size: 0.6, fire: greenColors, chunk: 'teal', chunks: 3, sparks: 8 },
     raider: { size: 1.3, fire: fireColors, chunk: 'red', chunks: 9, sparks: 18, streak: true },
     foreman: { size: 3.4, fire: fireColors, chunk: 'gold', chunks: 40, sparks: 60, smoke: 16, ring: true },
-    part: { size: 2.2, fire: fireColors, chunk: 'steel', chunks: 20, sparks: 30, smoke: 8, ring: true },
+    kite: { size: 1.2, fire: blueColors, chunk: 'blue', chunks: 9, sparks: 18, streak: true },
+    sparker: { size: 1.4, fire: blueColors, chunk: 'teal', chunks: 8, sparks: 34, ring: true },
+    walker: { size: 1.9, fire: fireColors, chunk: 'rust', chunks: 18, sparks: 18, smoke: 10 },
+    silo: { size: 1.6, fire: fireColors, chunk: 'olive', chunks: 12, sparks: 14, smoke: 8 },
+    rocket: { size: 0.8, fire: fireColors, chunk: 'rust', chunks: 4, sparks: 14 },
+    borer: { size: 1.7, fire: goldColors, chunk: 'rust', chunks: 20, sparks: 12, smoke: 6 },
+    warder: { size: 1.1, fire: violetColors, chunk: 'violet', chunks: 8, sparks: 14, ring: true },
+    stormcaller: { size: 3.8, fire: violetColors, chunk: 'rust', chunks: 46, sparks: 70, smoke: 18, ring: true },
+    part: { size: 2.2,fire: fireColors, chunk: 'steel', chunks: 20, sparks: 30, smoke: 8, ring: true },
     ship: { size: 2.6, fire: blueColors, chunk: 'hull', chunks: 22, sparks: 44, smoke: 6, ring: true }
   };
 
@@ -97,7 +105,37 @@
           sparks(e.x, e.y, 5, 2.4, blueColors, 12);
           break;
         case 'clink':
-          sparks(e.x, e.y, 8, 3, [R.hull[7], R.hull[5], R.steel[4]], 10);
+          // Dull grey chips that glance off backwards, unlike the bright sparks of a hit.
+          for (let i = 0; i < 4; i++) {
+            add('spark', e.x, e.y, -2 - rng() * 3, (rng() - 0.5) * 5, 14 + rng() * 8, 2, [R.smoke[6], R.smoke[4], R.smoke[2]]);
+          }
+          add('ring', e.x, e.y, 0, 0, 9, 9, [R.smoke[6], R.smoke[4]]);
+          break;
+        case 'dashShip':
+          add('ring', e.x, e.y, 0, 0, 16, 34, blueColors);
+          break;
+        case 'speedUp':
+          add('ring', e.x, e.y, 0, 0, 24, 60, fireColors);
+          add('ring', e.x, e.y, 0, 0, 30, 90, fireColors, -6);
+          add('text', e.x, e.y - 30, 0, -0.3, 90, 0, e.label);
+          break;
+        case 'allyHit':
+          sparks(e.x, e.y, 8, 2.6, fireColors, 14);
+          break;
+        case 'bolt':
+          sparks(e.x, SL.CONFIG.play.bottom - 12, 20, 4, blueColors, 20);
+          shake = Math.max(shake, 8);
+          break;
+        case 'rumble':
+          shake = Math.max(shake, 7);
+          break;
+        case 'unlock':
+          add('ring', e.x, e.y, 0, 0, 26, 60, greenColors);
+          break;
+        case 'rescue':
+          add('ring', e.x, e.y, 0, 0, 30, 80, greenColors);
+          sparks(e.x, e.y, 30, 3, greenColors, 30);
+          add('text', e.x, e.y - 24, 0, -0.3, 90, 0, e.label);
           break;
         case 'spark':
           sparks(e.x, e.y, 4, 1.6, blueColors, 10);
@@ -127,8 +165,11 @@
           add('ring', e.x, e.y, 0, 0, 16, 30, greenColors);
           break;
         case 'pickup':
-          add('ring', e.x, e.y, 0, 0, 18, 26, goldColors);
-          if (e.label) add('text', e.x, e.y - 14, 0, -0.4, 60, 0, e.label);
+          add('ring', e.x, e.y, 0, 0, 18, 30, goldColors);
+          if (e.label && !e.quiet) add('text', e.x, e.y - 20, 0, -0.4, 70, 0, e.label);
+          break;
+        case 'moduleGet':
+          add('text', e.x, e.y - 20, 0, -0.4, 70, 0, e.label);
           break;
         case 'bossDown':
           shake = 40;
@@ -200,7 +241,9 @@
       } else if (p.kind === 'glow') {
         gfx.glow(ctx, x, y, p.size, p.color, 1 - t);
       } else if (p.kind === 'text') {
-        SL.font.draw(ctx, p.color, x - SL.font.width(p.color) / 2, y, t < 0.7 ? R.gold[6] : R.orange[5], 1, SL.art.BASE.outline);
+        const half = SL.font.width(p.color, 2) / 2;
+        SL.font.draw(ctx, p.color, SL.world.clamp(x, half + 4, SL.CONFIG.width - half - 4) - half, y,
+          t < 0.7 ? R.gold[6] : R.orange[5], 2, SL.art.BASE.outline);
       }
     }
 

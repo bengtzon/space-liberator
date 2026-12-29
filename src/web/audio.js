@@ -5,7 +5,7 @@
 
   function create() {
     let ctx = null, master = null, sfx = null, music = null, duckGain = null, noise = null;
-    let charger = null, player = null, settings = { music: 7, sound: 8 };
+    let charger = null, engine = null, player = null, settings = { music: 7, sound: 8 };
     let muted = false;
     const recent = new Map();
 
@@ -131,6 +131,17 @@
       splitter: v => { tone('sine', 300, 900, 0.18, 0.35 * v); tone('sine', 310, 80, 0.3, 0.3 * v, 0.05); burst(2500, 500, 0.25, 0.25 * v); },
       shard: v => { tone('triangle', 1600, 500, 0.1, 0.25 * v); burst(5000, 1000, 0.1, 0.2 * v); },
       raider: v => { burst(3500, 120, 0.4, 0.5 * v); tone('sawtooth', 520, 60, 0.4, 0.2 * v); tone('square', 260, 50, 0.3, 0.12 * v, 0.05); },
+      kite: v => { burst(5000, 600, 0.25, 0.35 * v); tone('triangle', 1200, 200, 0.25, 0.2 * v); },
+      sparker: v => { notes('square', [1760, 1320, 990], 0.03, 0.08, 0.14 * v); burst(8000, 800, 0.35, 0.4 * v); },
+      walker: v => { burst(900, 60, 0.7, 0.6 * v); tone('square', 120, 30, 0.6, 0.3 * v); tone('triangle', 600, 100, 0.2, 0.2 * v, 0.1); },
+      silo: v => { burst(1600, 80, 0.6, 0.55 * v); tone('sawtooth', 240, 40, 0.5, 0.25 * v); burst(4000, 900, 0.2, 0.25 * v, 0.12); },
+      rocket: v => { burst(3000, 300, 0.2, 0.35 * v); tone('square', 500, 100, 0.15, 0.14 * v); },
+      borer: v => { burst(700, 80, 0.8, 0.6 * v); tone('sawtooth', 300, 50, 0.5, 0.2 * v); },
+      warder: v => { burst(2600, 200, 0.3, 0.4 * v); tone('triangle', 880, 220, 0.2, 0.2 * v); },
+      stormcaller: v => {
+        for (let i = 0; i < 8; i++) burst(3200 - i * 300, 60, 0.6, 0.6 * v, i * 0.16, (i % 3 - 1) * 0.6);
+        tone('sawtooth', 240, 20, 1.8, 0.4 * v);
+      },
       foreman: v => {
         for (let i = 0; i < 6; i++) burst(2400 - i * 250, 60, 0.6, 0.6 * v, i * 0.17, (i % 2 ? 0.5 : -0.5));
         tone('sawtooth', 160, 22, 1.4, 0.4 * v);
@@ -148,15 +159,47 @@
         tone('square', 1200, 200, 0.2, 0.1 * v);
         burst(5000, 250, 0.35, 0.35 * v);
       },
+      // Each level adds a layer: a second voice at 2, a deep body at 3.
       weapon: (v, e) => {
-        if (e.weapon === 'laser') { tone('sine', 1900, 700, 0.14, 0.2 * v, 0, -0.3); tone('sine', 2400, 900, 0.14, 0.12 * v, 0.02, 0.3); }
-        else if (e.weapon === 'missile') { burst(600, 4000, 0.3, 0.2 * v); tone('triangle', 200, 520, 0.2, 0.12 * v); }
-        else if (e.weapon === 'spread') { burst(3000, 700, 0.09, 0.3 * v, 0, 0, 'bandpass'); tone('square', 380, 180, 0.07, 0.1 * v); }
-        else { tone('sawtooth', 140, 110, 0.22, 0.22 * v); tone('sawtooth', 1100, 300, 0.2, 0.1 * v); burst(8000, 3000, 0.18, 0.12 * v, 0, 0, 'highpass'); }
+        const level = e.level || 1;
+        if (e.weapon === 'laser') {
+          tone('sine', 1900, 700, 0.14, 0.2 * v, 0, -0.3);
+          if (level > 1) tone('sine', 2400, 900, 0.16, 0.16 * v, 0.02, 0.3);
+          if (level > 2) { tone('square', 960, 320, 0.2, 0.1 * v, 0.04); burst(9000, 4000, 0.1, 0.1 * v, 0, 0, 'highpass'); }
+        } else if (e.weapon === 'missile') {
+          burst(600, 4000, 0.3, 0.2 * v);
+          if (level > 1) tone('triangle', 200, 520, 0.2, 0.14 * v, 0.03);
+          if (level > 2) { burst(300, 2000, 0.45, 0.28 * v, 0.06); tone('sawtooth', 110, 300, 0.3, 0.12 * v); }
+        } else if (e.weapon === 'spread') {
+          burst(3000, 700, 0.09, (0.18 + level * 0.08) * v, 0, 0, 'bandpass');
+          if (level > 1) tone('square', 380, 180, 0.07, 0.12 * v);
+          if (level > 2) tone('triangle', 150, 60, 0.12, 0.3 * v);
+        } else {
+          tone('sawtooth', 160 - level * 25, 90, 0.16 + level * 0.07, 0.22 * v);
+          if (level > 1) { tone('sawtooth', 1100, 300, 0.2, 0.12 * v); burst(8000, 3000, 0.18, 0.14 * v, 0, 0, 'highpass'); }
+          if (level > 2) { tone('square', 70, 45, 0.45, 0.22 * v); burst(1200, 200, 0.35, 0.3 * v); }
+        }
       },
+      speedUp: (v, e) => {
+        notes('square', [440, 660, 880, 1320].slice(0, 1 + e.level), 0.06, 0.14, 0.18 * v);
+        burst(400, 6000, 0.5, 0.3 * v);
+        tone('sawtooth', 70, 140 + e.level * 40, 0.6, 0.2 * v);
+      },
+      dashShip: v => { burst(800, 7000, 0.22, 0.45 * v, 0, 0, 'bandpass'); tone('sine', 300, 1400, 0.18, 0.2 * v); },
+      wind: v => burst(300, 1500, 2.2, 0.3 * v, 0.2, 0, 'bandpass'),
+      boltWarning: v => { tone('sawtooth', 90, 900, 1.1, 0.14 * v); notes('square', [1480, 1480, 1480], 0.3, 0.06, 0.1 * v); },
+      bolt: v => { burst(9000, 200, 0.5, 0.7 * v); tone('square', 120, 30, 0.6, 0.35 * v); },
+      rumble: v => { burst(250, 60, 1.1, 0.5 * v); tone('sine', 55, 34, 0.9, 0.35 * v); },
+      lob: v => tone('sine', 420, 150, 0.22, 0.24 * v),
+      unlock: v => notes('triangle', [523, 784, 1047], 0.07, 0.2, 0.22 * v),
+      rescue: v => notes('triangle', [587, 740, 880, 1175], 0.1, 0.45, 0.26 * v),
+      allyHit: v => { tone('square', 200, 90, 0.14, 0.2 * v); burst(2000, 500, 0.1, 0.2 * v); },
+      // A short beep for every other letter on the radio.
+      blip: (v, e) => tone('square', e.pitch, e.pitch * 1.06, 0.035, 0.05 * v),
       chargeFull: v => notes('triangle', [1320, 1760], 0.05, 0.1, 0.2 * v),
       hit: v => { tone('square', 340, 150, 0.05, 0.12 * v); burst(3000, 900, 0.05, 0.12 * v); },
-      clink: v => { tone('triangle', 2600, 2300, 0.08, 0.16 * v); tone('sine', 3900, 3600, 0.06, 0.1 * v); },
+      // A shot that does not bite: a dull clank and the whine of a ricochet.
+      clink: v => { tone('triangle', 190, 120, 0.09, 0.3 * v); burst(700, 250, 0.07, 0.22 * v); tone('sine', 1500, 520, 0.14, 0.05 * v, 0.02); },
       explosion: (v, e) => (BOOMS[e.kind] || BOOMS.drone)(v, e),
       playerDeath: v => {
         burst(3500, 50, 1.3, 0.85 * v);
@@ -212,8 +255,8 @@
     };
 
     // Sounds that may come many times in one step are limited.
-    const MIN_GAP = { hit: 0.04, clink: 0.06, explosion: 0.03, enemyShot: 0.07, shot: 0.03, drop: 0.1 };
-    const DUCK = { playerDeath: [0.25, 1.6], warning: [0.3, 2], bomb: [0.3, 1.5], raiderWarning: [0.55, 0.7], beamCharge: [0.55, 1.2], coinDrop: [0.4, 0.8], bossDown: [0.2, 3] };
+    const MIN_GAP = { blip: 0.05, allyHit: 0.1, hit: 0.04, clink: 0.09,explosion: 0.03, enemyShot: 0.07, shot: 0.03, drop: 0.1 };
+    const DUCK = { playerDeath: [0.25, 1.6], warning: [0.3, 2], bomb: [0.3, 1.5], raiderWarning: [0.55, 0.7], beamCharge: [0.55, 1.2], coinDrop: [0.4, 0.8], bossDown: [0.2, 3], boltWarning: [0.55, 1.1], bolt: [0.4, 0.8] };
     // Heard from the demo, only softly.
     const DEMO = ['shot', 'weapon', 'explosion', 'chargedShot', 'bomb'];
 
@@ -244,9 +287,42 @@
           else if (e.type === 'chargeEnd' || e.type === 'pause' || e.type === 'coinStart' || e.type === 'sceneReset') stopCharge();
           play(e, 1);
         }
+        hum(flow);
         if (player) player.update(flow);
       }
     };
+
+    // The engine: higher and louder for every speed step. Silent while paused.
+    function hum(flow) {
+      const world = flow.state === 'playing' ? flow.world : null;
+      if (!world) {
+        if (engine) {
+          engine.osc.stop();
+          engine.gain.disconnect();
+          engine = null;
+        }
+        return;
+      }
+      if (!engine) {
+        const osc = ctx.createOscillator(), gain = ctx.createGain(), low = ctx.createBiquadFilter();
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(50, ctx.currentTime);
+        low.type = 'lowpass';
+        low.frequency.setValueAtTime(420, ctx.currentTime);
+        gain.gain.value = 0;
+        osc.connect(low);
+        low.connect(gain);
+        gain.connect(sfx);
+        osc.start();
+        engine = { osc, gain, key: '' };
+      }
+      const on = !flow.paused && !flow.menu && world.live && world.ship.alive;
+      const key = world.speedLevel + '' + on;
+      if (key === engine.key) return;
+      engine.key = key;
+      engine.gain.gain.value = on ? 0.05 + world.speedLevel * 0.012 : 0;
+      engine.osc.frequency.setValueAtTime(50 + world.speedLevel * 17, ctx.currentTime);
+    }
 
     function play(e, volume) {
       if (!sounds[e.type]) return;

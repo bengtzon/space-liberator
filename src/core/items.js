@@ -1,27 +1,41 @@
-// Items dropped by carriers: weapons, modules, speed, shield and bomb charges.
+// Items dropped by carriers: weapons, modules, speed, turbo, shield and bomb charges.
 (function (SL) {
   'use strict';
   const C = SL.CONFIG;
-  const CYCLE_STEPS = 150;   // how long a weapon or module item keeps one colour
+  const CYCLE_STEPS = 140;   // how long a weapon or module item keeps one kind
 
-  // kind: 'weapon', 'module', 'speed', 'shield' or 'bomb'.
+  // kind: 'weapon', 'module', 'speed', 'turbo', 'shield' or 'bomb'.
   function drop(world, kind, x, y, extra) {
     const item = Object.assign({
-      kind, x: SL.world.clamp(x, 60, C.width - 30), y: SL.world.clamp(y, C.play.top + 20, C.play.bottom - 20),
+      kind, x: SL.world.clamp(x, 80, C.width - 40), y: SL.world.clamp(y, C.play.top + 28, C.play.bottom - 28),
       t: 0, start: 0
     }, extra);
+    // A module that would only repeat the one carried starts on another kind.
+    if (kind === 'module' && !item.fixed && world.module) item.start = (SL.modules.TYPES.indexOf(world.module.type) + 1) % 3;
+    if (kind === 'weapon' && !item.fixed && world.weapon) item.start = SL.weapons.NAMES.indexOf(world.weapon);
     world.items.push(item);
     SL.world.emit(world, 'drop', { x: item.x, y: item.y });
     return item;
   }
 
+  const kindsOf = item => (item.fixed ? null : item.kind === 'weapon' ? SL.weapons.NAMES :
+    item.kind === 'module' ? SL.modules.TYPES : null);
+
   // What the item gives right now: the name of its picture.
   function kindOf(item) {
-    const turn = item.start + Math.floor(item.t / CYCLE_STEPS);
     if (item.fixed) return item.fixed;
-    if (item.kind === 'weapon') return SL.weapons.NAMES[turn % SL.weapons.NAMES.length];
-    if (item.kind === 'module') return SL.modules.TYPES[turn % SL.modules.TYPES.length];
-    return item.kind;
+    const list = kindsOf(item);
+    return list ? list[(item.start + Math.floor(item.t / CYCLE_STEPS)) % list.length] : item.kind;
+  }
+
+  // For items that change: how far to the next change (0..1) and what comes next.
+  function change(item) {
+    const list = kindsOf(item);
+    if (!list) return null;
+    return {
+      progress: (item.t % CYCLE_STEPS) / CYCLE_STEPS,
+      next: list[(item.start + Math.floor(item.t / CYCLE_STEPS) + 1) % list.length]
+    };
   }
 
   function collect(world, item) {
@@ -36,8 +50,13 @@
       SL.modules.give(world, name);
       type = 'moduleGet';
     } else if (name === 'speed') {
-      world.speedLevel = Math.min(C.ship.maxSpeedLevel, world.speedLevel + 1);
-      label = 'SPEED UP';
+      const more = world.speedLevel < C.ship.maxSpeedLevel;
+      if (more) world.speedLevel++;
+      label = (more ? 'SPEED UP ' : 'SPEED MAX ') + world.speedLevel + '/' + C.ship.maxSpeedLevel;
+      type = 'speedUp';
+    } else if (name === 'turbo') {
+      label = world.turbo ? 'TURBO READY' : 'TURBO: TAP A DIRECTION TWICE';
+      world.turbo = true;
     } else if (name === 'shield') {
       world.shield = true;
     } else if (name === 'bomb') {
@@ -45,10 +64,10 @@
       label = 'NOVA BOMB';
     }
     SL.world.reward(world, 500);
-    SL.world.emit(world, type, { x: item.x, y: item.y, label });
-    // Sound and popup are the same for modules.
-    if (type === 'moduleGet') SL.world.emit(world, 'pickup', { x: item.x, y: item.y, label, quiet: true });
+    SL.world.emit(world, type, { x: item.x, y: item.y, label, level: world.speedLevel });
+    // Sound and popup are separate for modules and speed.
+    if (type !== 'pickup') SL.world.emit(world, 'pickup', { x: item.x, y: item.y, label, quiet: true });
   }
 
-  SL.items = { drop, kindOf, collect, CYCLE_STEPS };
+  SL.items = { drop, kindOf, change, collect, CYCLE_STEPS };
 })(globalThis.SL || (globalThis.SL = {}));

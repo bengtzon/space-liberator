@@ -148,6 +148,42 @@
         }
         out(g, -0.12, 0.5);
       },
+      // A single soft voice: a near-sine with slow vibrato.
+      voice(at, n, len) {
+        const g = env(at, 0.09, 0.2 * n.vel, len, 0.25);
+        const a = osc('triangle', hz(n.midi), at, at + len + 0.3, filtered('lowpass', 1900, g, 0, at, len));
+        const depth = ctx.createGain();
+        depth.gain.value = hz(n.midi) * 0.009;
+        depth.connect(a.frequency);
+        osc('sine', 4.8, at + 0.25, at + len + 0.3, depth);
+        out(g, 0, 0.5);
+      },
+      // A choir: detuned voices spread wide, shaped by two vowel filters.
+      choir(at, n, len) {
+        for (const side of [-1, 1]) {
+          const g = env(at, Math.min(0.28, len * 0.4), 0.11 * n.vel, len, 0.4);
+          const ah = filtered('bandpass', 750, g, 0, at, len), oh = filtered('bandpass', 1150, g, 0, at, len);
+          for (const cents of [side * 12, side * 4]) {
+            const o = osc('sawtooth', hz(n.midi), at, at + len + 0.45, ah, cents);
+            o.connect(oh);
+          }
+          out(g, side * 0.7, 0.25);
+        }
+      },
+      brass(at, n, len) {
+        const g = env(at, 0.05, 0.11 * n.vel, len, 0.15);
+        const f = filtered('lowpass', 500, g, 2400, at, Math.min(0.25, len));
+        osc('sawtooth', hz(n.midi), at, at + len + 0.2, f, 7);
+        osc('sawtooth', hz(n.midi), at, at + len + 0.2, f, -7);
+        out(g, 0.3, 0.15);
+      },
+      timp(at, n) {
+        const g = env(at, 0.004, 0.55 * n.vel, 0.08, 0.5);
+        const o = osc('sine', hz(n.midi) * 1.5, at, at + 0.65, g);
+        o.frequency.exponentialRampToValueAtTime(hz(n.midi), at + 0.08);
+        out(g, -0.2, 0.2);
+        hiss(at, 0.08, 'lowpass', 500, 0.18 * n.vel, -0.2);
+      },
       bell(at, n, len) {
         const g = env(at, 0.004, 0.09 * n.vel, 0.05, len);
         osc('sine', hz(n.midi), at, at + len + 0.1, g);

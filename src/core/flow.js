@@ -1,5 +1,8 @@
-// Arcade flow: demo -> coin -> playing (with countdown) -> game over or victory ->
-// initials for a top ten score -> score screen -> demo.
+// Arcade flow:
+// demo -> coin -> (mission select) -> briefing -> playing (with countdown)
+//   won:  victory scene -> result -> next briefing, or after the last mission the scores
+//   lost: game over
+// then initials for a top ten score -> score screen -> demo.
 // The [I] screen and pause lie on top of it.
 // input holds the game keys, one-shot coin / pause / menu, and codes pressed this step.
 (function (SL) {
@@ -10,14 +13,19 @@
   // What the demo shows, in order. Play segments are real games with the autopilot.
   const TITLE = { phase: 'title', steps: F.demoTitleSteps };
   const SCORES = { phase: 'scores', steps: F.demoScoreSteps };
+  const story = mission => ({ phase: 'story', steps: F.demoStorySteps, mission });
   const play = (opts, steps) => ({ phase: 'play', steps: steps || F.demoPlaySteps, opts });
   const DEMO = [
     TITLE,
-    play({ section: 0, seconds: 20, weapon: 'spread', weaponLevel: 2, module: 'orbiter' }),
-    SCORES,
+    play({ section: 0, seconds: 18, weapon: 'spread', weaponLevel: 2, module: 'orbiter' }),
+    story(0),
     play({ section: 1, seconds: 8, weapon: 'laser', weaponLevel: 3, module: 'hunter' }),
+    SCORES,
+    play({ mission: 1, section: 1, seconds: 4, weapon: 'missile', weaponLevel: 3, module: 'aegis' }),
     TITLE,
-    play({ section: 2, seconds: 27, weapon: 'missile', weaponLevel: 2, module: 'aegis' }),
+    play({ mission: 1, section: 2, seconds: 30, weapon: 'beam', weaponLevel: 2, module: 'orbiter' }),
+    story(1),
+    play({ mission: 1, bossPhase: 1, weapon: 'spread', weaponLevel: 3, module: 'hunter' }, 11 * 60),
     SCORES,
     play({ bossPhase: 1, weapon: 'beam', weaponLevel: 3, module: 'orbiter' }, 11 * 60)
   ];
@@ -27,17 +35,20 @@
     const flow = {
       state: 'demo', timer: 0, time: 0, seed: seed >>> 0, games: 0, paused: false,
       world: null, demo: null, menu: null, menuPaused: false, events: [],
-      store: deps.store || null, settings: null, scores: null,
-      recording: null, lastReplay: null, entry: null, rank: -1
+      store: deps.store || null, settings: null, scores: null, progress: null,
+      recording: null, lastReplay: null, entry: null, rank: -1,
+      mission: 0, startMission: 0, choice: 0
     };
-    flow.settings = SL.settings.sanitize(flow.store && flow.store.load('settings'));
-    flow.scores = SL.highscores.sanitize(flow.store && flow.store.load('scores'));
-    flow.demo = createDemo(flow);
+    const load = key => flow.store && flow.store.load(key);
+    flow.settings = SL.settings.sanitize(load('settings'));
+    flow.scores = SL.highscores.sanitize(load('scores'));
+    flow.progress = SL.settings.progress(load('progress'));
+    flow.demo = createDemo();
     return flow;
   }
 
   function createDemo() {
-    return { index: 0, phase: DEMO[0].phase, timer: 0, round: 0, world: null, bot: null };
+    return { index: 0, phase: DEMO[0].phase, timer: 0, round: 0, mission: 0, world: null, bot: null };
   }
 
   function enter(flow, state) {
@@ -63,14 +74,32 @@
     emit(flow, 'coinStart');
   }
 
-  function startGame(flow) {
-    enter(flow, 'playing');
-    flow.games++;
+  const confirms = (flow, code) => code === flow.settings.keys.fire || code === 'Enter' || code === 'Space';
+
+  function showBriefing(flow, mission) {
+    flow.mission = mission;
+    enter(flow, 'briefing');
+    emit(flow, 'sceneReset');
+  }
+
+  // A new game begins with the mission chosen; only games from the first count.
+  function newGame(flow, mission) {
+    flow.startMission = mission;
+    flow.world = null;
     flow.rank = -1;
-    const seed = (flow.seed + flow.games * 7919) >>> 0;
-    const opts = { countdown: F.countdownSteps, campaign: true };
+    flow.games++;
+    flow.recording = SL.replay.createRecording();
+    showBriefing(flow, mission);
+  }
+
+  function startMission(flow) {
+    const carry = flow.world && flow.world.won ? SL.world.carryOf(flow.world) : null;
+    const seed = (flow.seed + flow.games * 7919 + flow.mission * 104729) >>> 0;
+    const opts = { countdown: F.countdownSteps, campaign: true, mission: flow.mission };
+    if (carry) opts.carry = carry;
+    enter(flow, 'playing');
     flow.world = SL.world.create(seed, opts);
-    flow.recording = SL.replay.createRecording(seed, opts);
+    SL.replay.startRun(flow.recording, seed, opts);
     emit(flow, 'sceneReset');
     emit(flow, 'count', { value: 3 });
   }
@@ -81,24 +110,35 @@
     emit(flow, 'gameOverScreen');
   }
 
-  // After the game, or after the victory scene.
+  // When the game is over, won or lost.
   function afterGame(flow) {
-    if (SL.highscores.qualifies(flow.scores, flow.world.score.points)) {
+    if (flow.startMission === 0 && SL.highscores.qualifies(flow.scores, flow.world.score.points)) {
       enter(flow, 'entry');
       flow.entry = { letters: [0, 0, 0], at: 0 };
       emit(flow, 'sceneReset');
     } else showScores(flow);
   }
 
-  function endGame(flow) {
-    const recording = flow.recording;
-    recording.score = flow.world.score.points;
-    flow.lastReplay = recording;
-    if (flow.store) flow.store.save('replay', recording);
-    if (flow.world.won) {
-      enter(flow, 'victory');
-      emit(flow, 'sceneReset');
-    } else afterGame(flow);
+  function saveRecording(flow) {
+    flow.recording.score = flow.world.score.points;
+    flow.lastReplay = flow.recording;
+    if (flow.store) flow.store.save('replay', flow.recording);
+  }
+
+  function missionWon(flow) {
+    saveRecording(flow);
+    const next = flow.mission + 1;
+    if (next < SL.missions.length && next > flow.progress.reached) {
+      flow.progress.reached = next;
+      if (flow.store) flow.store.save('progress', flow.progress);
+    }
+    enter(flow, 'victory');
+    emit(flow, 'sceneReset');
+  }
+
+  function afterResult(flow) {
+    if (flow.mission + 1 < SL.missions.length) showBriefing(flow, flow.mission + 1);
+    else afterGame(flow);
   }
 
   function initials(entry) {
@@ -114,16 +154,24 @@
     showScores(flow);
   }
 
+  // An arrow always means its own direction, also when bound to something else.
+  function direction(flow, code) {
+    const keys = flow.settings.keys, own = !code.startsWith('Arrow');
+    for (const [dir, arrow] of [['up', 'ArrowUp'], ['down', 'ArrowDown'], ['left', 'ArrowLeft'], ['right', 'ArrowRight']]) {
+      if (code === arrow || own && code === keys[dir]) return dir;
+    }
+    return null;
+  }
+
   function stepEntry(flow, input) {
-    const entry = flow.entry, keys = flow.settings.keys, n = SL.highscores.LETTERS.length;
+    const entry = flow.entry, n = SL.highscores.LETTERS.length;
     for (const code of input.codes || []) {
-      // An arrow always means its own direction, also when bound to something else.
-      const own = !code.startsWith('Arrow');
-      if (code === 'ArrowUp' || own && code === keys.up) entry.letters[entry.at] = (entry.letters[entry.at] + 1) % n;
-      else if (code === 'ArrowDown' || own && code === keys.down) entry.letters[entry.at] = (entry.letters[entry.at] + n - 1) % n;
-      else if (code === 'ArrowLeft' || own && code === keys.left || code === 'Backspace') entry.at = Math.max(0, entry.at - 1);
-      else if (code === 'ArrowRight' || own && code === keys.right) entry.at = Math.min(2, entry.at + 1);
-      else if ((code === keys.fire || code === 'Enter' || code === 'Space') && flow.timer > 60) {
+      const dir = direction(flow, code);
+      if (dir === 'up') entry.letters[entry.at] = (entry.letters[entry.at] + 1) % n;
+      else if (dir === 'down') entry.letters[entry.at] = (entry.letters[entry.at] + n - 1) % n;
+      else if (dir === 'left' || code === 'Backspace') entry.at = Math.max(0, entry.at - 1);
+      else if (dir === 'right') entry.at = Math.min(2, entry.at + 1);
+      else if (confirms(flow, code) && flow.timer > 60) {
         // Not at once: the fire button is often still being hammered when the game ends.
         if (entry.at === 2) {
           emit(flow, 'menuSelect');
@@ -138,6 +186,22 @@
       submit(flow);
       insertCoin(flow);
     } else if (flow.timer >= F.entrySteps) submit(flow);
+  }
+
+  function stepSelect(flow, input) {
+    const count = flow.progress.reached + 1;
+    for (const code of input.codes || []) {
+      const dir = direction(flow, code);
+      if (dir === 'up' || dir === 'left') flow.choice = (flow.choice + count - 1) % count;
+      else if (dir === 'down' || dir === 'right') flow.choice = (flow.choice + 1) % count;
+      else if (confirms(flow, code) && flow.timer > 20) {
+        emit(flow, 'menuSelect');
+        newGame(flow, flow.choice);
+        return;
+      } else continue;
+      emit(flow, 'menuMove');
+    }
+    if (flow.timer >= F.selectSteps) newGame(flow, flow.choice);
   }
 
   function stepDemo(flow) {
@@ -155,9 +219,10 @@
       demo.phase = next.phase;
       demo.timer = 0;
       demo.world = null;
+      demo.mission = next.mission || 0;
       if (next.phase === 'play') {
         demo.world = SL.world.create((flow.seed + demo.round * 31 + demo.index) >>> 0,
-          Object.assign({ campaign: true, invincible: true }, next.opts));
+          Object.assign({ campaign: true, invincible: true, turbo: true }, next.opts));
         demo.bot = SL.createBot();
       }
       emit(flow, 'sceneReset');
@@ -190,6 +255,10 @@
       if (result.changed) {
         if (flow.store) flow.store.save('settings', flow.settings);
         emit(flow, 'settings');
+      }
+      if (result.resetProgress) {
+        flow.progress = { reached: 0 };
+        if (flow.store) flow.store.save('progress', flow.progress);
       }
       if (result.close) {
         flow.menu = null;
@@ -225,30 +294,59 @@
       case 'coin':
         if (flow.timer === 45) emit(flow, 'coinDrop');
         if (flow.timer === 66) emit(flow, 'coinAccept');
-        if (flow.timer >= F.coinSteps) startGame(flow);
+        if (flow.timer >= F.coinSteps) {
+          if (flow.progress.reached > 0) {
+            flow.choice = 0;
+            enter(flow, 'select');
+          } else newGame(flow, 0);
+        }
         break;
+
+      case 'select':
+        stepSelect(flow, input);
+        break;
+
+      case 'briefing': {
+        const skip = flow.timer > F.briefingGuard && (input.codes || []).some(code => confirms(flow, code));
+        if (skip || flow.timer >= F.briefingSteps) startMission(flow);
+        break;
+      }
 
       case 'playing': {
         const world = flow.world;
-        let keys = input;
+        const keys = Object.assign({}, input, { notap: !flow.settings.tap });
         if (flow.dropCharge) {
-          keys = Object.assign({}, input, { cancel: true });
+          keys.cancel = true;
           flow.dropCharge = false;
         }
         SL.replay.record(flow.recording, keys);
         SL.world.step(world, keys);
         forward(flow, world, false);
         if (world.time < world.countdown && world.time % 60 === 0) emit(flow, 'count', { value: 3 - world.time / 60 });
-        if (world.over || world.won) endGame(flow);
+        if (world.won) missionWon(flow);
+        else if (world.over) {
+          saveRecording(flow);
+          afterGame(flow);
+        }
         break;
       }
 
       case 'victory':
-        // The bonus is counted up with a tick.
-        if (flow.timer > 300 && flow.timer < 480 && flow.timer % 6 === 0) emit(flow, 'tally');
-        // A coin only skips the scene: the score must not be thrown away.
-        if (input.coin || flow.timer >= F.victorySteps) afterGame(flow);
+        // A coin or fire only skips the scene: the score must not be thrown away.
+        if (input.coin || flow.timer >= F.victorySteps ||
+          flow.timer > F.victoryGuard && (input.codes || []).some(code => confirms(flow, code))) {
+          enter(flow, 'result');
+          emit(flow, 'sceneReset');
+        }
         break;
+
+      case 'result': {
+        // The bonus is counted up with a tick.
+        if (flow.timer > 40 && flow.timer < 220 && flow.timer % 6 === 0) emit(flow, 'tally');
+        const skip = flow.timer > 90 && (input.coin || (input.codes || []).some(code => confirms(flow, code)));
+        if (skip || flow.timer >= F.resultSteps) afterResult(flow);
+        break;
+      }
 
       case 'entry':
         stepEntry(flow, input);

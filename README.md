@@ -10,6 +10,7 @@ A side-scrolling arcade shoot 'em up for the browser. Free oppressed worlds from
 | Fire, hold to charge | A | J |
 | Module | S | K |
 | Nova Bomb | D | L |
+| Turbo, once found | Tap a direction twice | Tap a direction twice |
 
 C inserts a coin, I opens instructions and settings (including key remapping), P or Esc pauses, M toggles sound and F toggles full screen.
 
