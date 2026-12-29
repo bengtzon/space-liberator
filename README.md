@@ -4,12 +4,13 @@ A side-scrolling arcade shoot 'em up for the browser. Free oppressed worlds from
 
 **Play:** https://bengtzon.github.io/space-liberator/
 
-| Action | Key |
-|---|---|
-| Insert coin | C |
-| Fly | Arrow keys or WASD |
-| Fire, hold to charge | Space or J |
-| Pause | P or Esc |
-| Sound on/off | M |
+| Action | Default | Alternative |
+|---|---|---|
+| Fly | Arrow keys | WASD |
+| Fire, hold to charge | A | J |
+| Module | S | K |
+| Nova Bomb | D | L |
+
+C inserts a coin, I opens instructions and settings (including key remapping), P or Esc pauses, M toggles sound and F toggles full screen.
 
 Plain JavaScript and HTML canvas. No dependencies. Work in progress.

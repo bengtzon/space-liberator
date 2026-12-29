@@ -1,132 +1,222 @@
-// Scrolling background: nebula, stars, a planet, the station and near dust.
-// Each layer is painted once and then moved at its own speed.
+// Parallax background with one environment per part of the station. Everything here
+// is dark and low in contrast, so it is never mistaken for shots, walls or obstacles.
 (function (SL) {
   'use strict';
   const C = SL.CONFIG;
-  const P = SL.art.PALETTE;
-  const TILE = 768;
+  const R = SL.art.RAMPS;
+  const TILE = 960;
+  const gfx = SL.gfx;
 
   function layer(paint, seed) {
-    const c = SL.gfx.canvas(TILE, C.height);
+    const c = gfx.canvas(TILE, C.height);
     paint(c.getContext('2d'), SL.createRng(seed));
     return c;
   }
 
-  // Dithered soft cloud, wrapping horizontally.
+  // Calls draw three times, so shapes wrap around the edge of the tile.
+  function wrap(x, draw) {
+    draw(x - TILE);
+    draw(x);
+    draw(x + TILE);
+  }
+
+  // Dithered soft cloud.
   function cloud(ctx, rng, cx, cy, rx, ry, color, density) {
     ctx.fillStyle = color;
-    for (let y = Math.floor(cy - ry); y < cy + ry; y++) {
-      for (let x = Math.floor(cx - rx); x < cx + rx; x++) {
-        const d = Math.hypot((x - cx) / rx, (y - cy) / ry);
+    for (let y = Math.floor(cy - ry); y < cy + ry; y += 2) {
+      for (let x = Math.floor(cx - rx); x < cx + rx; x += 2) {
+        const d = Math.hypot((x - cx) / rx, (y - cy) / ry) + (rng() - 0.5) * 0.3;
         if (d >= 1) continue;
-        const checker = (x + y) & 1;
-        if (d < 0.45 ? (checker || rng() < density) : (checker && rng() < (1 - d) * 1.6)) {
-          ctx.fillRect((x + TILE) % TILE, y, 1, 1);
-        }
+        const px = (x + TILE) % TILE;
+        if (d < 0.5 || rng() < (1 - d) * density) ctx.fillRect(px, y, 2, 2);
+        else if (rng() < 0.3) ctx.fillRect(px + 1, y, 1, 1);
       }
     }
   }
 
-  function paintNebula(ctx, rng) {
-    ctx.fillStyle = P.k;
-    ctx.fillRect(0, 0, TILE, C.height);
-    for (let i = 0; i < 9; i++) {
-      const x = rng() * TILE, y = 20 + rng() * 160;
-      cloud(ctx, rng, x, y, 60 + rng() * 80, 20 + rng() * 35, P.n, 0.6);
-      cloud(ctx, rng, x + 20, y + 4, 30 + rng() * 40, 10 + rng() * 16, rng() < 0.5 ? P.N : P.v, 0.25);
-    }
-  }
-
-  function paintStars(count, colors, bright) {
+  function sky(base, clouds) {
     return function (ctx, rng) {
-      for (let i = 0; i < count; i++) {
-        const x = Math.floor(rng() * (TILE - 4)) + 2;
-        const y = Math.floor(rng() * (C.height - 4)) + 2;
-        ctx.fillStyle = colors[Math.floor(rng() * colors.length)];
-        ctx.fillRect(x, y, 1, 1);
-        if (bright && rng() < 0.08) {
-          ctx.fillRect(x - 1, y, 3, 1);
-          ctx.fillRect(x, y - 1, 1, 3);
-          ctx.fillStyle = P.W;
-          ctx.fillRect(x, y, 1, 1);
-        }
+      ctx.fillStyle = R[base][0];
+      ctx.fillRect(0, 0, TILE, C.height);
+      for (let i = 0; i < 12; i++) {
+        const x = rng() * TILE, y = rng() * C.height;
+        cloud(ctx, rng, x, y, 90 + rng() * 120, 36 + rng() * 60, R[base][1], 1.2);
+        cloud(ctx, rng, x + 30, y + 8, 40 + rng() * 60, 16 + rng() * 26, R[clouds][2], 0.55);
       }
     };
   }
 
-  // Broken trusses and hull sections with a few warm lamps: the station ahead.
-  function paintStation(ctx, rng) {
-    function truss(x, y, len) {
-      ctx.fillStyle = P.N;
-      ctx.fillRect(x, y, len, 2);
-      ctx.fillRect(x, y + 12, len, 2);
-      for (let i = 0; i < len; i++) {
-        const t = i % 20;
-        ctx.fillRect(x + i, y + 2 + (t < 10 ? t : 19 - t), 2, 1);
+  // Stars are single still points. No streaks: those would look like shots.
+  function stars(count, colors) {
+    return function (ctx, rng) {
+      for (let i = 0; i < count; i++) {
+        ctx.fillStyle = colors[Math.floor(rng() * colors.length)];
+        ctx.fillRect(Math.floor(rng() * TILE), Math.floor(rng() * C.height), 1, 1);
       }
-    }
-    function block(x, y, w, h) {
-      ctx.fillStyle = P.n;
-      ctx.fillRect(x, y, w, h);
-      ctx.fillStyle = P.d;
-      ctx.fillRect(x, y, w, 1);
-      ctx.fillStyle = P.k;
-      for (let i = 8; i < w; i += 9) ctx.fillRect(x + i, y + 1, 1, h - 1);
-      for (let i = 0; i < w / 7; i++) {
-        const lx = x + 2 + Math.floor(rng() * (w - 6)), ly = y + 3 + Math.floor(rng() * Math.max(1, h - 6));
-        ctx.fillStyle = rng() < 0.3 ? P.o : P.m;
-        ctx.fillRect(lx, ly, 2, 1);
-      }
-    }
-    for (const bx of [40, 310, 560]) {
-      const low = rng() < 0.5;
-      const y = low ? 168 + rng() * 14 : 18 + rng() * 14;
-      truss(bx - 30, Math.round(y) + 4, 170);
-      block(bx, Math.round(y), 56 + Math.floor(rng() * 30), 22);
-      block(bx + 14, Math.round(low ? y - 12 : y + 22), 24, 12);
-      ctx.fillStyle = P.d;
-      ctx.fillRect(bx + 26, Math.round(low ? y - 26 : y + 34), 1, 14);
-      ctx.fillStyle = P.R;
-      ctx.fillRect(bx + 25, Math.round(low ? y - 28 : y + 48), 3, 2);
+    };
+  }
+
+  function ring(ctx, cx, cy, r0, r1, color, squash) {
+    ctx.fillStyle = color;
+    for (let y = Math.floor(cy - r1 * squash); y <= cy + r1 * squash; y++) {
+      const yy = (y - cy) / squash;
+      const outer = Math.sqrt(Math.max(0, r1 * r1 - yy * yy));
+      const inner = Math.abs(yy) < r0 ? Math.sqrt(r0 * r0 - yy * yy) : 0;
+      if (!outer) continue;
+      if (inner) {
+        ctx.fillRect(Math.round(cx - outer), y, Math.round(outer - inner), 1);
+        ctx.fillRect(Math.round(cx + inner), y, Math.round(outer - inner), 1);
+      } else ctx.fillRect(Math.round(cx - outer), y, Math.round(outer * 2), 1);
     }
   }
 
-  function paintDust(ctx, rng) {
-    for (let i = 0; i < 26; i++) {
-      const x = Math.floor(rng() * (TILE - 20)), y = Math.floor(rng() * C.height);
-      ctx.fillStyle = P.s;
-      ctx.fillRect(x, y, 6 + Math.floor(rng() * 8), 1);
-      ctx.fillStyle = P.B;
-      ctx.fillRect(x, y, 2, 1);
+  // Part 1: the station far away, a ring with a spire, and slow wreckage.
+  function farStation(ctx, rng) {
+    wrap(560, x => {
+      ring(ctx, x, 180, 70, 82, R.night[2], 0.55);
+      ring(ctx, x, 180, 82, 84, R.night[3], 0.55);
+      ctx.fillStyle = R.night[2];
+      ctx.fillRect(x - 9, 96, 18, 168);
+      ctx.fillRect(x - 78, 176, 156, 8);
+      ctx.fillStyle = R.night[3];
+      ctx.fillRect(x - 9, 96, 2, 168);
+      ctx.fillRect(x - 3, 70, 3, 28);
+      for (let i = 0; i < 26; i++) {
+        ctx.fillStyle = rng() < 0.6 ? R.orange[1] : R.gold[1];
+        ctx.fillRect(x - 6 + Math.floor(rng() * 12), 104 + Math.floor(rng() * 150), 2, 1);
+      }
+    });
+  }
+
+  function wreckage(ctx, rng) {
+    for (let i = 0; i < 16; i++) {
+      const x = rng() * TILE, y = 30 + rng() * 300, size = 5 + rng() * 16;
+      wrap(x, px => {
+        ctx.fillStyle = R.night[2];
+        for (let k = 0; k < size; k += 2) {
+          const w = Math.round(size - Math.abs(k - size / 2));
+          ctx.fillRect(Math.round(px + k), Math.round(y + k * 0.6), w, 3);
+        }
+        ctx.fillStyle = R.night[3];
+        ctx.fillRect(Math.round(px), Math.round(y), Math.round(size * 0.6), 1);
+      });
     }
   }
 
-  // The world below, waiting to be freed.
-  function paintPlanet() {
-    const r = 70;
-    const c = SL.gfx.canvas(r * 2 + 6, r * 2 + 6);
+  // Part 2: the back wall of a cargo hall.
+  function cargoBack(ctx, rng) {
+    for (let x = 0; x < TILE; x += 120) {
+      ctx.fillStyle = R.deep[2];
+      ctx.fillRect(x, 0, 14, C.height);
+      ctx.fillStyle = R.deep[3];
+      ctx.fillRect(x, 0, 2, C.height);
+      for (let y = 40; y < C.height - 40; y += 56) {
+        if (rng() < 0.75) {
+          ctx.fillStyle = R.deep[2];
+          const w = 30 + Math.floor(rng() * 40), ox = x + 24 + Math.floor(rng() * 30);
+          ctx.fillRect(ox, y, w, 34);
+          ctx.fillStyle = R.deep[3];
+          ctx.fillRect(ox, y, w, 1);
+          ctx.fillRect(ox + (w >> 1), y, 1, 34);
+        }
+        ctx.fillStyle = rng() < 0.3 ? R.orange[2] : R.deep[3];
+        ctx.fillRect(x + 6, y + 12, 2, 3);
+      }
+    }
+  }
+
+  // Part 3: machinery, cog wheels and pipes.
+  function machineBack(ctx, rng) {
+    for (let i = 0; i < 12; i++) {
+      const x = i * 80 + rng() * 40, y = 60 + rng() * 240, r = 20 + rng() * 40;
+      wrap(x, px => {
+        ring(ctx, px, y, r - 8, r, R.dusk[2], 1);
+        ring(ctx, px, y, 4, 9, R.dusk[3], 1);
+        ctx.fillStyle = R.dusk[2];
+        ctx.fillRect(Math.round(px - r), Math.round(y - 2), Math.round(r * 2), 4);
+        ctx.fillRect(Math.round(px - 2), Math.round(y - r), 4, Math.round(r * 2));
+        for (let a = 0; a < 12; a++) {
+          const t = a / 12 * Math.PI * 2;
+          ctx.fillRect(Math.round(px + Math.cos(t) * r - 3), Math.round(y + Math.sin(t) * r - 3), 6, 6);
+        }
+      });
+    }
+    for (let x = 30; x < TILE; x += 190) {
+      ctx.fillStyle = R.dusk[1];
+      ctx.fillRect(x, 0, 22, C.height);
+      ctx.fillStyle = R.dusk[3];
+      ctx.fillRect(x + 4, 0, 2, C.height);
+      for (let y = 20; y < C.height; y += 64) ctx.fillRect(x - 3, y, 28, 5);
+    }
+  }
+
+  // Part 4: reactor coils.
+  function reactorBack(ctx) {
+    for (let x = 90; x < TILE; x += 240) {
+      wrap(x, px => {
+        ctx.fillStyle = R.ember[2];
+        ctx.fillRect(px - 26, 0, 52, C.height);
+        ctx.fillStyle = R.ember[1];
+        ctx.fillRect(px - 14, 0, 28, C.height);
+        ctx.fillStyle = R.ember[3];
+        for (let y = 12; y < C.height; y += 26) ctx.fillRect(px - 32, y, 64, 6);
+        ctx.fillRect(px - 26, 0, 2, C.height);
+      });
+    }
+    for (let x = 210; x < TILE; x += 240) {
+      wrap(x, px => {
+        ring(ctx, px, 180, 42, 52, R.ember[2], 1);
+        ring(ctx, px, 180, 18, 24, R.ember[3], 1);
+      });
+    }
+  }
+
+  // Part 5: the chamber of the core.
+  function coreBack(ctx, rng) {
+    for (let x = 0; x < TILE; x += 160) {
+      ctx.fillStyle = R.ember[1];
+      for (let y = 0; y < C.height; y++) {
+        const w = 14 + Math.round(Math.abs(y - 180) * 0.22);
+        ctx.fillRect(x + 80 - (w >> 1), y, w, 1);
+      }
+      ctx.fillStyle = R.ember[3];
+      for (let i = 0; i < 9; i++) ctx.fillRect(x + 74 + Math.floor(rng() * 12), Math.floor(rng() * C.height), 3, 2);
+    }
+    for (let i = 0; i < 3; i++) {
+      wrap(140 + i * 320, px => {
+        ring(ctx, px, 180, 96, 104, R.ember[2], 1);
+        ring(ctx, px, 180, 66, 68, R.ember[2], 1);
+      });
+    }
+  }
+
+  // The world below, waiting to be freed. bright: after the victory.
+  function planet(r, bright) {
+    const c = gfx.canvas(r * 2 + 8, r * 2 + 8);
     const ctx = c.getContext('2d');
     const rng = SL.createRng(99);
-    const mid = r + 3;
-    SL.gfx.disc(ctx, mid, mid, r + 1, P.p);
-    SL.gfx.disc(ctx, mid, mid, r, P.N);
-    // Ragged continents: clusters of small dots.
-    for (let i = 0; i < 9; i++) {
-      const a = rng() * Math.PI * 2, d = Math.sqrt(rng()) * (r - 24);
+    const mid = r + 4;
+    const sea = bright ? [R.blue[3], R.cyan[3], R.cyan[4]] : [R.deep[1], R.deep[2], R.deep[3]];
+    const land = bright ? [R.green[3], R.green[4], R.olive[5]] : [R.deep[3], R.teal[1], R.teal[2]];
+    gfx.disc(ctx, mid, mid, r + 3, sea[0]);
+    gfx.disc(ctx, mid, mid, r + 1, sea[2]);
+    gfx.disc(ctx, mid, mid, r, sea[1]);
+    for (let i = 0; i < 16; i++) {
+      const a = rng() * Math.PI * 2, d = Math.sqrt(rng()) * (r - 30);
       let x = mid + Math.cos(a) * d, y = mid + Math.sin(a) * d;
-      for (let j = 0; j < 26; j++) {
-        x += (rng() - 0.5) * 7;
-        y += (rng() - 0.5) * 5;
-        if (Math.hypot(x - mid, y - mid) < r - 6) SL.gfx.disc(ctx, x, y, 1 + rng() * 3, P.p);
+      for (let j = 0; j < 34; j++) {
+        x += (rng() - 0.5) * r * 0.09;
+        y += (rng() - 0.5) * r * 0.06;
+        if (Math.hypot(x - mid, y - mid) < r - 8) gfx.disc(ctx, x, y, 1 + rng() * 4, land[j % 3 ? 0 : j % 2 ? 2 : 1]);
       }
     }
     // Night side, dithered towards the lower right.
-    for (let y = -r; y <= r; y++) {
-      for (let x = -r; x <= r; x++) {
-        if (x * x + y * y > r * r + r) continue;
-        const shade = (x + y * 0.7) / r;
-        if (shade > 0.35 || (shade > -0.1 && ((x + y) & 1))) {
-          ctx.fillStyle = shade > 0.8 ? P.k : P.n;
+    for (let y = -r - 3; y <= r + 3; y++) {
+      for (let x = -r - 3; x <= r + 3; x++) {
+        if (x * x + y * y > (r + 3) * (r + 3)) continue;
+        const shade = (x * 0.8 + y * 0.6) / r - (bright ? 0.35 : 0);
+        if (shade > 0.45 || (shade > 0 && ((x + y) & 1))) {
+          ctx.fillStyle = shade > 0.8 ? R.night[0] : R.night[1];
           ctx.fillRect(mid + x, mid + y, 1, 1);
         }
       }
@@ -135,35 +225,47 @@
   }
 
   function create() {
-    const layers = [
-      { img: layer(paintNebula, 11), speed: 0.08 },
-      { img: layer(paintStars(230, [P.s, P.s, P.b, P.V], false), 12), speed: 0.2 },
-      { img: layer(paintStars(80, [P.B, P.b, P.w, P.C], true), 13), speed: 0.55 },
-      { img: layer(paintStation, 14), speed: 0.9 }
+    const far = layer(stars(260, [R.night[3], R.steel[1], R.steel[2], R.violet[2]]), 12);
+    const near = layer(stars(90, [R.steel[3], R.steel[4], R.violet[3]]), 13);
+    const theme = (base, clouds, seed, mids) => ({ sky: layer(sky(base, clouds), seed), mids });
+    const themes = [
+      theme('night', 'dusk', 21, [{ img: layer(farStation, 31), speed: 0.12 }, { img: layer(wreckage, 32), speed: 0.55 }]),
+      theme('deep', 'deep', 22, [{ img: layer(cargoBack, 33), speed: 0.5 }]),
+      theme('dusk', 'night', 23, [{ img: layer(machineBack, 34), speed: 0.5 }]),
+      theme('ember', 'ember', 24, [{ img: layer(reactorBack, 35), speed: 0.7 }]),
+      theme('ember', 'dusk', 25, [{ img: layer(coreBack, 36), speed: 0.3 }])
     ];
-    const dust = { img: layer(paintDust, 15), speed: 3.2 };
-    const planet = paintPlanet();
+    const world = planet(150, false);
 
-    function scroll(ctx, l, time) {
-      const x = -Math.floor((time * l.speed) % TILE);
-      ctx.drawImage(l.img, x, 0);
-      if (x + TILE < C.width) ctx.drawImage(l.img, x + TILE, 0);
+    function scroll(ctx, img, offset) {
+      const x = -Math.floor(offset % TILE);
+      ctx.drawImage(img, x, 0);
+      if (x + TILE < C.width) ctx.drawImage(img, x + TILE, 0);
+    }
+
+    function base(ctx, index, time) {
+      const t = themes[index];
+      scroll(ctx, t.sky, time * 0.06);
+      scroll(ctx, far, time * 0.16);
+      if (index === 0 || index === 4) scroll(ctx, near, time * 0.4);
+      // The planet is only seen from open space.
+      if (index === 0) ctx.drawImage(world, C.width - 260 - Math.floor((time * 0.03) % 500), 170);
+      for (const m of t.mids) scroll(ctx, m.img, time * m.speed);
     }
 
     return {
-      draw(ctx, time) {
-        scroll(ctx, layers[0], time);
-        scroll(ctx, layers[1], time);
-        // The planet drifts very slowly and comes back after a long while.
-        const span = C.width + planet.width + 200;
-        const px = C.width - ((time * 0.04 + 170) % span);
-        ctx.drawImage(planet, Math.floor(px), 112);
-        scroll(ctx, layers[2], time);
-        scroll(ctx, layers[3], time);
-        scroll(ctx, dust, time);
+      planet,
+      // section 0..4; blend 0..1 fades in the next one.
+      draw(ctx, time, section, blend) {
+        base(ctx, section, time);
+        if (blend > 0 && section < 4) {
+          ctx.globalAlpha = blend;
+          base(ctx, section + 1, time);
+          ctx.globalAlpha = 1;
+        }
       }
     };
   }
 
-  SL.background = { create };
+  SL.background = { create, planet };
 })(globalThis.SL || (globalThis.SL = {}));

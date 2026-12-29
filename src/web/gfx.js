@@ -1,4 +1,4 @@
-// Small drawing helpers: off-screen canvases, sprites and pixel discs.
+// Small drawing helpers: off-screen canvases, sprites, pixel discs and glows.
 (function (SL) {
   'use strict';
 
@@ -9,28 +9,29 @@
     return c;
   }
 
-  // With an outline the image gets one extra pixel on every side.
-  function sprite(rows, outline) {
-    const pad = outline ? 1 : 0;
-    const c = canvas(rows[0].length + pad * 2, rows.length + pad * 2);
+  // Turns a painted image into a canvas, one rectangle per run of equal pixels.
+  function sprite(img) {
+    const c = canvas(img.w, img.h);
     const ctx = c.getContext('2d');
-    function each(fn) {
-      for (let y = 0; y < rows.length; y++) {
-        for (let x = 0; x < rows[y].length; x++) if (rows[y][x] !== '.') fn(x + pad, y + pad, rows[y][x]);
+    for (let y = 0; y < img.h; y++) {
+      let x = 0;
+      while (x < img.w) {
+        const color = img.px[y * img.w + x];
+        let end = x + 1;
+        while (end < img.w && img.px[y * img.w + end] === color) end++;
+        if (color) {
+          ctx.fillStyle = color;
+          ctx.fillRect(x, y, end - x, 1);
+        }
+        x = end;
       }
     }
-    if (outline) {
-      ctx.fillStyle = outline;
-      each((x, y) => {
-        ctx.fillRect(x - 1, y, 3, 1);
-        ctx.fillRect(x, y - 1, 1, 3);
-      });
-    }
-    each((x, y, key) => {
-      ctx.fillStyle = SL.art.PALETTE[key];
-      ctx.fillRect(x, y, 1, 1);
-    });
     return c;
+  }
+
+  function rect(ctx, x, y, w, h, color) {
+    ctx.fillStyle = color;
+    ctx.fillRect(Math.round(x), Math.round(y), w, h);
   }
 
   // Filled circle built from horizontal runs, so that edges stay hard.
@@ -45,10 +46,29 @@
     }
   }
 
-  function rect(ctx, x, y, w, h, color) {
-    ctx.fillStyle = color;
-    ctx.fillRect(Math.round(x), Math.round(y), w, h);
+  // Draws a sprite centred on a point.
+  function blit(ctx, img, x, y) {
+    ctx.drawImage(img, Math.round(x - img.width / 2), Math.round(y - img.height / 2));
   }
 
-  SL.gfx = { canvas, sprite, disc, rect };
+  // Soft light, made once per colour and size and then added on top of the picture.
+  const glows = new Map();
+  function glow(ctx, x, y, r, color, strength) {
+    const key = color + r;
+    let img = glows.get(key);
+    if (!img) {
+      img = canvas(r * 2 + 1, r * 2 + 1);
+      const g = img.getContext('2d');
+      g.globalAlpha = 0.09;
+      for (let i = 6; i >= 1; i--) disc(g, r, r, r * i / 6, color);
+      glows.set(key, img);
+    }
+    ctx.globalCompositeOperation = 'lighter';
+    if (strength !== undefined) ctx.globalAlpha = strength;
+    blit(ctx, img, x, y);
+    ctx.globalAlpha = 1;
+    ctx.globalCompositeOperation = 'source-over';
+  }
+
+  SL.gfx = { canvas, sprite, rect, disc, blit, glow };
 })(globalThis.SL || (globalThis.SL = {}));

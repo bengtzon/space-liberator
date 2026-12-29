@@ -1,10 +1,20 @@
-// Sound effects synthesised with Web Audio. No sound files.
+// Sound effects synthesised with Web Audio, and the mixer for effects and music.
+// No sound files.
 (function (SL) {
   'use strict';
 
   function create() {
-    let ctx = null, master = null, noise = null, charger = null;
+    let ctx = null, master = null, sfx = null, music = null, duckGain = null, noise = null;
+    let charger = null, player = null, settings = { music: 7, sound: 8 };
     let muted = false;
+    const recent = new Map();
+
+    function volumes() {
+      if (!ctx) return;
+      master.gain.value = muted ? 0 : 0.7;
+      sfx.gain.value = (settings.sound / 10) ** 1.5 * 0.85;
+      music.gain.value = (settings.music / 10) ** 1.5 * 0.5;
+    }
 
     // Browsers only allow sound after a key press.
     function unlock() {
@@ -13,48 +23,78 @@
       if (!ctx) {
         ctx = new Ctor();
         master = ctx.createGain();
-        master.gain.value = muted ? 0 : 0.5;
-        master.connect(ctx.destination);
-        noise = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
+        // Keeps many effects at once from distorting.
+        if (ctx.createDynamicsCompressor) {
+          const comp = ctx.createDynamicsCompressor();
+          master.connect(comp);
+          comp.connect(ctx.destination);
+        } else master.connect(ctx.destination);
+        sfx = ctx.createGain();
+        music = ctx.createGain();
+        duckGain = ctx.createGain();
+        sfx.connect(master);
+        music.connect(duckGain);
+        duckGain.connect(master);
+        noise = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
         const data = noise.getChannelData(0);
         const rng = SL.createRng(3);
         for (let i = 0; i < data.length; i++) data[i] = rng() * 2 - 1;
+        volumes();
+        if (SL.music) player = SL.music.create(ctx, music, noise);
       }
       if (ctx.state === 'suspended') ctx.resume();
     }
 
-    function envelope(volume, start, length) {
+    function envelope(volume, start, length, pan) {
       const gain = ctx.createGain();
       gain.gain.setValueAtTime(0.0001, start);
-      gain.gain.linearRampToValueAtTime(volume, start + 0.005);
+      gain.gain.linearRampToValueAtTime(Math.max(0.0002, volume), start + 0.005);
       gain.gain.exponentialRampToValueAtTime(0.0001, start + length);
-      gain.connect(master);
+      if (pan && ctx.createStereoPanner) {
+        const panner = ctx.createStereoPanner();
+        panner.pan.value = pan;
+        gain.connect(panner);
+        panner.connect(sfx);
+      } else gain.connect(sfx);
       return gain;
     }
 
-    function tone(type, from, to, length, volume, delay) {
+    function tone(type, from, to, length, volume, delay, pan) {
       const start = ctx.currentTime + (delay || 0);
       const osc = ctx.createOscillator();
       osc.type = type;
       osc.frequency.setValueAtTime(from, start);
       osc.frequency.exponentialRampToValueAtTime(to, start + length);
-      osc.connect(envelope(volume, start, length));
+      osc.connect(envelope(volume, start, length, pan));
       osc.start(start);
       osc.stop(start + length + 0.02);
     }
 
-    function burst(from, to, length, volume) {
-      const start = ctx.currentTime;
+    function burst(from, to, length, volume, delay, pan, kind) {
+      const start = ctx.currentTime + (delay || 0);
       const src = ctx.createBufferSource();
       src.buffer = noise;
       const filter = ctx.createBiquadFilter();
-      filter.type = 'lowpass';
+      filter.type = kind || 'lowpass';
       filter.frequency.setValueAtTime(from, start);
       filter.frequency.exponentialRampToValueAtTime(to, start + length);
       src.connect(filter);
-      filter.connect(envelope(volume, start, length));
+      filter.connect(envelope(volume, start, length, pan));
       src.start(start);
       src.stop(start + length + 0.02);
+    }
+
+    function notes(type, list, step, length, volume) {
+      list.forEach((f, i) => tone(type, f, f, length, volume, i * step, i % 2 ? 0.3 : -0.3));
+    }
+
+    // Lowers the music for a moment so that an important sound is heard.
+    function duck(depth, length) {
+      const now = ctx.currentTime, g = duckGain.gain;
+      if (g.cancelScheduledValues) g.cancelScheduledValues(now);
+      g.setValueAtTime(depth, now);
+      g.linearRampToValueAtTime(depth, now + length * 0.5);
+      g.linearRampToValueAtTime(1, now + length);
     }
 
     function stopCharge() {
@@ -72,66 +112,151 @@
       osc.type = 'sawtooth';
       osc.frequency.setValueAtTime(90 * Math.pow(520 / 90, done), ctx.currentTime);
       osc.frequency.exponentialRampToValueAtTime(520, ctx.currentTime + 0.01 + 1.04 * (1 - done));
-      gain.gain.value = 0.07;
+      gain.gain.value = 0.06;
       osc.connect(gain);
-      gain.connect(master);
+      gain.connect(sfx);
       osc.start();
       charger = { osc, gain };
     }
 
+    // One explosion per kind of enemy.
+    const BOOMS = {
+      drone: v => { burst(3200, 200, 0.22, 0.4 * v); tone('square', 420, 90, 0.14, 0.12 * v); },
+      hunter: v => { burst(5000, 300, 0.3, 0.42 * v); tone('sawtooth', 900, 80, 0.28, 0.16 * v); },
+      turret: v => { burst(1400, 90, 0.55, 0.6 * v); tone('triangle', 130, 34, 0.45, 0.45 * v); burst(6000, 1500, 0.2, 0.2 * v, 0.06, 0, 'highpass'); },
+      guard: v => { burst(2000, 100, 0.6, 0.5 * v); tone('square', 210, 40, 0.5, 0.22 * v); [1320, 990].forEach((f, i) => tone('triangle', f, f * 0.9, 0.4, 0.14 * v, i * 0.06)); },
+      miner: v => { burst(1800, 80, 0.7, 0.55 * v); tone('sawtooth', 180, 30, 0.6, 0.25 * v); tone('sine', 700, 200, 0.3, 0.2 * v, 0.08); },
+      mine: v => { burst(4500, 400, 0.18, 0.45 * v, 0, 0, 'bandpass'); tone('square', 640, 120, 0.12, 0.2 * v); },
+      carrier: v => { burst(2600, 150, 0.4, 0.4 * v); notes('triangle', [784, 1175], 0.07, 0.2, 0.18 * v); },
+      splitter: v => { tone('sine', 300, 900, 0.18, 0.35 * v); tone('sine', 310, 80, 0.3, 0.3 * v, 0.05); burst(2500, 500, 0.25, 0.25 * v); },
+      shard: v => { tone('triangle', 1600, 500, 0.1, 0.25 * v); burst(5000, 1000, 0.1, 0.2 * v); },
+      raider: v => { burst(3500, 120, 0.4, 0.5 * v); tone('sawtooth', 520, 60, 0.4, 0.2 * v); tone('square', 260, 50, 0.3, 0.12 * v, 0.05); },
+      foreman: v => {
+        for (let i = 0; i < 6; i++) burst(2400 - i * 250, 60, 0.6, 0.6 * v, i * 0.17, (i % 2 ? 0.5 : -0.5));
+        tone('sawtooth', 160, 22, 1.4, 0.4 * v);
+      },
+      part: v => {
+        for (let i = 0; i < 3; i++) burst(3000, 80, 0.5, 0.55 * v, i * 0.12, i - 1);
+        tone('triangle', 110, 28, 0.9, 0.5 * v);
+      }
+    };
+
     const sounds = {
-      shot: v => tone('square', 880, 220, 0.08, 0.12 * v),
+      shot: v => { tone('square', 1040, 260, 0.07, 0.09 * v); burst(7000, 2000, 0.04, 0.07 * v, 0, 0, 'highpass'); },
       chargedShot: (v, e) => {
-        tone('sawtooth', 300 + 300 * e.ratio, 60, 0.35, 0.3 * v);
-        burst(4000, 300, 0.3, 0.3 * v);
+        tone('sawtooth', 300 + 300 * e.ratio, 50, 0.4, 0.3 * v);
+        tone('square', 1200, 200, 0.2, 0.1 * v);
+        burst(5000, 250, 0.35, 0.35 * v);
       },
-      chargeFull: v => tone('triangle', 1320, 1760, 0.12, 0.25 * v),
-      hit: v => tone('square', 320, 140, 0.06, 0.15 * v),
-      explosion: v => {
-        burst(2600, 120, 0.35, 0.45 * v);
-        tone('triangle', 160, 40, 0.25, 0.3 * v);
+      weapon: (v, e) => {
+        if (e.weapon === 'laser') { tone('sine', 1900, 700, 0.14, 0.2 * v, 0, -0.3); tone('sine', 2400, 900, 0.14, 0.12 * v, 0.02, 0.3); }
+        else if (e.weapon === 'missile') { burst(600, 4000, 0.3, 0.2 * v); tone('triangle', 200, 520, 0.2, 0.12 * v); }
+        else if (e.weapon === 'spread') { burst(3000, 700, 0.09, 0.3 * v, 0, 0, 'bandpass'); tone('square', 380, 180, 0.07, 0.1 * v); }
+        else { tone('sawtooth', 140, 110, 0.22, 0.22 * v); tone('sawtooth', 1100, 300, 0.2, 0.1 * v); burst(8000, 3000, 0.18, 0.12 * v, 0, 0, 'highpass'); }
       },
+      chargeFull: v => notes('triangle', [1320, 1760], 0.05, 0.1, 0.2 * v),
+      hit: v => { tone('square', 340, 150, 0.05, 0.12 * v); burst(3000, 900, 0.05, 0.12 * v); },
+      clink: v => { tone('triangle', 2600, 2300, 0.08, 0.16 * v); tone('sine', 3900, 3600, 0.06, 0.1 * v); },
+      explosion: (v, e) => (BOOMS[e.kind] || BOOMS.drone)(v, e),
       playerDeath: v => {
-        burst(3000, 60, 1.1, 0.8 * v);
-        tone('sawtooth', 420, 30, 0.9, 0.35 * v);
+        burst(3500, 50, 1.3, 0.85 * v);
+        tone('sawtooth', 440, 28, 1.1, 0.35 * v);
+        tone('square', 220, 40, 0.8, 0.2 * v, 0.1);
       },
-      extraLife: v => [660, 880, 1320].forEach((f, i) => tone('square', f, f, 0.14, 0.2 * v, i * 0.1)),
+      shieldLost: v => { tone('sine', 1500, 200, 0.4, 0.35 * v); burst(6000, 1000, 0.3, 0.3 * v); },
+      bomb: v => {
+        burst(200, 6000, 0.35, 0.4 * v);
+        burst(5000, 40, 1.4, 0.8 * v, 0.3);
+        tone('sine', 90, 24, 1.4, 0.7 * v, 0.3);
+      },
+      empty: v => tone('square', 130, 110, 0.1, 0.2 * v),
+      pickup: (v, e) => e.quiet || notes('square', [660, 990, 1320], 0.05, 0.12, 0.16 * v),
+      moduleGet: v => { notes('triangle', [392, 587, 784, 1175], 0.08, 0.3, 0.25 * v); burst(500, 5000, 0.4, 0.15 * v); },
+      moduleToggle: v => { tone('sine', 500, 900, 0.09, 0.22 * v); tone('sine', 900, 700, 0.08, 0.15 * v, 0.07); },
+      drop: v => notes('sine', [1175, 880], 0.08, 0.15, 0.2 * v),
+      extraLife: v => notes('square', [660, 880, 1320, 1760], 0.09, 0.16, 0.18 * v),
+      enemyShot: v => { tone('triangle', 520, 300, 0.09, 0.14 * v); },
+      telegraph: v => notes('square', [988, 988], 0.11, 0.07, 0.14 * v),
+      dash: v => burst(500, 5000, 0.3, 0.25 * v, 0, 0, 'bandpass'),
+      mineDrop: v => tone('sine', 240, 120, 0.14, 0.2 * v),
+      split: v => tone('sine', 200, 1200, 0.2, 0.3 * v),
+      raiderWarning: v => notes('square', [740, 554, 740, 554], 0.14, 0.11, 0.2 * v),
+      warning: v => { for (let i = 0; i < 4; i++) { tone('sawtooth', 330, 494, 0.32, 0.22 * v, i * 0.45); tone('square', 165, 247, 0.32, 0.12 * v, i * 0.45); } },
+      checkpoint: v => notes('triangle', [523, 784], 0.1, 0.25, 0.22 * v),
+      gate: v => { tone('sawtooth', 70, 55, 0.25, 0.14 * v); burst(900, 200, 0.2, 0.1 * v); },
+      beamCharge: v => { tone('sawtooth', 80, 700, 1.15, 0.16 * v); tone('sine', 160, 1400, 1.15, 0.12 * v); },
+      beamFire: v => { burst(6000, 500, 0.8, 0.45 * v); tone('sawtooth', 220, 180, 0.8, 0.28 * v); },
+      claw: v => { burst(800, 3000, 0.25, 0.3 * v); tone('square', 90, 60, 0.3, 0.2 * v); },
+      speech: v => notes('square', [196, 165, 208], 0.09, 0.07, 0.12 * v),
+      coreOpen: v => tone('sine', 180, 620, 0.4, 0.22 * v),
+      bossDown: v => {
+        for (let i = 0; i < 12; i++) burst(3000 - i * 150, 50, 0.7, 0.6 * v, i * 0.22, (i % 3 - 1) * 0.6);
+        tone('sawtooth', 200, 20, 3, 0.4 * v);
+      },
+      tally: v => tone('square', 1175, 1175, 0.05, 0.14 * v),
       // A metallic clink: inharmonic partials, struck twice.
-      coinDrop: () => [0, 0.09].forEach(d => [2093, 3322, 4699].forEach((f, i) =>
-        tone(i ? 'sine' : 'triangle', f, f * 0.99, 0.28, 0.22 / (i + 1), d))),
+      coinDrop: () => [0, 0.09].forEach(d => [2093, 3322, 4699, 6271].forEach((f, i) =>
+        tone(i ? 'sine' : 'triangle', f, f * 0.99, 0.32, 0.22 / (i + 1), d, i % 2 ? 0.3 : -0.3))),
       coinAccept: () => {
         tone('square', 988, 988, 0.08, 0.2);
-        tone('square', 1319, 1319, 0.35, 0.2, 0.08);
+        tone('square', 1319, 1319, 0.4, 0.2, 0.08);
+        tone('sine', 2637, 2637, 0.4, 0.08, 0.08);
       },
-      count: () => tone('square', 440, 440, 0.18, 0.25),
-      go: () => tone('square', 880, 880, 0.4, 0.3),
-      gameOver: () => [392, 330, 262, 196].forEach((f, i) => tone('triangle', f, f * 0.97, 0.4, 0.35, i * 0.28)),
+      count: () => { tone('square', 440, 440, 0.18, 0.22); tone('sine', 220, 220, 0.25, 0.3); },
+      go: () => { notes('square', [880, 1108, 1320], 0.02, 0.45, 0.14); burst(1000, 6000, 0.4, 0.15); },
       pause: () => tone('square', 600, 300, 0.1, 0.15),
-      resume: () => tone('square', 300, 600, 0.1, 0.15)
+      resume: () => tone('square', 300, 600, 0.1, 0.15),
+      menuMove: () => tone('square', 700, 700, 0.04, 0.12),
+      menuSelect: () => tone('square', 700, 1100, 0.08, 0.14),
+      menuError: () => tone('square', 180, 120, 0.18, 0.2)
     };
+
+    // Sounds that may come many times in one step are limited.
+    const MIN_GAP = { hit: 0.04, clink: 0.06, explosion: 0.03, enemyShot: 0.07, shot: 0.03, drop: 0.1 };
+    const DUCK = { playerDeath: [0.25, 1.6], warning: [0.3, 2], bomb: [0.3, 1.5], raiderWarning: [0.55, 0.7], beamCharge: [0.55, 1.2], coinDrop: [0.4, 0.8], bossDown: [0.2, 3] };
+    // Heard from the demo, only softly.
+    const DEMO = ['shot', 'weapon', 'explosion', 'chargedShot', 'bomb'];
 
     return {
       unlock,
       get muted() { return muted; },
       toggleMute() {
         muted = !muted;
-        if (master) master.gain.value = muted ? 0 : 0.5;
+        volumes();
       },
-      handle(events) {
+      configure(next) {
+        settings = next;
+        volumes();
+      },
+      handle(events, flow) {
         if (!ctx) return;
         for (const e of events) {
           if (e.demo) {
-            // The demo is quiet and has no charge hum.
-            if (e.type === 'shot' || e.type === 'explosion' || e.type === 'chargedShot') sounds[e.type](0.3, e);
+            if (DEMO.includes(e.type)) play(e, 0.25);
             continue;
+          }
+          if (e.type === 'settings') {
+            settings = flow.settings;
+            volumes();
           }
           if (e.type === 'chargeStart') startCharge();
           else if (e.type === 'resume' && e.charge > 0) startCharge(e.charge);
-          else if (e.type === 'chargeEnd' || e.type === 'pause' || e.type === 'coinStart') stopCharge();
-          if (sounds[e.type]) sounds[e.type](1, e);
+          else if (e.type === 'chargeEnd' || e.type === 'pause' || e.type === 'coinStart' || e.type === 'sceneReset') stopCharge();
+          play(e, 1);
         }
+        if (player) player.update(flow);
       }
     };
+
+    function play(e, volume) {
+      if (!sounds[e.type]) return;
+      const key = e.type + (e.kind || '');
+      const now = ctx.currentTime;
+      if (MIN_GAP[e.type] && now - (recent.get(key) || -1) < MIN_GAP[e.type]) return;
+      recent.set(key, now);
+      sounds[e.type](volume, e);
+      if (DUCK[e.type] && volume === 1) duck(DUCK[e.type][0], DUCK[e.type][1]);
+    }
   }
 
   SL.audio = { create };

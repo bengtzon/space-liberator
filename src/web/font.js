@@ -27,7 +27,12 @@
     ':': '00000 01100 01100 00000 01100 01100 00000', '-': '00000 00000 00000 11111 00000 00000 00000',
     '+': '00000 00100 00100 11111 00100 00100 00000', '/': '00001 00001 00010 00100 01000 10000 10000',
     '[': '01110 01000 01000 01000 01000 01000 01110', ']': '01110 00010 00010 00010 00010 00010 01110',
-    "'": '00100 00100 01000 00000 00000 00000 00000'
+    '(': '00010 00100 01000 01000 01000 00100 00010', ')': '01000 00100 00010 00010 00010 00100 01000',
+    "'": '00100 00100 01000 00000 00000 00000 00000', '"': '01010 01010 00000 00000 00000 00000 00000',
+    '&': '01100 10010 10100 01000 10101 10010 01101', '=': '00000 00000 11111 00000 11111 00000 00000',
+    ';': '00000 01100 01100 00000 01100 00100 01000', '\\': '10000 10000 01000 00100 00010 00001 00001',
+    '<': '00010 00100 01000 10000 01000 00100 00010', '>': '01000 00100 00010 00001 00010 00100 01000',
+    '%': '11001 11010 00010 00100 01000 01011 10011', '_': '00000 00000 00000 00000 00000 00000 11111'
   };
   const GLYPHS = {};
   for (const key of Object.keys(G)) GLYPHS[key] = G[key].split(' ');
@@ -36,20 +41,42 @@
     return text.length ? (text.length * 6 - 1) * (scale || 1) : 0;
   }
 
-  // color is a string, or a function of the glyph row (0..6) for gradients.
-  function draw(ctx, text, x, y, color, scale) {
-    scale = scale || 1;
-    x = Math.round(x);
-    y = Math.round(y);
-    for (let row = 0; row < 7; row++) {
-      ctx.fillStyle = typeof color === 'function' ? color(row) : color;
-      for (let i = 0; i < text.length; i++) {
-        const bits = (GLYPHS[text[i]] || GLYPHS['?'])[row];
-        for (let col = 0; col < 5; col++) {
-          if (bits[col] === '1') ctx.fillRect(x + (i * 6 + col) * scale, y + row * scale, scale, scale);
+  // Strings are painted once and then reused as images.
+  const cache = new Map();
+  function render(text, color, scale, outline) {
+    const key = text + '|' + color + '|' + scale + '|' + outline;
+    let img = cache.get(key);
+    if (img) return img;
+    const pad = outline ? 1 : 0;
+    img = SL.gfx.canvas(Math.max(1, width(text, scale) + pad * 2 + scale), 7 * scale + pad * 2 + scale);
+    const ctx = img.getContext('2d');
+    function glyphs(ox, oy, fill) {
+      for (let row = 0; row < 7; row++) {
+        ctx.fillStyle = fill || (Array.isArray(color) ? color[row] : color);
+        for (let i = 0; i < text.length; i++) {
+          const bits = (GLYPHS[text[i]] || GLYPHS['?'])[row];
+          for (let col = 0; col < 5; col++) {
+            if (bits[col] === '1') ctx.fillRect(ox + (i * 6 + col) * scale, oy + row * scale, scale, scale);
+          }
         }
       }
     }
+    if (outline) {
+      const drop = Math.min(scale, 2);
+      for (const [x, y] of [[0, 1], [2, 1], [1, 0], [1, 2], [1 + drop, 1 + drop]]) glyphs(x, y, outline);
+    }
+    glyphs(pad, pad);
+    if (cache.size > 600) cache.clear();
+    cache.set(key, img);
+    return img;
+  }
+
+  // color is a string or an array of seven colours, one per glyph row.
+  function draw(ctx, text, x, y, color, scale, outline) {
+    if (!text) return;
+    scale = scale || 1;
+    const pad = outline ? 1 : 0;
+    ctx.drawImage(render(text, color, scale, outline), Math.round(x) - pad, Math.round(y) - pad);
   }
 
   SL.font = { GLYPHS, width, draw };

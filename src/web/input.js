@@ -1,27 +1,26 @@
 // Keyboard only. A tap shorter than one step is still seen by the next step.
 (function (SL) {
   'use strict';
-  const HELD = {
-    ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down',
-    ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right',
-    Space: 'fire', KeyJ: 'fire'
-  };
-  const PRESS = { KeyC: 'coin', KeyP: 'pause', Escape: 'pause', KeyM: 'mute' };
+  const MENU_KEYS = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Enter', 'Space', 'Tab', 'Backspace'];
 
-  function create(target, onKey) {
-    const down = new Set(), tapped = new Set(), pressed = new Set();
+  // getKeys returns the current bindings, so that remapping takes effect at once.
+  function create(target, getKeys, onKey) {
+    const down = new Set(), tapped = new Set(), codes = [];
 
     target.addEventListener('keydown', e => {
       // Leave browser shortcuts such as Ctrl+W and Ctrl+C alone.
       if (e.ctrlKey || e.metaKey || e.altKey) return;
-      if (!HELD[e.code] && !PRESS[e.code]) return;
-      e.preventDefault();
-      onKey();
+      // Function keys stay with the browser.
+      if (/^F\d+$/.test(e.code)) return;
+      const keys = getKeys();
+      const used = SL.keys.SYSTEM[e.code] || MENU_KEYS.includes(e.code) ||
+        SL.keys.ACTIONS.some(a => keys[a] === e.code);
+      if (used) e.preventDefault();
+      onKey(e.code);
       if (e.repeat) return;
-      if (HELD[e.code]) {
-        down.add(e.code);
-        tapped.add(e.code);
-      } else pressed.add(PRESS[e.code]);
+      down.add(e.code);
+      tapped.add(e.code);
+      codes.push(e.code);
     });
     target.addEventListener('keyup', e => down.delete(e.code));
     target.addEventListener('blur', () => down.clear());
@@ -29,12 +28,15 @@
     return {
       // Returns the input for one step and forgets the one-shot presses.
       read() {
-        const input = {};
-        for (const code of down) input[HELD[code]] = true;
-        for (const code of tapped) input[HELD[code]] = true;
-        for (const action of pressed) input[action] = true;
+        const keys = getKeys();
+        const input = { codes: codes.slice() };
+        for (const a of SL.keys.ACTIONS) input[a] = down.has(keys[a]) || tapped.has(keys[a]);
+        for (const code of codes) {
+          const system = SL.keys.SYSTEM[code];
+          if (system) input[system] = true;
+        }
         tapped.clear();
-        pressed.clear();
+        codes.length = 0;
         return input;
       }
     };

@@ -1,86 +1,223 @@
-// Purely visual things: explosions, sparks, debris, score popups and screen shake.
+// Purely visual things: explosions, sparks, debris, smoke, popups and screen shake.
+// Particles live in a fixed pool and are reused.
 (function (SL) {
   'use strict';
-  const P = SL.art.PALETTE;
+  const R = SL.art.RAMPS;
+  const gfx = SL.gfx;
+  const POOL = 900;
+
+  const fireColors = [R.gold[7], R.gold[5], R.orange[6], R.orange[4], R.red[3]];
+  const blueColors = [R.cyan[7], R.cyan[6], R.cyan[5], R.blue[5], R.blue[3]];
+  const greenColors = [R.green[7], R.green[6], R.green[4], R.teal[4], R.teal[2]];
+  const violetColors = [R.hull[7], R.violet[6], R.violet[5], R.violet[4], R.violet[2]];
+  const goldColors = [R.gold[7], R.gold[6], R.gold[5], R.gold[4], R.gold[2]];
+
+  // Each enemy has its own explosion.
+  const PROFILES = {
+    drone: { size: 1, fire: fireColors, chunk: 'rust', chunks: 4, sparks: 12 },
+    hunter: { size: 1.2, fire: fireColors, chunk: 'olive', chunks: 8, sparks: 10, streak: true },
+    turret: { size: 1.5, fire: fireColors, chunk: 'rust', chunks: 10, sparks: 14, smoke: 8 },
+    guard: { size: 1.8, fire: violetColors, chunk: 'steel', chunks: 14, sparks: 16, ring: true },
+    miner: { size: 1.7, fire: greenColors, chunk: 'olive', chunks: 10, sparks: 20, smoke: 5 },
+    mine: { size: 0.8, fire: fireColors, chunk: 'gun', chunks: 6, sparks: 24, ring: true },
+    carrier: { size: 1.4, fire: goldColors, chunk: 'hull', chunks: 8, sparks: 30 },
+    splitter: { size: 1.3, fire: greenColors, chunk: 'teal', chunks: 12, sparks: 8, ring: true },
+    shard: { size: 0.6, fire: greenColors, chunk: 'teal', chunks: 3, sparks: 8 },
+    raider: { size: 1.3, fire: fireColors, chunk: 'red', chunks: 9, sparks: 18, streak: true },
+    foreman: { size: 3.4, fire: fireColors, chunk: 'gold', chunks: 40, sparks: 60, smoke: 16, ring: true },
+    part: { size: 2.2, fire: fireColors, chunk: 'steel', chunks: 20, sparks: 30, smoke: 8, ring: true },
+    ship: { size: 2.6, fire: blueColors, chunk: 'hull', chunks: 22, sparks: 44, smoke: 6, ring: true }
+  };
 
   function create() {
     const rng = SL.createRng(5);
-    let parts = [];
-    let shake = 0;
+    const pool = [];
+    for (let i = 0; i < POOL; i++) pool.push({ live: false });
+    let next = 0, shake = 0;
 
-    function add(p) {
-      if (parts.length < 500) parts.push(Object.assign({ vx: 0, vy: 0, age: 0, drag: 0.95 }, p));
+    function add(kind, x, y, vx, vy, life, size, color, age) {
+      // Reuses the next free slot; when all are busy the oldest is taken over.
+      let p = pool[next];
+      for (let i = 0; i < 40 && p.live; i++) p = pool[(next = (next + 1) % POOL)];
+      next = (next + 1) % POOL;
+      p.live = true;
+      p.kind = kind;
+      p.x = x;
+      p.y = y;
+      p.vx = vx;
+      p.vy = vy;
+      p.life = life;
+      p.size = size;
+      p.color = color;
+      p.age = age || 0;
+      return p;
     }
 
-    function burst(x, y, n, speed, colors, life, size) {
+    function sparks(x, y, n, speed, colors, life) {
       for (let i = 0; i < n; i++) {
-        const a = rng() * Math.PI * 2, v = speed * (0.35 + rng() * 0.65);
-        add({ kind: 'spark', x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: life * (0.6 + rng() * 0.7), color: colors, size: size || 1 });
+        const a = rng() * Math.PI * 2, v = speed * (0.3 + rng() * 0.7);
+        add('spark', x, y, Math.cos(a) * v, Math.sin(a) * v, life * (0.6 + rng() * 0.7), rng() < 0.3 ? 2 : 1, colors);
       }
     }
 
-    function explode(x, y, scale) {
-      add({ kind: 'fire', x, y, life: 18 * scale, r: 8 * scale });
-      for (let i = 0; i < 3 * scale; i++) {
-        add({ kind: 'fire', x: x + (rng() - 0.5) * 16 * scale, y: y + (rng() - 0.5) * 12 * scale, age: -Math.floor(rng() * 8), life: 16, r: 4 + rng() * 3 });
+    function smoke(x, y, n, spread) {
+      for (let i = 0; i < n; i++) {
+        add('smoke', x + (rng() - 0.5) * spread, y + (rng() - 0.5) * spread, -0.6 - rng() * 0.6, -rng() * 0.4,
+          34 + rng() * 30, 3 + rng() * 5, null, -Math.floor(rng() * 10));
       }
-      burst(x, y, 14 * scale, 3, [P.W, P.y, P.O, P.o], 24, 1);
-      burst(x, y, 6 * scale, 1.6, [P.B, P.b, P.s], 40, 2);
+    }
+
+    function explode(x, y, kind) {
+      const p = PROFILES[kind] || PROFILES.drone;
+      const s = p.size;
+      add('glow', x, y, 0, 0, 14, Math.round(22 * s), p.fire[2]);
+      add('fire', x, y, -0.3, 0, 18 + 6 * s, 9 * s, p.fire);
+      for (let i = 0; i < 3 * s; i++) {
+        add('fire', x + (rng() - 0.5) * 22 * s, y + (rng() - 0.5) * 18 * s, -0.4, 0,
+          16 + rng() * 8, 4 + rng() * 4, p.fire, -Math.floor(rng() * 9 * s));
+      }
+      sparks(x, y, p.sparks, 2 + s * 1.3, p.fire, 26);
+      for (let i = 0; i < p.chunks; i++) {
+        const a = rng() * Math.PI * 2, v = 1 + rng() * (1.5 + s);
+        add('chunk', x, y, Math.cos(a) * v - 0.5, Math.sin(a) * v, 30 + rng() * 30, 2 + Math.floor(rng() * 3), p.chunk);
+      }
+      if (p.smoke) smoke(x, y, p.smoke, 14 * s);
+      if (p.ring) add('ring', x, y, 0, 0, 20, 30 * s, p.fire);
+      if (p.streak) for (let i = -1; i <= 1; i++) add('spark', x, y, -5, i * 1.4, 18, 2, p.fire);
+      if (s >= 2) shake = Math.max(shake, Math.round(s * 6));
+    }
+
+    function handle(e) {
+      switch (e.type) {
+        case 'explosion':
+          explode(e.x, e.y, e.kind);
+          if (e.gained) add('text', e.x, e.y - 12, 0, -0.5, 42, 0, String(e.gained));
+          break;
+        case 'hit':
+          sparks(e.x, e.y, 5, 2.4, blueColors, 12);
+          break;
+        case 'clink':
+          sparks(e.x, e.y, 8, 3, [R.hull[7], R.hull[5], R.steel[4]], 10);
+          break;
+        case 'spark':
+          sparks(e.x, e.y, 4, 1.6, blueColors, 10);
+          break;
+        case 'bulletGone':
+          add('ring', e.x, e.y, 0, 0, 12, 10, violetColors);
+          break;
+        case 'playerDeath':
+          explode(e.x, e.y, 'ship');
+          shake = 24;
+          break;
+        case 'shieldLost':
+          add('ring', e.x, e.y, 0, 0, 22, 40, blueColors);
+          sparks(e.x, e.y, 24, 3, blueColors, 24);
+          shake = Math.max(shake, 8);
+          break;
+        case 'chargedShot':
+          if (e.ratio >= 1) shake = Math.max(shake, 4);
+          break;
+        case 'bomb':
+          // Rings and sparks spread from the ship; no full-screen flash.
+          for (let i = 0; i < 4; i++) add('ring', e.x, e.y, 0, 0, 34, 110 + i * 110, violetColors, -i * 5);
+          sparks(e.x, e.y, 90, 8, violetColors, 40);
+          shake = 26;
+          break;
+        case 'split':
+          add('ring', e.x, e.y, 0, 0, 16, 30, greenColors);
+          break;
+        case 'pickup':
+          add('ring', e.x, e.y, 0, 0, 18, 26, goldColors);
+          if (e.label) add('text', e.x, e.y - 14, 0, -0.4, 60, 0, e.label);
+          break;
+        case 'bossDown':
+          shake = 40;
+          break;
+      }
+    }
+
+    function step() {
+      if (shake > 0) shake--;
+      for (const p of pool) {
+        if (!p.live) continue;
+        p.age++;
+        if (p.age < 0) continue;
+        p.x += p.vx;
+        p.y += p.vy;
+        if (p.kind === 'spark' || p.kind === 'fire') {
+          p.vx *= 0.94;
+          p.vy *= 0.94;
+        } else if (p.kind === 'chunk') {
+          p.vy += 0.04;
+          if (p.age % 5 === 0 && p.age < 22) add('smoke', p.x, p.y, -0.4, 0, 18, 2, null);
+        }
+        if (p.age >= p.life) p.live = false;
+      }
+    }
+
+    function drawOne(ctx, p) {
+      const t = p.age / p.life;
+      const x = Math.round(p.x), y = Math.round(p.y);
+      if (p.kind === 'spark') {
+        const color = p.color[Math.min(p.color.length - 1, Math.floor(t * p.color.length))];
+        ctx.fillStyle = color;
+        ctx.fillRect(x, y, p.size, p.size);
+        ctx.fillRect(Math.round(p.x - p.vx), Math.round(p.y - p.vy), 1, 1);
+      } else if (p.kind === 'fire') {
+        const r = p.size * (0.45 + Math.sin(Math.min(1, t * 1.4) * Math.PI / 2) * 0.75);
+        const c = p.color;
+        if (t < 0.7) {
+          gfx.disc(ctx, x, y, r, t < 0.15 ? c[1] : t < 0.4 ? c[2] : c[4]);
+          if (t < 0.55) gfx.disc(ctx, x - 1, y - 1, r * 0.68, t < 0.15 ? c[0] : t < 0.35 ? c[1] : c[3]);
+          if (t < 0.3) gfx.disc(ctx, x - 2, y - 2, r * 0.36, c[0]);
+        } else {
+          const s = Math.max(1, Math.round(r * (1 - t) * 1.8));
+          gfx.disc(ctx, x - s, y, s, R.smoke[2]);
+          gfx.disc(ctx, x + s, y - 2, Math.max(1, s - 1), R.smoke[3]);
+        }
+      } else if (p.kind === 'smoke') {
+        const r = p.size * (0.6 + t * 0.9);
+        ctx.globalAlpha = 0.65 * (1 - t);
+        gfx.disc(ctx, x, y, r, R.smoke[2]);
+        gfx.disc(ctx, x - 1, y - 1, r * 0.6, R.smoke[4]);
+        ctx.globalAlpha = 1;
+      } else if (p.kind === 'chunk') {
+        if (t > 0.75 && p.age % 4 < 2) return;
+        const r = R[p.color];
+        const turn = Math.floor(p.age / 4) % 2;
+        gfx.rect(ctx, x, y, turn ? p.size + 1 : p.size, turn ? p.size : p.size + 1, r[4]);
+        gfx.rect(ctx, x, y, p.size, 1, r[6]);
+        if (p.size > 2) gfx.rect(ctx, x + 1, y + p.size - 1, p.size - 1, 1, r[1]);
+      } else if (p.kind === 'ring') {
+        const r = p.size * Math.sin(t * Math.PI / 2);
+        const n = Math.max(16, Math.round(r / 2));
+        ctx.fillStyle = p.color[Math.min(p.color.length - 1, Math.floor(t * p.color.length))];
+        const dot = t < 0.6 ? 2 : 1;
+        for (let i = 0; i < n; i++) {
+          const a = i / n * Math.PI * 2;
+          ctx.fillRect(Math.round(p.x + Math.cos(a) * r), Math.round(p.y + Math.sin(a) * r), dot, dot);
+        }
+      } else if (p.kind === 'glow') {
+        gfx.glow(ctx, x, y, p.size, p.color, 1 - t);
+      } else if (p.kind === 'text') {
+        SL.font.draw(ctx, p.color, x - SL.font.width(p.color) / 2, y, t < 0.7 ? R.gold[6] : R.orange[5], 1, SL.art.BASE.outline);
+      }
     }
 
     return {
       get shake() { return shake; },
-      count() { return parts.length; },
-      clear() { parts = []; shake = 0; },
-      handle(e) {
-        if (e.type === 'explosion') {
-          explode(e.x, e.y, 1);
-          if (e.gained) add({ kind: 'text', x: e.x, y: e.y - 8, vy: -0.4, drag: 1, life: 40, text: String(e.gained) });
-        } else if (e.type === 'hit') {
-          burst(e.x, e.y, 6, 2, [P.W, P.C], 12);
-        } else if (e.type === 'playerDeath') {
-          explode(e.x, e.y, 3);
-          if (SL.CONFIG.screenShake) shake = 18;
-        } else if (e.type === 'chargedShot') {
-          if (e.ratio >= 1 && SL.CONFIG.screenShake) shake = 4;
-        }
+      count() { return pool.filter(p => p.live).length; },
+      clear() {
+        for (const p of pool) p.live = false;
+        shake = 0;
       },
-      step() {
-        if (shake > 0) shake--;
-        for (const p of parts) {
-          p.age++;
-          if (p.age < 0) continue;
-          p.x += p.vx;
-          p.y += p.vy;
-          p.vx *= p.drag;
-          p.vy *= p.drag;
-        }
-        parts = parts.filter(p => p.age < p.life);
-      },
+      explode, smoke, sparks, handle, step,
       draw(ctx) {
-        for (const p of parts) {
-          if (p.age < 0) continue;
-          const t = p.age / p.life;
-          if (p.kind === 'fire') {
-            const r = p.r * (0.45 + Math.sin(Math.min(1, t * 1.4) * Math.PI / 2) * 0.75);
-            if (t < 0.65) {
-              SL.gfx.disc(ctx, p.x, p.y, r, t < 0.15 ? P.y : t < 0.4 ? P.o : P.r);
-              if (t < 0.45) SL.gfx.disc(ctx, p.x, p.y, r * 0.6, t < 0.15 ? P.W : P.O);
-            } else {
-              const s = Math.max(1, Math.round(r * (1 - t) * 1.6));
-              SL.gfx.disc(ctx, p.x - s, p.y, s, P.G);
-              SL.gfx.disc(ctx, p.x + s, p.y - 2, Math.max(1, s - 1), P.g);
-            }
-          } else if (p.kind === 'spark') {
-            const color = p.color[Math.min(p.color.length - 1, Math.floor(t * p.color.length))];
-            SL.gfx.rect(ctx, p.x, p.y, p.size, p.size, color);
-          } else {
-            SL.font.draw(ctx, p.text, p.x - SL.font.width(p.text) / 2, p.y, t < 0.7 ? P.y : P.o);
-          }
-        }
+        for (const p of pool) if (p.live && p.age >= 0 && p.kind !== 'text') drawOne(ctx, p);
+        for (const p of pool) if (p.live && p.age >= 0 && p.kind === 'text') drawOne(ctx, p);
       }
     };
   }
 
-  SL.effects = { create };
+  SL.effects = { create, PROFILES };
 })(globalThis.SL || (globalThis.SL = {}));
