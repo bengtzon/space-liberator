@@ -15,11 +15,11 @@
   const CORE_CYCLE = Object.freeze({ closed: 150, opening: 30, open: 190, closing: 30 });
 
   const PARTS = {
-    cannonTop: { phase: 1, x: -120, y: CY - 153, w: 68, h: 44, hp: 45, points: 3000 },
-    cannonLow: { phase: 1, x: -120, y: CY + 153, w: 68, h: 44, hp: 45, points: 3000 },
-    jointTop: { phase: 2, x: -130, y: CY - 108, w: 40, h: 40, hp: 40, points: 4000 },
-    jointLow: { phase: 2, x: -130, y: CY + 108, w: 40, h: 40, hp: 40, points: 4000 },
-    core: { phase: 3, x: -101, y: CY, w: 58, h: 58, hp: 125, points: 20000 }
+    cannonTop: { phase: 1, x: -120, y: CY - 153, w: 68, h: 44, hp: 38, points: 3000 },
+    cannonLow: { phase: 1, x: -120, y: CY + 153, w: 68, h: 44, hp: 38, points: 3000 },
+    jointTop: { phase: 2, x: -130, y: CY - 108, w: 40, h: 40, hp: 32, points: 4000 },
+    jointLow: { phase: 2, x: -130, y: CY + 108, w: 40, h: 40, hp: 32, points: 4000 },
+    core: { phase: 3, x: -101, y: CY, w: 58, h: 58, hp: 105, points: 20000 }
   };
   const TIPS = {
     1: 'SHOOT THE TWO GLOWING CANNONS - THE HULL IS ARMOUR',
@@ -34,7 +34,7 @@
   };
   // The body cannot be damaged: boxes relative to the body centre x, absolute y.
   const HULL = [
-    { x: 31, y: CY, w: 196, h: 482 },
+    { x: 31, y: CY, w: 196, h: C.play.bottom - C.play.top },   // the whole height of the field
     { x: -81, y: CY - 216, w: 52, h: 48 },
     { x: -81, y: CY + 216, w: 52, h: 48 }
   ];

@@ -1,14 +1,15 @@
-// Score, lives, weapon, module, bombs, speed, turbo, charge and boss bars.
+// Score, lives, weapon, module, bombs, speed, autofire, charge and boss bars.
 (function (SL) {
   'use strict';
   const C = SL.CONFIG;
   const R = SL.art.RAMPS;
   const gfx = SL.gfx;
   const font = SL.font;
-  const W = C.width;
-  const BOTTOM = C.play.bottom;
+  // Laid out on the text layer, whose bars cover the field's top and bottom edges.
+  const W = C.ui.width;
+  const TOP = C.design.top, BOTTOM = C.design.bottom;
 
-  const WEAPON_COLORS = { laser: 'blue', missile: 'green', spread: 'gold', beam: 'red' };
+  const WEAPON_COLORS = { laser: 'blue', missile: 'green', spread: 'gold', beam: 'red', arc: 'violet' };
   const MODULE_MODES = { orbiter: ['CLOSE', 'WIDE'], aegis: ['FRONT', 'REAR'], hunter: ['HUNT', 'FOLLOW'] };
 
   function create(sprites) {
@@ -34,8 +35,8 @@
     }
 
     function top(ctx, world, info) {
-      gfx.rect(ctx, 0, 0, W, BOTTOM - BOTTOM + C.play.top - 1, R.night[1]);
-      gfx.rect(ctx, 0, C.play.top - 1, W, 1, R.steel[3]);
+      gfx.rect(ctx, 0, 0, W, TOP - 1, R.night[1]);
+      gfx.rect(ctx, 0, TOP - 1, W, 1, R.steel[3]);
       text(ctx, String(world.score.points).padStart(7, '0'), 10, 7, R.hull[7]);
       if (world.score.multiplier > 1) {
         text(ctx, 'X' + world.score.multiplier, 104, 7, R.gold[6]);
@@ -54,8 +55,8 @@
       if (spare > 5) text(ctx, 'X' + spare, W - 40, 7, R.hull[7]);
     }
 
-    function bottom(ctx, world) {
-      gfx.rect(ctx, 0, BOTTOM + 1, W, C.height - BOTTOM - 1, R.night[1]);
+    function bottom(ctx, world, auto) {
+      gfx.rect(ctx, 0, BOTTOM + 1, W, C.ui.height - BOTTOM - 1, R.night[1]);
       gfx.rect(ctx, 0, BOTTOM, W, 1, R.steel[3]);
       const y = BOTTOM + 9;
       const charge = world.ship.charge;
@@ -73,26 +74,22 @@
       } else text(ctx, 'NO MODULE', 376, y, R.steel[3]);
       text(ctx, 'SPEED', 544, y, R.steel[5]);
       pips(ctx, 610, y, C.ship.maxSpeedLevel, world.speedLevel, R.orange);
-      if (world.turbo) {
-        const ready = world.ship.dashCooldown === 0;
-        text(ctx, 'TURBO', 682, y, ready ? R.cyan[7] : R.steel[4]);
-        bar(ctx, 746, y - 1, 60, 1 - world.ship.dashCooldown / C.turbo.cooldown, ready ? 'cyan' : 'steel');
-      }
+      text(ctx, auto ? 'AUTO ON' : 'AUTO OFF', 682, y, auto ? R.green[6] : R.steel[4]);
       if (world.shield) text(ctx, 'SHIELD', 828, y, R.cyan[6]);
     }
 
     // The boss, or a mid boss on the field.
     function bossBar(ctx, info) {
-      gfx.rect(ctx, W / 2 - 170, C.play.top + 2, 340, 38, R.night[0]);
-      gfx.rect(ctx, W / 2 - 170, C.play.top + 40, 340, 1, R.steel[3]);
-      text(ctx, info.name, (W - font.width(info.name, 2)) / 2, C.play.top + 5, R.red[6]);
-      bar(ctx, W / 2 - 162, C.play.top + 22, 320, info.ratio, 'red');
+      gfx.rect(ctx, W / 2 - 170, TOP + 2, 340, 38, R.night[0]);
+      gfx.rect(ctx, W / 2 - 170, TOP + 40, 340, 1, R.steel[3]);
+      text(ctx, info.name, (W - font.width(info.name, 2)) / 2, TOP + 5, R.red[6]);
+      bar(ctx, W / 2 - 162, TOP + 22, 320, info.ratio, 'red');
     }
 
     return {
       draw(ctx, world, info) {
         top(ctx, world, info);
-        bottom(ctx, world);
+        bottom(ctx, world, !!(info && info.auto));
         if (info && info.boss) bossBar(ctx, info.boss);
       }
     };

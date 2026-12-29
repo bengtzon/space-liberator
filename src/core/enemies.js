@@ -131,7 +131,7 @@
 
     // Hangs in the air and drifts with the station.
     mine: {
-      w: 14, h: 14, hp: 2, points: 50,
+      w: 14, h: 14, hp: 2, points: 50, drifts: true,     // moves with the ground
       update(world, e) {
         e.x -= ground(world);
       }
@@ -335,7 +335,7 @@
         }
         e.timer++;
         const home = C.width - 190;
-        e.y = W().clamp(e.y, MID() - 110, MID() + 110);
+        e.y = W().clamp(e.y, MID() - 170, MID() + 170);
         const set = mode => {
           e.mode = mode;
           e.timer = 0;
@@ -416,7 +416,7 @@
         }
         // Sails up and down on its own, so that an engine can be lined up with. Following
         // the ship would keep both engines out of reach.
-        e.y += W().clamp(MID() + Math.sin(e.t / 130) * 110 - e.y, -0.9, 0.9);
+        e.y += W().clamp(MID() + Math.sin(e.t / 130) * 160 - e.y, -1.2, 1.2);
         const t = e.t % 320;
         if (t === 30 || t === 150) W().emit(world, 'telegraph', { x: e.x - 90, y: e.y });
         if ((t === 70 || t === 190) && mayShoot(world, e)) {
@@ -462,8 +462,10 @@
     const speed = opts.speed ? opts.speed * 1.35 : 2.7 + rng() * 0.5;
     const freq = 0.03 + rng() * 0.02;
     const phase = rng() * Math.PI * 2;
-    for (let i = 0; i < (opts.count || 6); i++) {
-      const spec = { kind: 'drone', delay: i * 13, baseY, amp, freq, phase, speed };
+    // The larger field takes longer formations.
+    const count = Math.round((opts.count || 6) * 1.35);
+    for (let i = 0; i < count; i++) {
+      const spec = { kind: 'drone', delay: i * 12, baseY, amp, freq, phase, speed };
       world.spawnQueue.push(spec);
       if (opts.mirrored) world.spawnQueue.push(Object.assign({}, spec, { amp: -amp }));
     }

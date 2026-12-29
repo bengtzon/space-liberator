@@ -62,6 +62,8 @@
     return r[Math.max(0, Math.min(7, Math.floor(t + jitter)))];
   }
 
+  const METALS = new Set(['steel', 'hull', 'gun', 'violet', 'rust', 'olive']);
+
   function painter(w, h) {
     const img = image(w, h);
     const inside = (x, y) => x >= 0 && y >= 0 && x < w && y < h;
@@ -73,12 +75,15 @@
     }
 
     // Fills a mask with a lit, bevelled surface. Light comes from the upper left.
-    function fill(test, name, level, opts) {
+    // box: [x0, y0, x1, y1] that holds the whole shape, so that only that is searched.
+    function fill(test, name, level, opts, box) {
       opts = opts || {};
       let minY = h, maxY = 0;
       const mask = new Uint8Array(w * h);
-      for (let y = 0; y < h; y++) {
-        for (let x = 0; x < w; x++) {
+      const x0 = box ? Math.max(0, Math.floor(box[0])) : 0, y0 = box ? Math.max(0, Math.floor(box[1])) : 0;
+      const x1 = box ? Math.min(w, Math.ceil(box[2]) + 1) : w, y1 = box ? Math.min(h, Math.ceil(box[3]) + 1) : h;
+      for (let y = y0; y < y1; y++) {
+        for (let x = x0; x < x1; x++) {
           if (!test(x, y)) continue;
           mask[y * w + x] = 1;
           if (y < minY) minY = y;
@@ -88,8 +93,8 @@
       const has = (x, y) => inside(x, y) && mask[y * w + x] === 1;
       const bevel = opts.bevel === undefined ? 0.22 : opts.bevel;
       const grad = opts.grad === undefined ? 0.28 : opts.grad;
-      for (let y = 0; y < h; y++) {
-        for (let x = 0; x < w; x++) {
+      for (let y = y0; y < y1; y++) {
+        for (let x = x0; x < x1; x++) {
           if (!mask[y * w + x]) continue;
           let l = level + grad * (0.5 - (y - minY) / Math.max(1, maxY - minY));
           if (!has(x, y - 1)) l += bevel;
@@ -98,6 +103,15 @@
           if (!has(x, y + 1)) l -= bevel;
           else if (!has(x, y + 2)) l -= bevel * 0.45;
           if (!has(x + 1, y)) l -= bevel * 0.6;
+          if (METALS.has(name) && bevel > 0) {
+            // A slanting glint across the metal, and warm light reflected from below.
+            const glint = (x + y * 2) % 29;
+            if (glint < 2 && has(x, y - 1) && has(x, y + 1)) l += glint ? 0.09 : 0.17;
+            if (!has(x, y + 1) && has(x, y - 2) && (x + y) % 3) {
+              img.px[y * w + x] = RAMPS.orange[3];
+              continue;
+            }
+          }
           img.px[y * w + x] = shade(name, l, x, y, opts.dither);
         }
       }
@@ -106,7 +120,7 @@
     const api = {
       img, set, fill,
       rect(x0, y0, rw, rh, name, level, opts) {
-        fill((x, y) => x >= x0 && x < x0 + rw && y >= y0 && y < y0 + rh, name, level, opts);
+        fill((x, y) => x >= x0 && x < x0 + rw && y >= y0 && y < y0 + rh, name, level, opts, [x0, y0, x0 + rw, y0 + rh]);
       },
       poly(points, name, level, opts) {
         fill((x, y) => {
@@ -117,10 +131,11 @@
             if ((ay > cy) !== (by > cy) && cx < (bx - ax) * (cy - ay) / (by - ay) + ax) odd = !odd;
           }
           return odd;
-        }, name, level, opts);
+        }, name, level, opts, [Math.min(...points.map(p => p[0])), Math.min(...points.map(p => p[1])),
+          Math.max(...points.map(p => p[0])), Math.max(...points.map(p => p[1]))]);
       },
       ellipse(cx, cy, rx, ry, name, level, opts) {
-        fill((x, y) => ((x + 0.5 - cx) / rx) ** 2 + ((y + 0.5 - cy) / ry) ** 2 <= 1, name, level, opts);
+        fill((x, y) => ((x + 0.5 - cx) / rx) ** 2 + ((y + 0.5 - cy) / ry) ** 2 <= 1, name, level, opts, [cx - rx - 1, cy - ry - 1, cx + rx, cy + ry]);
       },
       // A lit ball.
       sphere(cx, cy, r, name, level) {

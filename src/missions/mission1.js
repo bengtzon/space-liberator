@@ -3,12 +3,12 @@
   'use strict';
 
   SL.missions[0] = {
-    id: 'cinder', name: 'CINDER RING', seed: 2024, boss: 'engine',
+    id: 'cinder', name: 'CINDER RING', seed: 2024, boss: 'engine', pace: 0.86,
     sections: [
       { name: 'THE APPROACH', seconds: 45, speed: 1.8, shape: null, look: 0 },
       { name: 'CARGO HALL', seconds: 50, speed: 1.8, shape: { floor: [40, 88], ceil: [40, 88] }, look: 1 },
-      { name: 'MACHINE PASSAGE', seconds: 60, speed: 1.8, shape: { floor: [72, 112], ceil: [72, 112] }, look: 2 },
-      { name: 'THE REACTOR', seconds: 50, speed: 2.3, shape: { floor: [48, 104], ceil: [48, 104] }, look: 3 },
+      { name: 'MACHINE PASSAGE', seconds: 60, speed: 1.8, shape: { floor: [56, 88], ceil: [56, 88] }, look: 2 },
+      { name: 'THE REACTOR', seconds: 50, speed: 2.1, shape: { floor: [40, 80], ceil: [40, 80] }, look: 3 },
       { name: 'THE CORE', seconds: 11, speed: 1.5, shape: { floor: [32, 56], ceil: [32, 56] }, look: 4 }
     ],
     mid: [2, 28],
@@ -16,11 +16,11 @@
 
     build(m) {
       // Part 1: open space, busy from the start.
-      m.radio(0, 1, 'm1_start');
+      m.brief(0, 0.1, 'm1_start');
       m.wave(0, 1, { count: 6, y: 150, amp: 40 });
       m.wave(0, 3, { count: 6, y: 390, amp: 40 });
       m.carrier(0, 4, 'weapon', 260);
-      m.hint(0, 5, 'PRESS {fire} TO SHOOT');
+      m.hint(0, 5, '{auto} SWITCHES AUTOFIRE. OFF: TAP {fire} TO SHOOT');
       m.wave(0, 6, { count: 7, amp: 70 });
       m.wave(0, 8, { count: 5, y: 120, amp: 30 });
       m.carrier(0, 9, 'speed', 340);
@@ -31,7 +31,7 @@
       m.enemy(0, 15, 'mine', 100);
       m.enemy(0, 15.4, 'mine', 440);
       m.event(0, 16, w => {
-        if (!w.module) SL.items.drop(w, 'module', SL.CONFIG.width - 40, 270, { fixed: 'orbiter', homing: true });
+        if (!w.module) SL.items.drop(w, 'module', SL.CONFIG.width - 40, m.y(270), { fixed: 'orbiter', homing: true });
       });
       m.radio(0, 17, 'm1_module');
       m.hint(0, 18, 'PRESS {module} TO CHANGE YOUR MODULE');
@@ -51,8 +51,7 @@
       m.wave(0, 36, { count: 7, amp: 90 });
       m.enemy(0, 37, 'splitter', 200);
       m.enemy(0, 38, 'splitter', 360);
-      m.carrier(0, 39, 'turbo', 270);
-      m.radio(0, 40, 'm1_turbo');
+      m.carrier(0, 39, 'bomb', 270);
       m.wave(0, 41, { count: 8, y: 270, amp: 150, mirrored: true });
       m.enemy(0, 43, 'hunter', 270);
 
@@ -69,15 +68,15 @@
       m.enemy(0, 42, 'hunter', 420);
       m.carrier(0, 19, 'bomb', 120);
       m.carrier(0, 24, 'module', 380);
-      m.carrier(1, 31, 'turbo', 190);
-      m.carrier(3, 20, 'turbo', 300);
+      m.carrier(1, 31, 'shield', 190);
+      m.carrier(3, 20, 'speed', 300);
 
       // Part 2: the cargo hall.
       m.turret(1, 3, 1);
       m.turret(1, 7, -1);
       m.carrier(1, 8, 'weapon', 270);
       m.crate(1, 10, 270, 90, 260);
-      m.radio(1, 11, 'm1_cargo');
+      m.radio(1, 0.5, 'm1_cargo');
       m.wave(1, 12, { count: 7, y: 200, amp: 40 });
       m.turret(1, 14, 1);
       m.turret(1, 15, -1);
@@ -114,10 +113,10 @@
       m.raider(2, 22);
       m.carrier(2, 23, 'shield', 240);
       // The emergency call, then three capsules to rescue. Kest is in the second.
-      m.radio(2, 40.5, 'm1_drop');
-      m.event(2, 43, w => SL.allies.capsule(w, 270, 'c1'));
-      m.event(3, 15, w => SL.allies.capsule(w, 250, 'c2', true));
-      m.event(3, 37, w => SL.allies.capsule(w, 290, 'c3'));
+      m.brief(2, 39, 'm1_drop');
+      m.event(2, 43, w => SL.allies.capsule(w, m.y(270), 'c1'));
+      m.event(3, 15, w => SL.allies.capsule(w, m.y(250), 'c2', true));
+      m.event(3, 37, w => SL.allies.capsule(w, m.y(290), 'c3'));
       m.carrier(2, 24, 'bomb', 300);
       m.midboss(2, 28, 'foreman', 'THE FOREMAN');
       m.radio(2, 30, 'm1_foreman');
@@ -136,7 +135,8 @@
       m.enemy(2, 56, 'hunter', 270);
 
       // Part 4: the reactor. Faster and mixed.
-      m.radio(3, 2, 'm1_reactor');
+      m.radio(3, 0.5, 'm1_reactor');
+      m.carrier(3, 2, 'shield', 270);
       m.wave(3, 3, { count: 7, y: 270, amp: 120, mirrored: true });
       m.turret(3, 4, 1);
       m.enemy(3, 6, 'miner', 190);
@@ -174,7 +174,7 @@
       m.carrier(4, 1, 'shield', 200);
       m.carrier(4, 3, 'weapon', 340);
       m.carrier(4, 5, 'bomb', 270);
-      m.radio(4, 6, 'm1_boss');
+      m.brief(4, 6, 'm1_boss');
       m.warning(4, 7, 'THE TYRANT ENGINE', 200);
     }
   };

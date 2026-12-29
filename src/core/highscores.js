@@ -4,10 +4,15 @@
   const SIZE = 10;
   const LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 .';
 
-  // Made-up entries, so that the list is something to beat from the start.
+  // Scores count differently since 1.2.0, so the list has a name of its own in storage.
+  // The list of earlier versions is left as it was.
+  const KEY = 'scores2';
+  // Made-up entries, so that the list is something to beat from the start. Tenth place is
+  // about halfway through mission 1, fifth a cleared mission 1 and first a cleared
+  // mission 3 with its bonus goal.
   const DEFAULTS = Object.freeze([
-    ['SKY', 60000], ['ORU', 50000], ['NOV', 42000], ['KES', 35000], ['VEX', 28000],
-    ['TAU', 22000], ['LUM', 17000], ['PIX', 12000], ['ARC', 8000], ['BIT', 5000]
+    ['SKY', 135000], ['ORU', 112000], ['NOV', 92000], ['KES', 70000], ['VEX', 50000],
+    ['TAU', 42000], ['LUM', 35000], ['PIX', 29000], ['ARC', 23000], ['BIT', 18000]
   ]);
 
   function defaults() {
@@ -36,5 +41,5 @@
     return { list: next, index: next.indexOf(entry) };
   }
 
-  SL.highscores = { SIZE, LETTERS, defaults, sanitize, qualifies, insert };
+  SL.highscores = { KEY, SIZE, LETTERS, defaults, sanitize, qualifies, insert };
 })(globalThis.SL || (globalThis.SL = {}));

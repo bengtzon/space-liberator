@@ -7,11 +7,13 @@ A side-scrolling arcade shoot 'em up for the browser. Free oppressed worlds from
 | Action | Default | Alternative |
 |---|---|---|
 | Fly | Arrow keys | WASD |
-| Fire, hold to charge | A | J |
+| Charge: hold, then let go | A | J |
+| Autofire on/off (on from the start) | F | F |
 | Module | S | K |
 | Nova Bomb | D | L |
-| Turbo, once found | Tap a direction twice | Tap a direction twice |
 
-C inserts a coin, I opens instructions and settings (including key remapping), P or Esc pauses, M toggles sound and F toggles full screen.
+C inserts a coin, I opens instructions and settings (including key remapping), P or Esc pauses and M toggles sound. Use F11 for full screen.
+
+Four missions on two worlds so far: Cinder Ring, Surface of Orune, Zhurr's Fleet and The Silent Deep.
 
 Plain JavaScript and HTML canvas. No dependencies. Work in progress.

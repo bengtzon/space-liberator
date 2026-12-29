@@ -121,7 +121,14 @@
       const boss = world.boss;
       const shakeX = boss.dying ? Math.round(Math.sin(time * 1.9) * 5) : 0;
       const x = Math.round(boss.x) + shakeX;
-      ctx.drawImage(body, x - LEFT, C.play.top);
+      // Plating carries the wall on above and below, to the edges of the field.
+      for (let y = C.play.top; y < C.play.bottom; y += 30) {
+        if (y > CY - 236 && y < CY + 206) continue;
+        gfx.rect(ctx, x - 102, y, 236, 30, R.violet[2]);
+        gfx.rect(ctx, x - 102, y, 236, 3, R.violet[4]);
+        for (let px = x - 90; px < x + 120; px += 46) gfx.rect(ctx, px, y + 13, 4, 4, R.steel[5]);
+      }
+      ctx.drawImage(body, x - LEFT, CY - 241);
 
       // The core and its shutters.
       const c = partOf(boss, 'core');

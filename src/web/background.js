@@ -4,7 +4,7 @@
   'use strict';
   const C = SL.CONFIG;
   const R = SL.art.RAMPS;
-  const TILE = 1280;
+  const TILE = 1920;   // wider than the field, so layers do not repeat too soon
   const H = C.height;
   const MID = H / 2;
   const gfx = SL.gfx;
@@ -272,6 +272,55 @@
     }
   }
 
+  // Soft coloured light far away: each environment has its own colour.
+  function glows(tone, second) {
+    return function (ctx, rng) {
+      for (let i = 0; i < 11; i++) {
+        const x = rng() * TILE, y = 60 + rng() * (H - 120), r = 50 + rng() * 120;
+        const color = R[i % 3 ? tone : second][i % 3 ? 2 : 1];
+        wrap(x, px => {
+          ctx.globalAlpha = 0.07;
+          for (let k = 5; k >= 1; k--) gfx.disc(ctx, px, y, r * k / 5, color);
+          ctx.globalAlpha = 1;
+        });
+      }
+    };
+  }
+
+  // Dust and small flecks drifting close by: round and dim, never streaks.
+  function motes(tone) {
+    return function (ctx, rng) {
+      for (let i = 0; i < 150; i++) {
+        const x = Math.floor(rng() * TILE), y = Math.floor(rng() * H), big = rng() < 0.15;
+        ctx.fillStyle = R[tone][big ? 3 : 2];
+        ctx.fillRect(x, y, big ? 3 : 2, big ? 3 : 2);
+        if (big) {
+          ctx.fillStyle = R[tone][4];
+          ctx.fillRect(x, y, 1, 1);
+        }
+      }
+    };
+  }
+
+  // Far off structures, small and very dim, that give the field depth.
+  function beacons(tone, lamp) {
+    return function (ctx, rng) {
+      for (let i = 0; i < 16; i++) {
+        const x = rng() * TILE, y = 40 + rng() * (H - 80), w = 14 + rng() * 40;
+        wrap(x, px => {
+          ctx.fillStyle = R[tone][2];
+          ctx.fillRect(Math.round(px), Math.round(y), Math.round(w), 4);
+          ctx.fillRect(Math.round(px + w * 0.4), Math.round(y - 9), 5, 22);
+          ctx.fillRect(Math.round(px - 3), Math.round(y - 3), 4, 10);
+          ctx.fillStyle = R[tone][3];
+          ctx.fillRect(Math.round(px), Math.round(y), Math.round(w), 1);
+          ctx.fillStyle = R[lamp][2];
+          ctx.fillRect(Math.round(px + w - 3), Math.round(y + 1), 2, 2);
+        });
+      }
+    };
+  }
+
   // A world seen from space. bright: after the victory.
   function planet(r, bright) {
     const c = gfx.canvas(r * 2 + 8, r * 2 + 8);
@@ -328,24 +377,58 @@
       { sky: ['night', 'dusk', 29], mids: () => [[mid('l', skyline('night', 420, 130, 140), 46), 0.2], [mid('m', camp, 47), 0.5]] }
     ];
 
+    // Later missions describe their scenery as data.
+    (SL.scenery || []).forEach((own, look) => {
+      THEMES[look] = {
+        sky: own.sky, stars: own.stars,
+        mids: () => own.mids.map(([key, paint, speed]) => [mid(key, (ctx, rng) => paint(ctx, rng, gfx), look * 7), speed])
+      };
+    });
+
     function scroll(ctx, img, offset) {
       const x = -Math.floor(offset % TILE);
       ctx.drawImage(img, x, 0);
       if (x + TILE < C.width) ctx.drawImage(img, x + TILE, 0);
     }
 
+    // Each environment's own colour: far light, structures and drifting dust.
+    const TINTS = [['blue', 'orange', 'night'], ['teal', 'gold', 'deep'], ['violet', 'orange', 'dusk'],
+      ['red', 'orange', 'ember'], ['red', 'violet', 'ember'], ['blue', 'cyan', 'night'],
+      ['teal', 'orange', 'dusk'], ['orange', 'red', 'ember'], ['violet', 'gold', 'night']];
+
+    const sky_ = (index, t, tint) => lazy('sky' + index, () => layer((c, rng) => {
+      sky(t.sky[0], t.sky[1])(c, rng);
+      glows(tint[0], tint[1])(c, SL.createRng(60 + index));
+    }, t.sky[2]));
+
+    const tintOf = index => (SL.scenery && SL.scenery[index] ? SL.scenery[index].tint : TINTS[index] || TINTS[0]);
+
     function base(ctx, index, time) {
       const t = THEMES[index];
-      scroll(ctx, lazy('sky' + index, () => layer(sky(t.sky[0], t.sky[1]), t.sky[2])), time * 0.06);
-      if (index < 5) scroll(ctx, far(), time * 0.16);
+      const tint = tintOf(index);
+      // The coloured light is painted into the sky itself: one layer less to blend.
+      scroll(ctx, sky_(index, t, tint), time * 0.06);
+      if (index < 5 || t.stars) scroll(ctx, far(), time * 0.16);
+      scroll(ctx, lazy('beacon' + index, () => layer(beacons(tint[2], tint[1]), 70 + index)), time * 0.24);
       if (index === 0 || index === 4) scroll(ctx, near(), time * 0.4);
       // The planet is only seen from open space.
       if (index === 0) ctx.drawImage(world(), C.width - 390 - Math.floor((time * 0.04) % 750), 260);
       for (const [img, speed] of t.mids()) scroll(ctx, img, time * speed);
+      scroll(ctx, lazy('motes' + index, () => layer(motes(tint[2]), 80 + index)), time * 1.5);
     }
 
     return {
       planet,
+      // Paints one layer of a theme that is not made yet. Called while a briefing is up,
+      // so that no section change has to paint in the middle of play.
+      warm(look) {
+        const t = THEMES[look];
+        const tint = tintOf(look);
+        if (!cache['sky' + look]) return sky_(look, t, tint);
+        if (!cache['beacon' + look]) return lazy('beacon' + look, () => layer(beacons(tint[2], tint[1]), 70 + look));
+        if (!cache['motes' + look]) return lazy('motes' + look, () => layer(motes(tint[2]), 80 + look));
+        return t.mids();
+      },
       // look: theme of this section; next: theme that fades in by blend 0..1.
       draw(ctx, time, look, next, blend) {
         base(ctx, look, time);

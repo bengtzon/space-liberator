@@ -5,9 +5,11 @@
   'use strict';
   const C = SL.CONFIG;
   const NO_INPUT = Object.freeze({});
-  const DIRECTIONS = ['up', 'down', 'left', 'right'];
+
   // What the ship takes with it from one mission to the next.
-  const CARRIED = ['lives', 'weapon', 'weaponLevel', 'speedLevel', 'turbo', 'shield', 'bombs'];
+  const CARRIED = ['lives', 'weapon', 'weaponLevel', 'speedLevel', 'shield', 'bombs', 'briefed'];
+  // A message that stops the game waits for a calm moment, but not for ever.
+  const BRIEF_PATIENCE = 20 * 60;
 
   function clamp(v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; }
 
@@ -33,8 +35,7 @@
       x: C.ship.startX, y: y || C.ship.startY, alive: true,
       invulnerable: invulnerable || 0, deadTimer: 0, tilt: 0,
       held: 0, charge: 0, cooldown: 0, weaponCooldown: 0, queued: false,
-      prevFire: false, prevModule: false, prevBomb: false, prevTurbo: false,
-      prevDir: {}, tapAt: {}, dash: 0, dashX: 1, dashY: 0, dashCooldown: 0
+      prevFire: false, prevModule: false, prevBomb: false, autoCooldown: 0
     };
   }
 
@@ -44,7 +45,7 @@
   }
 
   // opts: countdown (steps), campaign (play a mission), mission, section, seconds,
-  // bossPhase, carry, weapon, weaponLevel, module, turbo, speedLevel, invincible.
+  // bossPhase, carry, weapon, weaponLevel, module, speedLevel, invincible.
   function createWorld(seed, opts) {
     opts = opts || {};
     const world = {
@@ -65,13 +66,14 @@
       weapon: opts.weapon || null,
       weaponLevel: opts.weaponLevel || 1,
       speedLevel: opts.speedLevel || 0,
-      turbo: !!opts.turbo,
       shield: false,
+      briefs: [],          // messages waiting for a calm moment
+      briefed: {},         // modules already explained
       bombs: C.bomb.start,
       bombTimer: 0,
       module: null,
       shots: [], enemies: [], bullets: [], items: [], spawnQueue: [], warnings: [],
-      allies: [], hazards: null, wind: 0,
+      allies: [], hazards: null, wind: 0, current: 0,
       scrollX: 0,
       nextWaveIn: 40, waveCount: 0, nextId: 1,
       midDown: false, bossDeaths: {}, goals: {}, rescued: {},
@@ -81,6 +83,7 @@
     const carry = opts.carry;
     if (carry) {
       for (const key of CARRIED) world[key] = carry[key];
+      world.briefed = Object.assign({}, carry.briefed);
       world.score.points = carry.points;
       world.score.nextExtraLife = carry.nextExtraLife;
     }
@@ -111,9 +114,14 @@
     return e;
   }
 
+  // How fast things move here: quickened to suit the size of the field, and each mission
+  // has a tempo of its own, a little faster for every one.
+  const pace = world => C.pace * (world.level && world.level.data.def.pace || 1);
+
   // ay makes a shot fall in an arc.
   function addBullet(world, x, y, vx, vy, ay) {
-    world.bullets.push({ x, y, vx, vy, ay: ay || 0, age: 0 });
+    const k = pace(world);
+    world.bullets.push({ x, y, vx: vx * k, vy: vy * k, ay: (ay || 0) * k * k, age: 0 });
   }
 
   // A bullet aimed at the ship, optionally turned by an angle.
@@ -123,7 +131,7 @@
   }
 
   function reward(world, points) {
-    const result = SL.score.kill(world.score, points);
+    const result = SL.score.kill(world.score, Math.ceil(points * C.score.scale / 10) * 10);
     for (let i = 0; i < result.extraLives; i++) {
       if (world.lives >= C.ship.maxLives) break;
       world.lives++;
@@ -147,7 +155,8 @@
     if (e.dead) return false;
     const def = SL.enemies.types[e.type];
     const at = { x: source.x, y: source.y === undefined ? e.y : source.y };
-    if (def.blocks && def.blocks(e, source)) {
+    const shielded = source.kind !== 'bomb' && SL.enemies.shielded && SL.enemies.shielded(world, e);
+    if (shielded || def.blocks && def.blocks(e, source)) {
       emit(world, 'clink', at);
       return false;
     }
@@ -168,41 +177,6 @@
     return world.level ? SL.level.solid(world, x, y, w, h) : false;
   }
 
-  function startDash(world, dx, dy) {
-    const ship = world.ship;
-    if (ship.dashCooldown > 0) return;
-    const norm = Math.hypot(dx, dy) || 1;
-    ship.dashX = dx / norm;
-    ship.dashY = dy / norm;
-    ship.dash = C.turbo.steps;
-    ship.dashCooldown = C.turbo.cooldown;
-    ship.invulnerable = Math.max(ship.invulnerable, C.turbo.invulnerable);
-    emit(world, 'dashShip', { x: ship.x, y: ship.y, dx: ship.dashX, dy: ship.dashY });
-  }
-
-  // Turbo: two quick taps in one direction, or its own key.
-  function handleTurbo(world, input) {
-    const ship = world.ship;
-    if (ship.dashCooldown > 0) ship.dashCooldown--;
-    for (const dir of DIRECTIONS) {
-      const down = !!input[dir];
-      if (down && !ship.prevDir[dir] && world.turbo && !input.notap) {
-        const last = ship.tapAt[dir];
-        if (last !== undefined && world.time - last <= C.turbo.tapSteps) {
-          startDash(world, dir === 'left' ? -1 : dir === 'right' ? 1 : 0, dir === 'up' ? -1 : dir === 'down' ? 1 : 0);
-          delete ship.tapAt[dir];
-        } else ship.tapAt[dir] = world.time;
-      }
-      ship.prevDir[dir] = down;
-    }
-    const key = !!input.turbo;
-    if (key && !ship.prevTurbo && world.turbo) {
-      const dx = (input.right ? 1 : 0) - (input.left ? 1 : 0), dy = (input.down ? 1 : 0) - (input.up ? 1 : 0);
-      startDash(world, dx || (dy ? 0 : 1), dy);
-    }
-    ship.prevTurbo = key;
-  }
-
   // How far to the right the ship may fly. A boss holds it at a distance.
   function maxX(world) {
     return world.boss ? Math.min(C.ship.maxX, world.boss.limit) : C.ship.maxX;
@@ -218,14 +192,8 @@
     let dy = (input.down ? 1 : 0) - (input.up ? 1 : 0);
     ship.tilt = dy;
     if (dx && dy) { dx *= Math.SQRT1_2; dy *= Math.SQRT1_2; }
-    let speed = shipSpeed(world);
-    if (ship.dash > 0) {
-      ship.dash--;
-      dx = ship.dashX;
-      dy = ship.dashY;
-      speed = C.turbo.speed;
-    }
-    ship.x = clamp(ship.x + dx * speed, C.ship.halfW, maxX(world));
+    const speed = shipSpeed(world);
+    ship.x = clamp(ship.x + dx * speed + (world.live ? world.current : 0), C.ship.halfW, maxX(world));
     ship.y = clamp(ship.y + dy * speed + (world.live ? world.wind : 0), C.play.top + C.ship.halfH, C.play.bottom - C.ship.halfH);
   }
 
@@ -245,7 +213,8 @@
     const size = 14 + Math.round(ratio * 18);
     world.shots.push({
       kind: 'charge', x: ship.x + 34, y: ship.y + 1, vx: C.charge.speed, vy: 0,
-      w: size + 14, h: size, damage: full ? C.charge.damage : 2 + Math.floor(ratio * 4),
+      // A better weapon feeds the charge too, so that it stays worth resting for.
+      w: size + 14, h: size, damage: full ? C.charge.damage + (world.weapon ? world.weaponLevel * C.charge.perLevel : 0) : 3 + Math.floor(ratio * 7),
       charged: true, pierce: full, ratio, hit: []
     });
     emit(world, 'chargedShot', { ratio });
@@ -260,17 +229,34 @@
     ship.prevFire = false;
   }
 
-  // Press fires at once; holding charges; releasing fires the charged shot.
+  function volley(world) {
+    fireShot(world);
+    if (world.weapon && SL.weapons && world.ship.weaponCooldown === 0) SL.weapons.fire(world);
+  }
+
+  // Holding charges and releasing fires the charged shot. Without autofire a press
+  // also fires one ordinary shot; with it, shots stream until a charge begins.
   function handleFire(world, input) {
     const ship = world.ship;
     const fire = !!input.fire;
     if (ship.cooldown > 0) ship.cooldown--;
     if (ship.weaponCooldown > 0) ship.weaponCooldown--;
-    if (fire && !ship.prevFire) ship.queued = true;
+    if (ship.autoCooldown > 0) ship.autoCooldown--;
+    if (fire && !ship.prevFire && !input.auto) ship.queued = true;
     if (ship.queued && ship.cooldown === 0) {
-      fireShot(world);
+      volley(world);
       ship.queued = false;
-      if (world.weapon && SL.weapons && ship.weaponCooldown === 0) SL.weapons.fire(world);
+    } else if (input.auto && ship.held < C.charge.delay) {
+      // A tap is not yet a charge, so hammering the button costs nothing.
+      if (ship.autoCooldown === 0) {
+        fireShot(world);
+        ship.autoCooldown = C.shot.autoCooldown;
+      }
+      // The weapon keeps its own time, a little slower than when hammered by hand.
+      if (world.weapon && ship.weaponCooldown === 0) {
+        SL.weapons.fire(world);
+        ship.weaponCooldown = Math.round(ship.weaponCooldown * 1.3);
+      }
     }
     if (fire) {
       ship.held++;
@@ -296,7 +282,7 @@
     for (const b of world.bullets) emit(world, 'bulletGone', { x: b.x, y: b.y });
     world.bullets.length = 0;
     for (const e of world.enemies.slice()) {
-      if (!e.dead && onScreen(e)) damage(world, e, C.bomb.damage, { kind: 'bomb', x: e.x, y: e.y, vx: 0, pierce: true });
+      if (!e.dead && onScreen(e) && !SL.enemies.types[e.type].ghost) damage(world, e, C.bomb.damage, { kind: 'bomb', x: e.x, y: e.y, vx: 0, pierce: true });
     }
     if (world.boss) bossOf(world).bomb(world, C.bomb.damage);
   }
@@ -322,7 +308,11 @@
       if (e.dead) continue;
       e.t++;
       if (e.flash > 0) e.flash--;
-      SL.enemies.types[e.type].update(world, e);
+      const fromX = e.x;
+      const def = SL.enemies.types[e.type];
+      def.update(world, e);
+      // Whatever flies freely crosses the larger field a little faster.
+      if (e.worldX === undefined && !def.title && !def.drifts) e.x = fromX + (e.x - fromX) * pace(world);
       if (e.x < -e.w - 60 || (e.x > C.width + 300 && e.vx > 0)) e.gone = true;
     }
   }
@@ -344,6 +334,7 @@
         if (shot.dead) break;
         if (e.dead || !onScreen(e) || shot.hit.includes(e.id)) continue;
         const def = SL.enemies.types[e.type];
+        if (def.ghost) continue;        // shots pass through, as through bubbles
         if (def.deflects && def.deflects(e, cx, cy, w, h)) {
           shot.dead = true;
           emit(world, 'clink', { x: shot.x, y: shot.y });
@@ -435,7 +426,6 @@
     ship.held = 0;
     ship.charge = 0;
     ship.queued = false;
-    ship.dash = 0;
     world.lives--;
     world.weaponLevel = Math.max(1, world.weaponLevel - 1);
     world.shots.length = 0;
@@ -466,7 +456,7 @@
       if (e.dead) continue;
       const def = SL.enemies.types[e.type];
       // Some things are harmless at the moment they appear.
-      if (def.harmlessSteps && e.t < def.harmlessSteps) continue;
+      if (def.ghost || def.harmlessSteps && e.t < def.harmlessSteps) continue;
       if (overlap(ship.x, ship.y, C.ship.hitW, C.ship.hitH, e.x, e.y, e.w * 0.8, e.h * 0.8)) {
         if (!def.sturdy && !world.invincible) destroy(world, e, false);
         hurtShip(world, e.type);
@@ -496,6 +486,7 @@
     world.allies.length = 0;
     world.hazards = null;
     world.wind = 0;
+    world.current = 0;
     world.nextWaveIn = 60;
     let y = C.ship.startY;
     if (world.level) y = SL.level.restart(world);
@@ -523,6 +514,39 @@
     emit(world, 'won');
   }
 
+  // Asks for a message that stops the game. It is given when things are calm.
+  function brief(world, id) {
+    world.briefs.push({ id, since: world.playTime });
+  }
+
+  // No shots in the air, nothing near the ship, no narrow place.
+  function calm(world) {
+    const ship = world.ship;
+    if (!ship.alive || world.boss || world.bullets.length) return false;
+    if (world.hazards && (world.hazards.bolts.length || world.hazards.gust || world.hazards.stream)) return false;
+    if (world.enemies.some(e => !e.dead && Math.hypot(e.x - ship.x, e.y - ship.y) < 340)) return false;
+    // A screen full of enemies is a fight, however far away they are.
+    if (world.enemies.filter(e => !e.dead && onScreen(e) && !SL.enemies.types[e.type].ghost).length > 4) return false;
+    if (world.level) {
+      for (let dx = 0; dx <= 240; dx += 80) {
+        if (solid(world, ship.x + dx, ship.y - 110, 10, 10) || solid(world, ship.x + dx, ship.y + 110, 10, 10)) return false;
+      }
+    }
+    return true;
+  }
+
+  function deliverBriefs(world) {
+    const waiting = world.briefs[0];
+    if (!waiting) return;
+    // The explanation of a module is worth a longer wait than other news.
+    const patience = waiting.id.startsWith('mod_') ? BRIEF_PATIENCE * 3 : BRIEF_PATIENCE;
+    const late = world.playTime - waiting.since > patience;
+    if (!late && !calm(world)) return;
+    world.briefs.shift();
+    // Too long without a calm moment: it is said over the radio instead.
+    emit(world, 'brief', { id: waiting.id, late });
+  }
+
   function step(world, input) {
     input = input || NO_INPUT;
     world.events.length = 0;
@@ -537,7 +561,6 @@
 
     if (ship.alive) {
       if (ship.invulnerable > 0) ship.invulnerable--;
-      if (world.live) handleTurbo(world, input);
       moveShip(world, input);
       if (world.live) {
         handleFire(world, input);
@@ -571,12 +594,13 @@
     if (SL.allies) SL.allies.update(world);
     collideShip(world);
     compact(world.enemies, e => !e.dead && !e.gone);
+    deliverBriefs(world);
     return world;
   }
 
   SL.world = {
     create: createWorld, step, spawn, addBullet, aim, damage, destroy, reward, hurtShip,
-    cancelCharge, emit, overlap, clamp, onScreen, compact, solid, win, carryOf, bossOf,
+    cancelCharge, emit, overlap, clamp, onScreen, compact, solid, win, carryOf, bossOf, brief, calm,
     maxX, shipSpeed
   };
 })(globalThis.SL || (globalThis.SL = {}));

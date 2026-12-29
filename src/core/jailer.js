@@ -103,7 +103,7 @@
 
   // The long loop it flies when it is not doing anything else.
   function path(t) {
-    return { x: 640 + Math.cos(t / 150) * 250, y: CY + Math.sin(t / 97) * 170 };
+    return { x: C.width - 370 + Math.cos(t / 150) * 320, y: CY + Math.sin(t / 97) * 230 };
   }
 
   function follow(b) {
@@ -191,7 +191,7 @@
         b.mode = 'return';
         b.modeT = 0;
       }
-    } else if (steer(b, 640, b.targetY, 7)) {
+    } else if (steer(b, C.width * 0.67, b.targetY, 8)) {
       b.mode = 'glide';
       b.modeT = 0;
     }
@@ -305,7 +305,7 @@
     if (Math.abs(x - b.x) < 70 && Math.abs(y - b.y) < 56) return true;
     const coming = b.mode === 'aim' && b.modeT > 24 + WARN.charge - ahead || b.mode === 'charge' ||
       b.mode === 'wheel' || b.mode === 'return';
-    if (b.phase === 2 && coming && Math.abs(y - b.targetY) < 50 && x < 700) return true;
+    if (b.phase === 2 && coming && Math.abs(y - b.targetY) < 50 && x < C.width * 0.73) return true;
     return b.pods.some((p, i) => (b.phase === 1 || i < 5) && Math.abs(x - p.x) < 36 && Math.abs(y - p.y) < 34);
   }
 

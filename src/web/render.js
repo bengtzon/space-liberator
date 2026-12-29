@@ -5,18 +5,27 @@
   const R = SL.art.RAMPS;
   const gfx = SL.gfx;
 
-  function create(ctx) {
+  // ctx: the field. ui: the layer above it for HUD, text and menus.
+  function create(ctx, ui) {
+    const UI = SL.CONFIG.ui;
+    const toUi = UI.width / C.width;
     const sprites = SL.actors.load();
     const actors = SL.actors.create(sprites);
     const background = SL.background.create();
     const effects = SL.effects.create();
     const hud = SL.hud.create(sprites);
-    const screens = SL.screens.create(ctx, sprites);
-    const storyArt = SL.storyArt.create(ctx, screens, sprites);
+    const screens = SL.screens.create(ui, sprites);
+    const storyArt = SL.storyArt.create(ui, screens, sprites);
     const terrain = SL.terrain.create();
     let boss = null;      // painted when first needed, so that the game starts quickly
     const jailer = SL.jailerArt.create(sprites);
-    const bossArt = world => (world.boss.impl === 'jailer' ? jailer : boss || (boss = SL.bossArt.create()));
+    const artists = {};
+    const bossArt = world => {
+      const impl = world.boss.impl;
+      if (impl === 'jailer') return jailer;
+      if (impl) return artists[impl] || (artists[impl] = SL.bossArtists[impl](gfx));
+      return boss || (boss = SL.bossArt.create());
+    };
     const radio = SL.story.createRadio();
     let clock = 0;          // drives all animation and stands still during pause
     let banner = null;      // short message in the middle of the screen
@@ -43,6 +52,13 @@
           hint = null;
           return;
         case 'radio': if (!e.demo) radio.line(e.line); return;
+        case 'brief':
+          // Shown in the radio box when it does not stop the game.
+          if (!e.demo && (flow.settings.radio !== 'pause' || e.late)) {
+            for (const [who, text] of SL.story.BRIEFS[e.id]) radio.say(who, fill(text, flow.settings));
+          }
+          return;
+        case 'autofire': say(e.on ? 'AUTOFIRE ON' : 'AUTOFIRE OFF', e.on ? R.green[6] : R.steel[5], 50); return;
         case 'speech': if (!e.demo) radio.say('zhurr', e.text); return;
         case 'hint': if (!e.demo) hint = { text: e.text, until: clock + 200 }; return;
         case 'tip': hint = { text: e.text, until: clock + 300 }; return;
@@ -65,15 +81,52 @@
       if (!banner || clock >= banner.until) return;
       const warning = banner.text === 'WARNING';
       if (warning && Math.floor(time / 10) % 3 === 2) return;
-      screens.center(banner.text, 136, banner.color, warning ? 7 : 4);
-      if (banner.sub) screens.center(banner.sub, warning ? 194 : 176, R.hull[6], 3);
+      // Below the radio box, so the two never cover each other.
+      screens.center(banner.text, 206, banner.color, warning ? 7 : 4);
+      if (banner.sub) screens.center(banner.sub, warning ? 264 : 246, R.hull[6], 3);
     }
 
-    // Filled in when drawn, so a change of keys shows at once.
+    // Names the keys in a text. Filled in when drawn, so a change of keys shows at once.
+    function fill(text, settings) {
+      return text.replace(/\{(\w+)\}/g, (m, action) => SL.keys.name(settings.keys[action]));
+    }
+
     function drawHint(settings) {
       if (!hint || clock >= hint.until) return;
-      const text = hint.text.replace(/\{(\w+)\}/g, (m, action) => SL.keys.name(settings.keys[action]));
-      screens.center(text, C.play.bottom - 34, R.hull[7]);
+      screens.center(fill(hint.text, settings), C.design.bottom - 34, R.hull[7]);
+    }
+
+    // How dark it is here, easing in and out at the borders of a dark part.
+    function darkness(world) {
+      if (!world.level || world.boss) return 0;
+      const data = world.level.data, at = world.level.section, own = data.sections[at];
+      const next = data.sections[at + 1];
+      const into = world.scrollX - own.start;
+      let dark = (own.dark || 0) * Math.min(1, into / 400);
+      if (own.dark && next && !next.dark) dark *= Math.min(1, (next.start - world.scrollX) / 300);
+      return Math.max(0, dark);
+    }
+
+    // Darkness with a pool of light around the ship, laid on in blocks.
+    function veil(ctx, world, dark) {
+      const size = 20, ship = world.ship;
+      const night = R.night[0];
+      for (let y = C.play.top; y < C.play.bottom; y += size) {
+        let from = 0, level = -1;
+        for (let x = 0; x <= C.width; x += size) {
+          // The lamp of the ship reaches forward further than back.
+          const dx = (x + size / 2 - ship.x) * (x > ship.x ? 0.6 : 1), dy = y + size / 2 - ship.y;
+          const k = x < C.width ? Math.round(Math.max(0, Math.min(1, (Math.hypot(dx, dy) - 90) / 180)) * 5) : -2;
+          if (k === level) continue;
+          if (level > 0) {
+            ctx.globalAlpha = dark * level / 5;
+            gfx.rect(ctx, from, y, x - from, size, night);
+          }
+          from = x;
+          level = k;
+        }
+      }
+      ctx.globalAlpha = 1;
     }
 
     function drawScene(flow, world) {
@@ -83,7 +136,7 @@
         const sections = world.level.data.sections;
         look = sections[info.index].look;
         next = sections[info.index + 1] && sections[info.index + 1].look;
-      } else if (flow.state === 'briefing' && flow.mission === 1) look = 5;
+      } else if (flow.state === 'briefing') look = SL.missions[flow.mission].sections[0].look;
       background.draw(ctx, drift, look, next, info ? info.blend : 0);
     }
 
@@ -98,12 +151,23 @@
         drift += world && world.level ? Math.max(0.4, SL.level.speed(world) / 1.8) : 1;
         if (world && world.boss) bossArt(world).smoke(world, effects, clock);
         effects.step();
-        if (flow.settings.radio) {
+        // A skipped briefing leaves layers unpainted: the next part's are made early.
+        if (world && world.level && clock % 30 === 0) {
+          const next = world.level.data.sections[world.level.section + 1];
+          if (next) background.warm(next.look);
+        }
+        if (flow.state === 'briefing') {
+          // One layer every few steps: the briefing stays smooth.
+          const sections = SL.missions[flow.mission].sections;
+          if (clock % 6 === 0) background.warm(sections[Math.floor(clock / 24) % sections.length].look);
+        }
+        if (flow.settings.radio !== 'off') {
           const pitch = radio.step();
           if (pitch) flow.events.push({ type: 'blip', pitch });
         } else radio.clear();
       },
       draw(flow) {
+        ui.clearRect(0, 0, UI.width, UI.height);
         if (flow.menu) {
           screens.menu(flow, flow.time);
           return;
@@ -124,28 +188,39 @@
           }
           if (world.boss) bossArt(world).draw(ctx, world, clock);
           actors.draw(ctx, world, clock);
+          const dark = darkness(world);
+          if (dark > 0) {
+            veil(ctx, world, dark);
+            terrain.rim(ctx, world);
+            actors.lights(ctx, world, clock);
+          }
         }
         effects.draw(ctx);
         ctx.restore();
 
         if (flow.state === 'playing') {
-          hud.draw(ctx, world, { section: SL.level.info(world).name, boss: barFor(world) });
+          hud.draw(ui, world, { section: world.level && SL.level.info(world).name,boss: barFor(world), auto: flow.settings.autofire });
           if (!world.live) screens.countdown(world, flow.settings);
-          else {
+          else if (!flow.resume) {   // the countdown after a message has the middle to itself
             drawBanner(flow.time);
             drawHint(flow.settings);
             if (!world.ship.alive && world.lives > 0) screens.center('SHIP LOST', 240, R.red[6], 5);
           }
-          storyArt.radio(radio.current, world, clock);
+          if (flow.dialog) {
+            const lines = SL.story.BRIEFS[flow.dialog.id].map(([who, text]) => [who, fill(text, flow.settings)]);
+            storyArt.pause(lines, flow.dialog.t, flow.settings, flow.time);
+          } else storyArt.radio(radio.current, world, clock);
+          if (flow.resume) screens.center(flow.resume > 30 ? 'READY' : 'GO', 230, R.gold[7], 7);
           if (flow.paused) screens.paused();
         } else if (flow.state === 'demo') {
           const phase = flow.demo.phase;
           if (phase === 'play') {
-            hud.draw(ctx, world, { section: 'DEMO', boss: barFor(world) });
+            hud.draw(ui, world, { section: 'DEMO', boss: barFor(world), auto: true });
             drawBanner(flow.time);
           } else if (phase === 'title') {
             const p = screens.title(flow);
-            actors.ship(ctx, { ship: { x: p.x, y: p.y, alive: true, invulnerable: 0, tilt: 0, charge: 0, dash: 0 } }, clock);
+            // The title is laid out on the upper layer; the ship flies on the field.
+            actors.ship(ctx, { ship: { x: p.x / toUi, y: p.y / toUi, alive: true, invulnerable: 0, tilt: 0, charge: 0 } }, clock);
           } else if (phase === 'story') storyArt.briefing(flow.demo.mission, flow.demo.timer, null, clock);
           else screens.scores(flow, clock);
           screens.demoOverlay(flow, clock);

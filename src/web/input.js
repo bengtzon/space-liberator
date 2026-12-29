@@ -14,7 +14,7 @@
       if (/^F\d+$/.test(e.code)) return;
       const keys = getKeys();
       const used = SL.keys.SYSTEM[e.code] || MENU_KEYS.includes(e.code) ||
-        SL.keys.ALL.some(a => keys[a] === e.code);
+        SL.keys.ACTIONS.some(a => keys[a] === e.code);
       if (used) e.preventDefault();
       onKey(e.code);
       if (e.repeat) return;
@@ -30,7 +30,7 @@
       read() {
         const keys = getKeys();
         const input = { codes: codes.slice() };
-        for (const a of SL.keys.ALL) input[a] = down.has(keys[a]) || tapped.has(keys[a]);
+        for (const a of SL.keys.ACTIONS) input[a] = down.has(keys[a]) || tapped.has(keys[a]);
         for (const code of codes) {
           const system = SL.keys.SYSTEM[code];
           if (system) input[system] = true;

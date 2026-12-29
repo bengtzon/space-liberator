@@ -6,9 +6,10 @@
   const art = SL.art;
   const gfx = SL.gfx;
   const font = SL.font;
-  const W = C.width, H = C.height, CX = C.width / 2;
+  const W = C.ui.width, H = C.ui.height, CX = W / 2;
+  const TOP = C.design.top;
 
-  const NAME_COLORS = { mira: R.teal[6], zhurr: R.red[6], kest: R.gold[6] };
+  const NAME_COLORS = { mira: R.teal[6], zhurr: R.red[6], kest: R.gold[6], tavi: R.green[6], sill: R.violet[6] };
 
   // ---- portraits, 48 x 48, two mouth positions ----------------------------
 
@@ -79,7 +80,55 @@
     return p.img;
   }
 
-  const PAINTERS = { mira, zhurr, kest };
+  // A diver with her mask pushed up and a wide grin.
+  function tavi(open) {
+    const p = art.painter(48, 48);
+    p.rect(0, 0, 48, 48, 'deep', 0.7, { bevel: 0 });
+    p.poly([[4, 48], [9, 38], [19, 34], [30, 34], [39, 38], [45, 48]], 'teal', 0.5);
+    p.ellipse(24, 23, 13, 14, 'rust', 0.85, { bevel: 0.12 });
+    // Short silver hair and a diving mask on the forehead.
+    p.poly([[10, 22], [9, 10], [18, 4], [31, 4], [39, 11], [38, 22], [34, 12], [14, 12]], 'hull', 0.7);
+    p.rect(12, 10, 24, 7, 'gun', 0.6);
+    p.ellipse(18, 13, 5, 3, 'cyan', 0.7, { bevel: -0.2 });
+    p.ellipse(30, 13, 5, 3, 'cyan', 0.7, { bevel: -0.2 });
+    p.rect(17, 21, 4, 3, 'night', 0.5, { bevel: 0 });
+    p.rect(28, 21, 4, 3, 'night', 0.5, { bevel: 0 });
+    p.set(18, 21, R.hull[7]);
+    p.set(29, 21, R.hull[7]);
+    p.line(24, 24, 24, 27, R.rust[3]);
+    if (open) p.rect(19, 30, 11, 5, 'ember', 0.8, { bevel: 0 });
+    else p.line(19, 31, 29, 31, R.rust[2]);
+    p.line(20, 30, 28, 30, R.hull[7]);
+    p.line(8, 40, 16, 47, R.gold[5]);
+    return p.img;
+  }
+
+  // The Matron: a high bun, half-moon glasses, a smile that does not move much.
+  function sill(open) {
+    const p = art.painter(48, 48);
+    p.rect(0, 0, 48, 48, 'dusk', 0.7, { bevel: 0 });
+    p.poly([[3, 48], [9, 36], [20, 33], [28, 33], [39, 36], [45, 48]], 'gun', 0.5);
+    p.poly([[18, 33], [24, 42], [30, 33]], 'hull', 0.75);
+    p.ellipse(24, 7, 9, 7, 'smoke', 0.6);
+    p.ellipse(24, 23, 11, 13, 'hull', 0.72, { bevel: 0.12 });
+    p.poly([[12, 24], [12, 12], [24, 8], [36, 12], [36, 24], [32, 14], [24, 13], [16, 14]], 'smoke', 0.6);
+    p.line(16, 21, 22, 21, R.gold[5]);
+    p.line(26, 21, 32, 21, R.gold[5]);
+    p.line(22, 21, 26, 21, R.gold[3]);
+    p.rect(18, 22, 3, 2, 'night', 0.4, { bevel: 0 });
+    p.rect(28, 22, 3, 2, 'night', 0.4, { bevel: 0 });
+    p.line(24, 24, 23, 28, R.hull[3]);
+    if (open) p.rect(21, 31, 7, 2, 'ember', 0.5, { bevel: 0 });
+    else {
+      p.line(20, 31, 28, 31, R.red[2]);
+      p.set(19, 30, R.red[2]);
+      p.set(29, 30, R.red[2]);
+    }
+    p.sphere(24, 37, 2.5, 'gold', 0.8);
+    return p.img;
+  }
+
+  const PAINTERS = { mira, zhurr, kest, tavi, sill };
 
   function create(ctx, screens, sprites) {
     const faces = {};
@@ -93,14 +142,43 @@
       ctx.drawImage(img, x, y, 48 * scale, 48 * scale);
     }
 
+    // A message that has stopped the game: a large portrait and large text.
+    function pause(lines, t, settings, time) {
+      ctx.globalAlpha = 0.62;
+      gfx.rect(ctx, 0, 0, W, H, R.night[0]);
+      ctx.globalAlpha = 1;
+      // As many letters as fit beside the portrait (each is 18 pixels wide).
+      const rows = lines.map(([who, say]) => [who, SL.story.wrap(say.toUpperCase(), Math.floor((W - 120 - 224) / 18))]);
+      const height = rows.reduce((sum, [, text]) => sum + 40 + text.length * 30, 0) + 70;
+      const x = 60, y = Math.round((H - height) / 2);
+      screens.box(x, y, W - 120, height);
+      const speaker = lines[0][0];
+      portrait(speaker, x + 28, y + 28, 3, t < 60, time);
+      let rowY = y + 24;
+      for (const [who, text] of rows) {
+        screens.text(SL.story.PEOPLE[who].name, x + 200, rowY, NAME_COLORS[who], 3);
+        rowY += 30;
+        for (const line of text) {
+          screens.text(line, x + 200, rowY, R.hull[7], 3);
+          rowY += 30;
+        }
+        rowY += 10;
+      }
+      if (t > C.flow.dialogGuard) {
+        screens.center('PRESS ' + SL.keys.name(settings.keys.fire) + ' OR ENTER TO CONTINUE', y + height - 30,
+          Math.floor(time / 30) % 2 ? R.gold[7] : R.gold[5]);
+      }
+    }
+
     // A box in the upper left corner. It turns see-through when something is behind it.
     function radio(current, world, time) {
       if (!current) return;
-      const x = 8, y = C.play.top + 46, w = 440;
-      const lines = SL.story.wrap(current.text, 28);
-      const h = Math.max(70, 26 + lines.length * 18);
+      const x = 8, y = TOP + 46, w = 570;
+      const lines = SL.story.wrap(current.text, 27);
+      const h = Math.max(84, 36 + lines.length * 27);
       const behind = world && [world.ship, ...world.enemies, ...world.bullets]
-        .some(o => o.x < x + w + 20 && o.y < y + h + 16 && o.y > y - 16);
+        // Things on the field are placed in field pixels; the box is in text pixels.
+        .some(o => o.x * W / C.width < x + w + 20 && o.y * H / C.height < y + h + 16 && o.y * H / C.height > y - 16);
       // The box thins out so the fight shows through; the words stay readable.
       ctx.globalAlpha = behind ? 0.3 : 0.88;
       gfx.rect(ctx, x, y, w, h, R.night[1]);
@@ -108,10 +186,10 @@
       gfx.rect(ctx, x, y + h - 2, w, 2, R.teal[2]);
       ctx.globalAlpha = behind ? 0.75 : 1;
       portrait(current.who, x + 8, y + 11, 1, current.shown < current.text.length, time);
-      screens.text(SL.story.PEOPLE[current.who].name, x + 66, y + 7, NAME_COLORS[current.who]);
+      screens.text(SL.story.PEOPLE[current.who].name, x + 66, y + 8, NAME_COLORS[current.who]);
       let left = current.shown;
       lines.forEach((line, i) => {
-        if (left > 0) screens.text(line.slice(0, left), x + 66, y + 27 + i * 18, R.hull[7]);
+        if (left > 0) screens.text(line.slice(0, left), x + 66, y + 30 + i * 27, R.hull[7], 3);
         left -= line.length + 1;
       });
       ctx.globalAlpha = 1;
@@ -141,7 +219,20 @@
     // A small map with the way the mission goes.
     function map(mission, x, y, time) {
       screens.box(x, y, 320, 150);
-      if (mission === 0) {
+      const kind = SL.story.MISSIONS[mission].art;
+      if (kind === 'deep') {
+        gfx.rect(ctx, x + 4, y + 4, 312, 26, R.hull[4]);
+        for (let i = 0; i < 20; i++) gfx.rect(ctx, x + 4 + i * 16, y + 30, 12, 6 + (i * 7) % 12, R.hull[3]);
+        for (let i = 0; i < 16; i++) gfx.rect(ctx, x + 6 + i * 20, y + 144 - (i * 29) % 34, 14, 2 + (i * 29) % 34, R.deep[3]);
+        gfx.disc(ctx, x + 256, y + 92, 20, R.olive[3]);
+      } else if (kind === 'fleet') {
+        for (let i = 0; i < 26; i++) gfx.disc(ctx, x + 70 + (i * 29) % 90, y + 14 + (i * 53) % 122, 2 + i % 4, R.rust[3 + i % 2]);
+        for (const [dx, dy, w] of [[180, 30, 46], [196, 112, 58], [228, 56, 74]]) {
+          gfx.rect(ctx, x + dx, y + dy, w, 12, R.steel[3]);
+          gfx.rect(ctx, x + dx + w * 0.5, y + dy - 7, w * 0.25, 7, R.steel[2]);
+          gfx.rect(ctx, x + dx + 6, y + dy + 4, w - 12, 2, R.gold[5]);
+        }
+      } else if (kind === 'orbit') {
         gfx.disc(ctx, x + 250, y + 92, 46, R.deep[3]);
         gfx.disc(ctx, x + 236, y + 80, 17, R.teal[2]);
         for (let i = 0; i < 60; i++) {
@@ -244,8 +335,56 @@
       }
     }
 
+    // Orune in full light, the fleet in pieces and fireworks over it all.
+    function freedFleet(t) {
+      const y = 215;
+      gfx.glow(ctx, CX, y, 225, R.blue[2]);
+      gfx.blit(ctx, planet(true), CX, y);
+      for (let i = 0; i < 46; i++) {
+        const side = i % 2 ? 1 : -1;
+        const px = CX + side * (170 + (i * 67) % 300) + side * t * 0.06 * (1 + i % 3);
+        const py = 60 + (i * 83) % 320 + Math.sin(t / 70 + i) * 8;
+        gfx.rect(ctx, px, py, 6 + i % 9 * 3, 4 + i % 4 * 2, R.steel[2 + i % 3]);
+        gfx.rect(ctx, px, py, 6 + i % 9 * 3, 1, R.steel[5]);
+      }
+      const colors = [R.gold[6], R.cyan[6], R.green[6], R.red[6], R.violet[6]];
+      for (let n = 0; n < 6; n++) {
+        const k = (t + n * 37) % 130, round = Math.floor((t + n * 37) / 130);
+        if (t < 90 || k > 60) continue;
+        const px = 90 + ((round * 211 + n * 163) % (W - 180)), py = 70 + ((round * 97 + n * 59) % 220);
+        for (let i = 0; i < 18; i++) {
+          const a = i / 18 * Math.PI * 2;
+          gfx.rect(ctx, px + Math.cos(a) * k, py + Math.sin(a) * k + k * k / 180, k < 40 ? 4 : 2, k < 40 ? 4 : 2, colors[(n + round) % colors.length]);
+        }
+      }
+    }
+
+    // Light comes back to the city under the ice, one window at a time.
+    function freedSea(t) {
+      for (let i = 0; i < 16; i++) gfx.rect(ctx, 0, i * 26, W, 26, i < 3 ? R.cyan[6 - i] : i < 8 ? R.teal[Math.max(1, 6 - (i - 2))] : R.deep[2]);
+      for (let i = 0; i < 7; i++) gfx.glow(ctx, 90 + i * 140 + Math.sin(t / 90 + i) * 20, 40, 90, R.cyan[4]);
+      for (let i = 0; i < 10; i++) {
+        const x = i * 98 + 10, h = 90 + (i * 57) % 110, top = 392 - h;
+        gfx.rect(ctx, x, top, 74, h, R.night[2]);
+        gfx.disc(ctx, x + 37, top, 37, R.night[2]);
+        for (let k = 0; k < 12; k++) {
+          const lit = t > 40 + ((i * 13 + k * 31) % 260);
+          gfx.rect(ctx, x + 10 + (k % 3) * 22, top + 6 + (k >> 2) * 22 + (k % 2) * 4, 8, 11, lit ? R.gold[5 + (k % 2)] : R.night[1]);
+        }
+      }
+      // Bubbles, like a song going up.
+      for (let i = 0; i < 40; i++) {
+        const px = (i * 127) % W + Math.sin(t / 30 + i) * 14, py = 392 - ((t * (0.6 + (i % 4) * 0.25) + i * 53) % 400);
+        gfx.disc(ctx, px, py, 2 + i % 4, R.cyan[6]);
+        gfx.disc(ctx, px - 1, py - 1, 1, R.hull[7]);
+      }
+    }
+
     function victory(mission, t, lines, time) {
-      if (mission === 0) freedOrbit(t);
+      const kind = SL.story.MISSIONS[mission].art;
+      if (kind === 'orbit') freedOrbit(t);
+      else if (kind === 'fleet') freedFleet(t);
+      else if (kind === 'deep') freedSea(t);
       else freedCamp(t);
       ctx.globalAlpha = 0.82;
       gfx.rect(ctx, 0, 392, W, H - 392, R.night[0]);
@@ -280,12 +419,12 @@
       const next = SL.story.MISSIONS[mission + 1];
       if (m.ending) screens.center(m.ending, 385, Math.floor(time / 20) % 2 ? R.red[6] : R.gold[6], 4);
       else if (next) screens.center('NEXT: ' + next.title, 390, R.steel[6], 3);
-      if (m.ending) screens.center('NEXT TIME: ZHURR\'S FLEET', 446, R.steel[5]);
+      if (m.ending) screens.center(m.nextTime || '', 446, R.steel[5]);
       else screens.center('YOUR EQUIPMENT COMES WITH YOU', 446, R.steel[5]);
       if (t > 90) screens.center('PRESS ' + SL.keys.name(settings.keys.fire) + ' TO CONTINUE', 500, Math.floor(time / 30) % 2 ? R.steel[6] : R.steel[4]);
     }
 
-    return { radio, briefing, victory, result, portrait };
+    return { radio, pause, briefing, victory, result, portrait };
   }
 
   SL.storyArt = { create, PAINTERS };

@@ -17,9 +17,11 @@
       const gained = basePoints * score.multiplier;
       score.points += gained;
       let extraLives = 0;
-      while (score.points >= score.nextExtraLife) {
+      // Only so many per game: otherwise replaying a checkpoint could go on for ever.
+      const last = RULES.firstExtraLife + RULES.extraLifeEvery * (RULES.maxExtraLives - 1);
+      while (score.points >= score.nextExtraLife && score.nextExtraLife <= last) {
         extraLives++;
-        score.nextExtraLife += RULES.extraLifeEvery;   // 20 000, 70 000, 120 000, ...
+        score.nextExtraLife += RULES.extraLifeEvery;   // 30 000, 70 000, 110 000, ...
       }
       return { gained, extraLives };
     },

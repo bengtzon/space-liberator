@@ -33,6 +33,21 @@
     borer: { size: 1.7, fire: goldColors, chunk: 'rust', chunks: 20, sparks: 12, smoke: 6 },
     warder: { size: 1.1, fire: violetColors, chunk: 'violet', chunks: 8, sparks: 14, ring: true },
     stormcaller: { size: 3.8, fire: violetColors, chunk: 'rust', chunks: 46, sparks: 70, smoke: 18, ring: true },
+    rock: { size: 1.7, fire: goldColors, chunk: 'rust', chunks: 24, sparks: 8, smoke: 6 },
+    pebble: { size: 0.8, fire: goldColors, chunk: 'rust', chunks: 9, sparks: 6 },
+    dart: { size: 1.1, fire: violetColors, chunk: 'violet', chunks: 7, sparks: 14, streak: true },
+    cannon: { size: 1.7, fire: fireColors, chunk: 'gun', chunks: 14, sparks: 20, smoke: 8 },
+    bulwark: { size: 2, fire: greenColors, chunk: 'steel', chunks: 14, sparks: 40, ring: true },
+    transmitter: { size: 2.6, fire: goldColors, chunk: 'hull', chunks: 30, sparks: 40, smoke: 12, ring: true },
+    broadside: { size: 4, fire: fireColors, chunk: 'gun', chunks: 54, sparks: 70, smoke: 20, ring: true },
+    jelly: { size: 1.2, fire: violetColors, chunk: 'violet', chunks: 9, sparks: 20, ring: true },
+    angler: { size: 1.8, fire: greenColors, chunk: 'teal', chunks: 14, sparks: 20, ring: true },
+    eel: { size: 2, fire: goldColors, chunk: 'olive', chunks: 30, sparks: 14, streak: true },
+    urchin: { size: 1.2, fire: violetColors, chunk: 'violet', chunks: 16, sparks: 10, ring: true },
+    diver: { size: 1.5, fire: fireColors, chunk: 'rust', chunks: 12, sparks: 16, smoke: 6 },
+    torpedo: { size: 1, fire: fireColors, chunk: 'steel', chunks: 5, sparks: 18 },
+    clam: { size: 2.2, fire: blueColors, chunk: 'rust', chunks: 28, sparks: 36, ring: true },
+    dredger: { size: 4, fire: fireColors, chunk: 'gold', chunks: 56, sparks: 70, smoke: 20, ring: true },
     part: { size: 2.2,fire: fireColors, chunk: 'steel', chunks: 20, sparks: 30, smoke: 8, ring: true },
     ship: { size: 2.6, fire: blueColors, chunk: 'hull', chunks: 22, sparks: 44, smoke: 6, ring: true }
   };
@@ -84,6 +99,12 @@
         add('fire', x + (rng() - 0.5) * 22 * s, y + (rng() - 0.5) * 18 * s, -0.4, 0,
           16 + rng() * 8, 4 + rng() * 4, p.fire, -Math.floor(rng() * 9 * s));
       }
+      // A shock ring, lingering embers and a few rolling clouds give weight.
+      add('ring', x, y, 0, 0, 14, 24 * s, [p.fire[0], p.fire[2], p.fire[4]]);
+      for (let i = 0; i < 5 * s; i++) {
+        add('spark', x, y, (rng() - 0.5) * 2 - 0.5, (rng() - 0.5) * 2, 40 + rng() * 40, 1, [p.fire[2], p.fire[3], p.fire[4]]);
+      }
+      smoke(x, y, Math.ceil(2 * s), 12 * s);
       sparks(x, y, p.sparks, 2 + s * 1.3, p.fire, 26);
       for (let i = 0; i < p.chunks; i++) {
         const a = rng() * Math.PI * 2, v = 1 + rng() * (1.5 + s);
@@ -101,6 +122,10 @@
           explode(e.x, e.y, e.kind);
           if (e.gained) add('text', e.x, e.y - 12, 0, -0.5, 42, 0, String(e.gained));
           break;
+        case 'arc':
+          add('arc', 0, 0, 0, 0, 9, e.level, e.points);
+          for (const p of e.points.slice(1)) sparks(p.x, p.y, 4, 2, violetColors, 10);
+          break;
         case 'hit':
           sparks(e.x, e.y, 5, 2.4, blueColors, 12);
           break;
@@ -110,9 +135,6 @@
             add('spark', e.x, e.y, -2 - rng() * 3, (rng() - 0.5) * 5, 14 + rng() * 8, 2, [R.smoke[6], R.smoke[4], R.smoke[2]]);
           }
           add('ring', e.x, e.y, 0, 0, 9, 9, [R.smoke[6], R.smoke[4]]);
-          break;
-        case 'dashShip':
-          add('ring', e.x, e.y, 0, 0, 16, 34, blueColors);
           break;
         case 'speedUp':
           add('ring', e.x, e.y, 0, 0, 24, 60, fireColors);
@@ -125,6 +147,13 @@
         case 'bolt':
           sparks(e.x, SL.CONFIG.play.bottom - 12, 20, 4, blueColors, 20);
           shake = Math.max(shake, 8);
+          break;
+        case 'vent':
+          shake = Math.max(shake, 5);
+          break;
+        case 'toll':
+          add('ring', e.x, e.y, 0, 0, 24, 170, blueColors);
+          shake = Math.max(shake, 6);
           break;
         case 'rumble':
           shake = Math.max(shake, 7);
@@ -237,6 +266,21 @@
         for (let i = 0; i < n; i++) {
           const a = i / n * Math.PI * 2;
           ctx.fillRect(Math.round(p.x + Math.cos(a) * r), Math.round(p.y + Math.sin(a) * r), dot, dot);
+        }
+      } else if (p.kind === 'arc') {
+        // Jagged lines between the points, redrawn as it dies away.
+        const points = p.color, width = p.size + 2 - (t > 0.5 ? 1 : 0);
+        for (let i = 1; i < points.length; i++) {
+          const a = points[i - 1], b = points[i];
+          const d = Math.hypot(b.x - a.x, b.y - a.y) || 1, nx = -(b.y - a.y) / d, ny = (b.x - a.x) / d;
+          const steps = Math.max(2, Math.round(d / 4));
+          for (let k = 0; k <= steps; k++) {
+            const f = k / steps, wob = Math.sin(k * 2.3 + p.age * 1.7 + i * 5) * 9 * Math.sin(f * Math.PI);
+            const px = a.x + (b.x - a.x) * f + nx * wob, py = a.y + (b.y - a.y) * f + ny * wob;
+            gfx.rect(ctx, px - width / 2, py - width / 2, width, width, R.violet[5]);
+            gfx.rect(ctx, px - 1, py - 1, 2, 2, R.hull[7]);
+          }
+          gfx.glow(ctx, b.x, b.y, 16, R.violet[4]);
         }
       } else if (p.kind === 'glow') {
         gfx.glow(ctx, x, y, p.size, p.color, 1 - t);

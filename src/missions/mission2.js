@@ -4,11 +4,11 @@
   'use strict';
 
   SL.missions[1] = {
-    id: 'surface', name: 'SURFACE OF ORUNE', seed: 7311, boss: 'jailer',
+    id: 'surface', name: 'SURFACE OF ORUNE', seed: 7311, boss: 'jailer', pace: 0.95,
     sections: [
       { name: 'STORM CLOUDS', seconds: 46, speed: 1.8, shape: null, look: 5 },
-      { name: 'RUINS OF LUME', seconds: 66, speed: 1.8, shape: { floor: [48, 184], blocky: true }, look: 6 },
-      { name: 'THE CANYON', seconds: 66, speed: 1.8, shape: { floor: [56, 120], ceil: [56, 120] }, look: 7 },
+      { name: 'RUINS OF LUME', seconds: 66, speed: 1.8, shape: { floor: [48, 160], blocky: true }, look: 6 },
+      { name: 'THE CANYON', seconds: 66, speed: 1.8, shape: { floor: [56, 104], ceil: [56, 104] }, look: 7 },
       { name: 'PRISON CAMP', seconds: 52, speed: 1.5, shape: { floor: [40, 72] }, look: 8 },
       { name: 'THE YARD', seconds: 10, speed: 1.5, shape: { floor: [32, 40] }, look: 8 }
     ],
@@ -22,7 +22,7 @@
       const kites = (s, t, list) => list.forEach((y, i) => m.enemy(s, t + i * 0.4, 'kite', y));
 
       // Part 1: the storm. Gusts and lightning.
-      m.radio(0, 1, 'm2_start');
+      m.brief(0, 0.1, 'm2_start');
       kites(0, 2, [100, 140, 180]);
       m.carrier(0, 3, 'weapon', 300);
       m.wave(0, 5, { count: 7, amp: 90 });
@@ -47,7 +47,7 @@
       m.lightning(0, 33, -60);
       m.lightning(0, 34, 60);
       m.lightning(0, 35, 180);
-      m.carrier(0, 37, 'turbo', 220);
+      m.carrier(0, 37, 'bomb', 220);
       m.wave(0, 38, { count: 9, amp: 80 });
       m.raider(0, 40);
       kites(0, 42, [120, 270, 420]);
@@ -56,7 +56,7 @@
       for (const [t, y] of [[4, 420], [11, 120], [15, 430], [19, 100], [23, 420], [29, 130], [36, 420], [44, 110]]) {
         m.wave(0, t, { count: 6, y, amp: 34 });
       }
-      m.carrier(2, 37, 'turbo', 270);
+      m.carrier(2, 37, 'shield', 270);
       // A little harder than the first mission.
       walker(3, 24);
       silo(3, 34);
@@ -66,7 +66,7 @@
       m.raider(3, 12);
 
       // Part 2: the ruined city. Falling blocks, walkers and silos.
-      m.radio(1, 1, 'm2_city');
+      m.radio(1, 0.5, 'm2_city');
       walker(1, 3);
       m.wave(1, 5, { count: 7, y: 130, amp: 40 });
       m.fall(1, 7, 90, 72, 56);
@@ -76,7 +76,6 @@
       m.fall(1, 14, 130, 80, 48);
       m.fall(1, 15.5, 70, 64, 64);
       kites(1, 17, [100, 160, 220]);
-      m.radio(1, 18, 'm2_zhurr');
       m.turret(1, 20, 1);
       m.carrier(1, 21, 'speed', 180);
       silo(1, 23);
@@ -107,7 +106,7 @@
       m.radio(1, 64, 'm2_kest_leaves');
 
       // Part 3: the canyon. Borers and the Stormcaller.
-      m.radio(2, 2, 'm2_canyon');
+      m.radio(2, 0.5, 'm2_canyon');
       borer(2, 4, 1);
       m.carrier(2, 6, 'weapon', 270);
       borer(2, 9, -1);
@@ -137,10 +136,10 @@
       kites(2, 63, [230, 310]);
 
       // Part 4: the camp. Protect the transports.
-      m.radio(3, 1, 'm2_camp');
+      m.brief(3, 0.5, 'm2_camp');
       m.carrier(3, 2, 'weapon', 200);
       const transport = (t, y) => {
-        m.event(3, t, w => SL.allies.refugee(w, y, 'transport' + t));
+        m.event(3, t, w => SL.allies.refugee(w, m.y(y), 'transport' + t));
         // Attackers go for the transport, each wave announced by the radio before it.
         m.wave(3, t + 4, { count: 5, y, amp: 16 });
         m.enemy(3, t + 8, 'hunter', y);
@@ -166,7 +165,7 @@
       m.carrier(4, 1, 'weapon', 200);
       m.carrier(4, 3, 'shield', 340);
       m.carrier(4, 5, 'bomb', 270);
-      m.radio(4, 5, 'm2_boss');
+      m.brief(4, 5, 'm2_boss');
       m.warning(4, 7, 'THE JAILER', 200);
     }
   };

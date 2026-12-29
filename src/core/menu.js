@@ -2,12 +2,12 @@
 (function (SL) {
   'use strict';
   const K = SL.keys;
-  const PAGES = Object.freeze(['SETTINGS', 'HOW TO PLAY', 'ARSENAL', 'ENEMIES']);
+  const PAGES = Object.freeze(['SETTINGS', 'HOW TO PLAY', 'ARSENAL', 'ENEMIES', 'FAR ENEMIES']);
 
   function rows(page) {
     if (page !== 0) return ['page'];
-    return ['page', 'music', 'sound', 'shake', 'radio', 'tap', 'layout']
-      .concat(K.ALL.map(a => 'key:' + a), ['reset', 'progress', 'close']);
+    return ['page', 'music', 'sound', 'shake', 'radio', 'autofire', 'layout']
+      .concat(K.ACTIONS.map(a => 'key:' + a), ['reset', 'progress', 'close']);
   }
 
   function create() {
@@ -55,14 +55,6 @@
     if (code === 'ArrowLeft' || own && code === k.left) dir = -1;
     else if (code === 'ArrowRight' || own && code === k.right) dir = 1;
     const select = code === 'Enter' || code === 'Space' || code === k.fire;
-    // Backspace takes away the turbo key again.
-    if (row === 'key:turbo' && code === 'Backspace' && settings.keys.turbo) {
-      settings.keys.turbo = '';
-      menu.message = 'TURBO KEY REMOVED';
-      out.changed = true;
-      out.sound = 'menuSelect';
-      return out;
-    }
     if (!dir && !select) return out;
 
     const done = () => {
@@ -78,8 +70,12 @@
       out.changed = next !== settings[row];
       settings[row] = next;
       out.sound = 'menuSelect';
-    } else if (row === 'shake' || row === 'radio' || row === 'tap') {
+    } else if (row === 'shake' || row === 'autofire') {
       settings[row] = !settings[row];
+      done();
+    } else if (row === 'radio') {
+      const list = SL.settings.RADIO;
+      settings.radio = list[(list.indexOf(settings.radio) + (dir || 1) + list.length) % list.length];
       done();
     } else if (row === 'layout') {
       const id = K.layoutOf(settings.keys) === 'arrows' ? 'wasd' : 'arrows';

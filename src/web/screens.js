@@ -6,7 +6,7 @@
   const R = SL.art.RAMPS;
   const gfx = SL.gfx;
   const font = SL.font;
-  const W = C.width, H = C.height, CX = C.width / 2;
+  const W = C.ui.width, H = C.ui.height, CX = W / 2;
   const INK = SL.art.BASE.outline;
 
   const COOL = [R.hull[7], R.hull[7], R.cyan[7], R.cyan[6], R.cyan[5], R.cyan[4], R.cyan[3]];
@@ -49,6 +49,7 @@
       logo(64);
       const page = Math.min(STORY.length - 1, Math.floor(t / (total / STORY.length)));
       STORY[page].forEach((line, i) => center(line, 262 + i * 30, R.hull[6], 3));
+      text('V' + SL.VERSION, 8, H - 22, R.steel[3]);
       return { x: -50 + (t / total) * (W + 100), y: 372 + Math.sin(t / 30) * 12 };
     }
 
@@ -97,22 +98,60 @@
       else center('INSERTING COIN', 405, R.steel[5]);
     }
 
-    // Which mission to begin with, once a later one has been reached.
+    // A planet on the map: chained and grey while a tyrant holds it, bright once free.
+    function globe(x, y, id, free, time) {
+      const sea = id === 'veyra' ? (free ? R.cyan : R.steel) : free ? R.blue : R.smoke;
+      const land = id === 'veyra' ? (free ? R.teal : R.gun) : free ? R.green : R.gun;
+      if (free) gfx.glow(ctx, x, y, 70, sea[3]);
+      gfx.disc(ctx, x, y, 44, sea[2]);
+      gfx.disc(ctx, x - 6, y - 6, 34, sea[3]);
+      for (let i = 0; i < 9; i++) {
+        const px = x - 28 + (i * 23) % 56, py = y - 28 + (i * 37) % 56;
+        if (id === 'veyra') gfx.rect(ctx, px - 8, py, 16 - i, 3, free ? R.hull[7] : R.hull[4]);
+        else gfx.disc(ctx, px, py, 4 + i % 4, land[3 + i % 2]);
+      }
+      if (free) return;
+      // The blockade, turning slowly.
+      for (let i = 0; i < 26; i++) {
+        const a = i / 26 * Math.PI * 2 + time / 120;
+        gfx.rect(ctx, x + Math.cos(a) * 62 - 2, y + Math.sin(a) * 22 - 2, 5, 5, R.red[Math.sin(a) > 0 ? 5 : 3]);
+      }
+    }
+
+    // The world map: what has been freed, what remains, and where to go next.
     function select(flow, time) {
-      center('CHOOSE YOUR MISSION', 60, COOL, 4);
-      SL.story.MISSIONS.slice(0, flow.progress.reached + 1).forEach((m, i) => {
-        const y = 140 + i * 130, on = i === flow.choice;
-        box(CX - 320, y, 640, 108);
-        if (on) {
-          gfx.rect(ctx, CX - 314, y + 6, 628, 96, R.blue[1]);
-          text('>', CX - 302, y + 42, Math.floor(time / 12) % 2 ? R.gold[7] : R.gold[5], 4);
-        }
-        text('MISSION ' + (i + 1) + ': ' + m.title, CX - 264, y + 16, on ? R.gold[7] : R.hull[5], 3);
-        text(m.place, CX - 264, y + 50, R.steel[6]);
-        text(i === 0 ? 'COUNTS FOR THE TOP TEN' : 'PRACTICE - NOT ON THE TOP TEN', CX - 264, y + 78, i === 0 ? R.green[6] : R.orange[6]);
+      center('WORLDS OF THE CROWN', 26, COOL, 4);
+      const reached = flow.progress.reached;
+      const freed = i => i < reached || !!flow.progress.all;
+      SL.story.WORLDS.forEach((w, n) => {
+        const x = 30 + n * 455, free = w.later.length === 0 && w.missions.every(freed);
+        box(x, 74, 445, 360);
+        globe(x + 90, 152, w.id, free, time);
+        const known = n === 0 || reached >= w.missions[0];
+        text(known ? w.name : '???', x + 172, 108, R.hull[7], 5);
+        text(free ? 'FREE' : known ? 'HELD BY ' + w.tyrant : 'NOT YET FOUND', x + 172, 158, free ? R.green[6] : R.red[5]);
+        let y = 224;
+        w.missions.forEach(i => {
+          const m = SL.story.MISSIONS[i];
+          if (!m) return;
+          const on = i === flow.choice, open = i <= reached;
+          if (on) {
+            gfx.rect(ctx, x + 8, y - 8, 429, 52, R.blue[1]);
+            text('>', x + 14, y + 6, Math.floor(time / 12) % 2 ? R.gold[7] : R.gold[5], 3);
+          }
+          text((i + 1) + '. ' + (open ? m.title : '???'), x + 40, y, on ? R.gold[7] : open ? R.hull[6] : R.steel[3], open && m.title.length < 17 ? 3 : 2);
+          text(freed(i) ? 'LIBERATED' : open ? 'WAITING FOR YOU' : 'LOCKED', x + 40, y + 27, freed(i) ? R.green[6] : open ? R.orange[6] : R.steel[3]);
+          y += 58;
+        });
+        w.later.forEach((title, k) => {
+          text((w.missions[w.missions.length - 1] + k + 2) + '. ' + (known ? title : '???'), x + 40, y, R.steel[3]);
+          text('NOT YET', x + 40, y + 22, R.steel[3]);
+          y += 50;
+        });
       });
-      center('UP/DOWN CHOOSE   ' + key(flow.settings, 'fire') + ' OR ENTER START', 440, R.steel[5]);
-      center(String(Math.max(0, Math.ceil((C.flow.selectSteps - flow.timer) / 60))), 480, R.steel[3]);
+      center(flow.choice === 0 ? 'THIS RUN COUNTS FOR THE TOP TEN' : 'PRACTICE - NOT ON THE TOP TEN', 448, flow.choice === 0 ? R.green[6] : R.orange[6]);
+      center('ARROWS CHOOSE   ' + key(flow.settings, 'fire') + ' OR ENTER START', 478, R.steel[5]);
+      center(String(Math.max(0, Math.ceil((C.flow.selectSteps - flow.timer) / 60))), 508, R.steel[3]);
     }
 
     function countdown(world, settings) {
@@ -143,7 +182,8 @@
 
     function gameOver(flow, time) {
       const world = flow.world;
-      center(world.won ? 'ORUNE IS FREE' : 'GAME OVER', 22, world.won ? COOL : WARM, 7);
+      const win = SL.story.MISSIONS[world.mission].winTitle || 'MISSION COMPLETE';
+      center(world.won ? win : 'GAME OVER', 22, world.won ? COOL : WARM, 7);
       center('YOUR SCORE  ' + digits(world.score.points), 92, R.hull[7], 3);
       if (flow.startMission > 0) center('PRACTICE RUN - NOT ON THE TOP TEN', 124, R.orange[6]);
       center('TOP TEN', 154, R.orange[5], 3);
@@ -188,7 +228,8 @@
       if (m.page === 0) settingsPage(m, settings, current);
       else if (m.page === 1) howTo(settings, time);
       else if (m.page === 2) arsenal(time);
-      else enemies(time);
+      else if (m.page === 3) enemies(time);
+      else farEnemies(time);
       center('UP/DOWN SELECT  LEFT/RIGHT CHANGE  ENTER CHOOSE  [I]/ESC CLOSE', H - 34, R.steel[4]);
     }
 
@@ -206,11 +247,11 @@
       row('music', 'MUSIC VOLUME', slider(settings.music));
       row('sound', 'SOUND VOLUME', slider(settings.sound));
       row('shake', 'SCREEN SHAKE', onOff(settings.shake));
-      row('radio', 'RADIO MESSAGES', onOff(settings.radio));
-      row('tap', 'DOUBLE TAP TURBO', onOff(settings.tap));
+      row('radio', 'RADIO', { pause: 'PAUSE', nopause: 'NO PAUSE', off: 'OFF' }[settings.radio]);
+      row('autofire', 'AUTOFIRE', onOff(settings.autofire));
       const id = SL.keys.layoutOf(settings.keys);
       row('layout', 'KEY LAYOUT', id === 'custom' ? 'CUSTOM' : SL.keys.LAYOUTS[id].name);
-      for (const a of SL.keys.ALL) {
+      for (const a of SL.keys.ACTIONS) {
         const name = SL.keys.name(settings.keys[a]);
         row('key:' + a, SL.keys.ACTION_NAMES[a], m.waiting === a ? '- PRESS A KEY -' : name);
       }
@@ -222,15 +263,14 @@
 
     function howTo(settings, time) {
       const k = a => key(settings, a);
-      const turbo = settings.keys.turbo ? ' OR ' + k('turbo') : '';
       const lines = [
         ['MOVE', k('up') + ' ' + k('left') + ' ' + k('down') + ' ' + k('right')],
-        ['SHOOT', 'PRESS ' + k('fire') + '. YOUR WEAPON FIRES WITH IT.'],
-        ['CHARGE', 'HOLD ' + k('fire') + ' FOR 1.2 SECONDS, THEN LET GO.'],
+        ['AUTOFIRE', k('auto') + ' SWITCHES IT ON AND OFF.'],
+        ['CHARGE', 'HOLD ' + k('fire') + ' 1.2 S, LET GO. AUTOFIRE OFF: TAP TO SHOOT.'],
         ['MODULE', k('module') + ' CHANGES HOW YOUR MODULE BEHAVES.'],
         ['NOVA BOMB', k('bomb') + ' CLEARS SHOTS AND HURTS ALL.'],
-        ['TURBO', 'TAP A DIRECTION TWICE' + turbo + '.'],
-        ['SYSTEM', '[C] COIN  [P] PAUSE  [M] SOUND  [F] FULL SCREEN']
+        ['SYSTEM', '[C] COIN  [P]/ESC PAUSE  [M] SOUND'],
+        ['SCREEN', 'FULL SCREEN: F11']
       ];
       lines.forEach(([a, b], i) => {
         text(a, 70, 76 + i * 30, R.gold[6]);
@@ -242,7 +282,7 @@
         'WALLS, ENEMIES, PINK SHOTS, LIGHTNING AND DEBRIS ALL HURT.',
         'SPARKS MEAN A HIT COUNTS. A DULL CLANK MEANS IT DOES NOT.',
         'LOSE A LIFE AND YOU RETURN TO THE LAST CHECKPOINT.',
-        'EXTRA LIFE AT 20000 AND THEN EVERY 50000.'
+        'EXTRA LIFE AT ' + C.score.firstExtraLife + ', THEN EVERY ' + C.score.extraLifeEvery + ', ' + C.score.maxExtraLives + ' AT MOST.'
       ];
       notes.forEach((n, i) => center(n, 308 + i * 24, R.steel[6]));
       gfx.blit(ctx, sprites.ship, 360, 452);
@@ -263,15 +303,15 @@
       entry2(sprites.items.missile[f], 500, 112, 'MISSILES', 'SEEK SCATTERED FOES.', R.green[6]);
       entry2(sprites.items.spread[f], 80, 154, 'SPREAD', 'SHREDS SWARMS.', R.gold[6]);
       entry2(sprites.items.beam[f], 500, 154, 'BEAM', 'PIERCES ARMOUR.', R.red[6]);
-      center('POWER MODULES - ONE AT A TIME. THEY BLOCK SHOTS, NOT BEAMS.', 192, R.hull[5]);
-      entry2(sprites.orbiter[Math.floor(time / 5) % 4], 80, 234, 'ORBITER', 'CIRCLES: CLOSE OR WIDE.', R.orange[6]);
-      entry2(sprites.aegis[f], 500, 234, 'AEGIS', 'SHIELD: FRONT OR REAR.', R.blue[6]);
-      entry2(sprites.hunterModule[f], 80, 276, 'HUNTER', 'FLIES AND SHOOTS ITSELF.', R.green[6]);
-      center('ITEMS - CARRIERS DROP THEM. THE RING SHOWS WHEN THEY CHANGE.', 314, R.hull[5]);
-      entry2(sprites.items.speed[f], 80, 356, 'SPEED', 'FASTER, UP TO 4 STEPS.', R.orange[6]);
-      entry2(sprites.items.turbo[f], 500, 356, 'TURBO', 'DASH WITH A DOUBLE TAP.', R.cyan[6]);
-      entry2(sprites.items.shield[f], 80, 398, 'SHIELD', 'TAKES ONE HIT.', R.cyan[6]);
-      entry2(sprites.items.bomb[f], 500, 398, 'NOVA CHARGE', 'ONE MORE SMART BOMB.', R.violet[6]);
+      entry2(sprites.items.arc[f], 80, 196, 'ARC (MISSION 3 ON)', 'LEAPS BETWEEN FOES.', R.violet[6]);
+      center('POWER MODULES - ONE AT A TIME. THEY BLOCK SHOTS, NOT BEAMS.', 230, R.hull[5]);
+      entry2(sprites.orbiter[Math.floor(time / 5) % 4], 80, 272, 'ORBITER', 'CIRCLES: CLOSE OR WIDE.', R.orange[6]);
+      entry2(sprites.aegis[f], 500, 272, 'AEGIS', 'SHIELD: FRONT OR REAR.', R.blue[6]);
+      entry2(sprites.hunterModule[f], 80, 314, 'HUNTER', 'FLIES AND SHOOTS ITSELF.', R.green[6]);
+      center('ITEMS - CARRIERS DROP THEM. THE RING SHOWS WHEN THEY CHANGE.', 352, R.hull[5]);
+      entry2(sprites.items.speed[f], 80, 394, 'SPEED', 'FASTER, UP TO 4 STEPS.', R.orange[6]);
+      entry2(sprites.items.shield[f], 500, 394, 'SHIELD', 'TAKES ONE HIT.', R.cyan[6]);
+      entry2(sprites.items.bomb[f], 80, 436, 'NOVA CHARGE', 'ONE MORE SMART BOMB.', R.violet[6]);
     }
 
     function enemies(time) {
@@ -299,6 +339,31 @@
       });
       text('LARGE MACHINES HAVE A HEALTH BAR.', 530, 424, R.orange[6]);
       text('LOOK FOR THE GLOW.', 530, 446, R.orange[6]);
+    }
+
+    // Who waits in missions 3 and 4.
+    function farEnemies(time) {
+      const t = Math.floor(time / 8);
+      const list = [
+        [sprites.rock[t % 4], 'ASTEROID', 'BREAKS IN TWO.'],
+        [sprites.dart[t % 2], 'DART', 'FLIES IN WEDGES.'],
+        [sprites.cannon[0], 'HULL GUN', 'DASHED LINES, THEN A BEAM.'],
+        [sprites.bulwark[t % 3], 'SHIELD BEARER', 'BREAK IT FIRST.'],
+        [sprites.jelly[t % 4], 'JELLY', 'PULSES UP, SINKS.'],
+        [sprites.angler[t % 2], 'ANGLER', 'LURKS, THEN LUNGES.'],
+        [sprites.eel[t % 4], 'MORAY', 'A LINE, THEN A RUSH.'],
+        [sprites.urchin[t % 2], 'URCHIN', 'BURSTS IF YOU COME NEAR.'],
+        [sprites.diver[t % 2], 'DIVER', 'FIRES A TORPEDO.'],
+        [sprites.vent[t % 2], 'VENT', 'BUBBLES, THEN BOILING.']
+      ];
+      list.forEach(([img, name, desc], i) => {
+        const x = i % 2 ? 560 : 100, y = 100 + Math.floor(i / 2) * 76;
+        // The long ones are shown smaller.
+        const k = img.width > 70 ? 0.5 : 1;
+        ctx.drawImage(img, x - img.width * k / 2, y - img.height * k / 2, img.width * k, img.height * k);
+        text(name, x + 48, y - 16, R.gold[6]);
+        text(desc, x + 48, y + 3, R.steel[6]);
+      });
     }
 
     return { STORY, text, center, box, title, demoOverlay, coin, select, countdown, paused, gameOver, scores, entry, menu };

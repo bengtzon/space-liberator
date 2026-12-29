@@ -5,12 +5,23 @@
   const P = art.painter;
   const R = art.RAMPS;
 
+  // Lamps, glows and windows a shade brighter: the second half of each animation step.
+  const LIT = new Map();
+  for (const name of ['orange', 'gold', 'red', 'cyan', 'green']) {
+    R[name].forEach((color, i) => {
+      if (i >= 3) LIT.set(color, R[name][Math.min(7, i + 2)]);
+    });
+  }
+  const lit = img => ({ w: img.w, h: img.h, px: img.px.map(c => LIT.get(c) || c) });
+
+  // n animation steps; each is returned twice, unlit and lit.
   function frames(n, w, h, paint) {
     const out = [];
     for (let i = 0; i < n; i++) {
       const p = P(w, h);
       paint(p, i);
-      out.push(p.outline());
+      const img = p.outline();
+      out.push(img, lit(img));
     }
     return out;
   }
@@ -34,7 +45,9 @@
     p.line(18, 4 + down, 26, 4 + down, R.orange[5]);
     p.line(45, 15, 52, 15, R.steel[2]);
     p.lamp(17, 26 - up, 'red', true);
-    return p.outline();
+    // A dark rim and then a light one: the ship stands out against anything.
+    p.outline();
+    return p.outline(R.cyan[3]);
   }
 
   const drone = frames(4, 22, 20, (p, i) => {
@@ -242,8 +255,9 @@
     missile: ['green', ['..#..', '.###.', '.###.', '.###.', '#.#.#']],
     spread: ['gold', ['....#', '..#..', '#....', '..#..', '....#']],
     beam: ['red', ['.....', '#####', '#####', '#####', '.....']],
+    arc: ['violet', ['...#.', '..#..', '.###.', '..#..', '.#...']],
+    pearl: ['hull', ['.###.', '##..#', '#...#', '#...#', '.###.']],
     speed: ['orange', ['#.#..', '.#.#.', '..#.#', '.#.#.', '#.#..']],
-    turbo: ['cyan', ['#..#.', '##.##', '#####', '##.##', '#..#.']],
     shield: ['cyan',['.###.', '#...#', '#.#.#', '#...#', '.###.']],
     bomb: ['violet', ['..#.#', '..##.', '.###.', '#####', '.###.']],
     orbiter: ['orange', ['.###.', '#...#', '#.#.#', '#...#', '.###.']],

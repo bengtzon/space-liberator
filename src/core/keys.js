@@ -2,25 +2,23 @@
 (function (SL) {
   'use strict';
 
-  const ACTIONS = Object.freeze(['up', 'down', 'left', 'right', 'fire', 'module', 'bomb']);
-  // Turbo works by tapping a direction twice; a key of its own is optional.
-  const ALL = Object.freeze(ACTIONS.concat(['turbo']));
+  const ACTIONS = Object.freeze(['up', 'down', 'left', 'right', 'fire', 'module', 'bomb', 'auto']);
   const ACTION_NAMES = Object.freeze({
     up: 'UP', down: 'DOWN', left: 'LEFT', right: 'RIGHT',
-    fire: 'FIRE / CHARGE', module: 'MODULE', bomb: 'NOVA BOMB', turbo: 'TURBO KEY'
+    fire: 'FIRE / CHARGE', module: 'MODULE', bomb: 'NOVA BOMB', auto: 'AUTOFIRE ON/OFF'
   });
   const LAYOUTS = Object.freeze({
     arrows: Object.freeze({
       name: 'ARROWS + ASD',
-      map: Object.freeze({ up: 'ArrowUp', down: 'ArrowDown', left: 'ArrowLeft', right: 'ArrowRight', fire: 'KeyA', module: 'KeyS', bomb: 'KeyD', turbo: '' })
+      map: Object.freeze({ up: 'ArrowUp', down: 'ArrowDown', left: 'ArrowLeft', right: 'ArrowRight', fire: 'KeyA', module: 'KeyS', bomb: 'KeyD', auto: 'KeyF' })
     }),
     wasd: Object.freeze({
       name: 'WASD + JKL',
-      map: Object.freeze({ up: 'KeyW', down: 'KeyS', left: 'KeyA', right: 'KeyD', fire: 'KeyJ', module: 'KeyK', bomb: 'KeyL', turbo: '' })
+      map: Object.freeze({ up: 'KeyW', down: 'KeyS', left: 'KeyA', right: 'KeyD', fire: 'KeyJ', module: 'KeyK', bomb: 'KeyL', auto: 'KeyF' })
     })
   });
   // These always mean the same thing and cannot be bound to a game action.
-  const SYSTEM = Object.freeze({ KeyC: 'coin', KeyP: 'pause', Escape: 'pause', KeyM: 'mute', KeyF: 'fullscreen', KeyI: 'menu' });
+  const SYSTEM = Object.freeze({ KeyC: 'coin', KeyP: 'pause', Escape: 'pause', KeyM: 'mute', KeyI: 'menu' });
 
   function name(code) {
     if (!code) return '-';
@@ -41,11 +39,12 @@
   // Returns 'arrows', 'wasd' or 'custom'.
   function layoutOf(map) {
     for (const id of Object.keys(LAYOUTS)) {
-      if (ACTIONS.every(a => LAYOUTS[id].map[a] === map[a]) && !map.turbo) return id;
+      if (ACTIONS.every(a => LAYOUTS[id].map[a] === map[a])) return id;
     }
     return 'custom';
   }
 
+  // Function keys (F11 for full screen among them) stay with the browser.
   function bindable(code) {
     return typeof code === 'string' && /^[A-Za-z0-9]+$/.test(code) && !SYSTEM[code] &&
       !/^(F\d+|Meta.*|Alt.*|Control.*|ContextMenu|CapsLock|NumLock|OS.*)$/.test(code);
@@ -55,11 +54,8 @@
   // so that no action is ever left without a key.
   function rebind(map, action, code) {
     if (!bindable(code)) return { ok: false, message: name(code) + ' IS RESERVED' };
-    const other = ALL.find(a => a !== action && map[a] === code);
-    if (other && other !== 'turbo' && !map[action]) {
-      return { ok: false, message: name(code) + ' IS USED BY ' + ACTION_NAMES[other] };
-    }
-    if (other) map[other] = map[action] || '';
+    const other = ACTIONS.find(a => a !== action && map[a] === code);
+    if (other) map[other] = map[action];
     map[action] = code;
     return {
       ok: true,
@@ -73,5 +69,5 @@
     return !!map && ACTIONS.every(a => bindable(map[a])) && new Set(ACTIONS.map(a => map[a])).size === ACTIONS.length;
   }
 
-  SL.keys = { ACTIONS, ALL, ACTION_NAMES, LAYOUTS, SYSTEM, name, preset, layoutOf, bindable, rebind, valid };
+  SL.keys = { ACTIONS, ACTION_NAMES, LAYOUTS, SYSTEM, name, preset, layoutOf, bindable, rebind, valid };
 })(globalThis.SL || (globalThis.SL = {}));

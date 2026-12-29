@@ -4,7 +4,8 @@
 (function (SL) {
   'use strict';
   // The order is part of the format.
-  const BITS = ['up', 'down', 'left', 'right', 'fire', 'module', 'bomb', 'cancel', 'turbo', 'notap'];
+  // 'auto' is whether autofire is on, not the key that switches it.
+  const BITS = ['up', 'down', 'left', 'right', 'fire', 'module', 'bomb', 'cancel', 'auto'];
 
   function encode(input) {
     let mask = 0;

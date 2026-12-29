@@ -56,12 +56,22 @@
     return { floor, ceil };
   }
 
+  // Missions are written for the design field; these fit them to the real one.
+  const D = C.design;
+  const STRETCH = (C.play.bottom - C.play.top) / (D.bottom - D.top);
+  const WIDEN = C.width / D.width;
+  const fitY = y => (y === undefined ? undefined : C.play.top + (y - D.top) * STRETCH);
+  const fitShape = shape => shape && Object.assign({}, shape, {
+    floor: shape.floor && shape.floor.map(h => Math.round(h * D.corridor / 8) * 8),
+    ceil: shape.ceil && shape.ceil.map(h => Math.round(h * D.corridor / 8) * 8)
+  });
+
   // The calls a mission uses to write its script.
   function writer(data, terrain) {
     const at = (s, seconds) => Math.round(data.sections[s].start + seconds * 60 * data.sections[s].speed);
     const event = (s, t, run) => data.script.push({ x: at(s, t), run });
     const spawnAt = (w, type, y, extra) => SL.world.spawn(w, type, Object.assign({
-      y: freeY(w, C.width + 40, y, 24)
+      y: freeY(w, C.width + 40, fitY(y), 24)
     }, extra));
     // Puts something on the floor (side 1) or ceiling (side -1), just outside the screen.
     function fixed(type, s, t, side, lift, extra) {
@@ -76,29 +86,38 @@
       }
       const y = side > 0 ? C.play.bottom - h - lift : C.play.top + h + lift;
       event(s, t, w => {
+        // What has been destroyed for good, like a transmitter, stays gone.
+        if (extra && extra.key && w.rescued[extra.key]) return;
         SL.world.spawn(w, type, Object.assign({ x: x - w.scrollX, y, worldX: x, side }, extra));
       });
     }
     return {
-      at, event, fixed,
-      wave: (s, t, opts) => event(s, t, w => SL.enemies.queueWave(w, opts)),
+      at, event, fixed, y: fitY,
+      wave: (s, t, opts) => event(s, t, w => SL.enemies.queueWave(w, Object.assign({}, opts, {
+        y: fitY(opts.y), amp: opts.amp === undefined ? undefined : opts.amp * STRETCH
+      }))),
       enemy: (s, t, type, y, extra) => event(s, t, w => { spawnAt(w, type, y, extra); }),
-      carrier: (s, t, drop, y) => event(s, t, w => { spawnAt(w, 'carrier', y || MID, { drop }); }),
+      // `only` fixes what the dropped item gives, so that it does not change kind.
+      carrier: (s, t, drop, y, only) => event(s, t, w => {
+        spawnAt(w, 'carrier', y || (D.top + D.bottom) / 2, only ? { drop, dropExtra: { fixed: only } } : { drop });
+      }),
       raider: (s, t) => event(s, t, w => SL.enemies.queueRaider(w, w.ship.y)),
       hint: (s, t, text) => event(s, t, w => SL.world.emit(w, 'hint', { text })),
       radio: (s, t, line) => event(s, t, w => SL.world.emit(w, 'radio', { line })),
+      // A message that stops the game, placed in quiet moments.
+      brief: (s, t, id) => event(s, t, w => SL.world.brief(w, id)),
       warning: (s, t, text, steps) => event(s, t, w => SL.world.emit(w, 'warning', { text, steps })),
       turret: (s, t, side) => fixed('turret', s, t, side, 8),
       midboss: (s, t, type, name, y) => event(s, t, w => {
         if (w.midDown) return;
         SL.world.emit(w, 'warning', { text: name, steps: 160 });
-        SL.world.spawn(w, type, { x: C.width + 120, y: y || MID });
+        SL.world.spawn(w, type, { x: C.width + 120, y: fitY(y) || MID });
       }),
       // Crates move up and down; there is always a way past.
-      crate: (s, t, y, amp, period) => data.crates.push({ x: at(s, t) + C.width + 30, y, amp, period, w: 64, h: 52 }),
+      crate: (s, t, y, amp, period) => data.crates.push({ x: at(s, t) + C.width + 30, y: fitY(y), amp: amp * STRETCH, period, w: 64, h: 52 }),
       gate: (s, t, offset) => data.gates.push({ x: at(s, t) + C.width + 30, w: GATE.w, offset: offset || 0 }),
       // A block that shakes, then falls. x is where it hangs, y its centre.
-      fall: (s, t, y, w, h) => data.falls.push({ x: at(s, t) + C.width + 30, y, w: w || 64, h: h || 48 }),
+      fall: (s, t, y, w, h) => data.falls.push({ x: at(s, t) + C.width + 30, y: fitY(y), w: w || 64, h: h || 48 }),
       wind: (s, t, push, seconds) => event(s, t, w => SL.hazards.wind(w, push, seconds)),
       lightning: (s, t, dx) => event(s, t, w => SL.hazards.lightning(w, dx))
     };
@@ -110,14 +129,20 @@
     const data = { def, index, sections: [], script: [], crates: [], gates: [], falls: [] };
     let total = 0;
     for (const s of def.sections) {
-      data.sections.push(Object.assign({ start: Math.round(total) }, s));
-      total += s.seconds * 60 * s.speed;
+      const speed = s.speed * WIDEN;
+      data.sections.push(Object.assign({}, s, { start: Math.round(total), speed, shape: fitShape(s.shape) }));
+      total += s.seconds * 60 * speed;
     }
     data.BOSS_X = Math.round(total);
     data.MID_X = def.mid ? Math.round(data.sections[def.mid[0]].start + def.mid[1] * 60 * data.sections[def.mid[0]].speed) : 0;
     data.terrain = buildTerrain(data);
     def.build(writer(data, data.terrain), data);
     data.script.sort((a, b) => a.x - b.x);
+    // The columns that a crate, a gate or a falling block ever covers.
+    data.busy = [];
+    for (const o of [].concat(data.crates, data.gates, data.falls)) {
+      for (let i = Math.floor(o.x / COLUMN); i <= Math.floor((o.x + o.w) / COLUMN); i++) data.busy[i] = true;
+    }
     compiled[index] = data;
     return data;
   }
@@ -182,10 +207,14 @@
     const left = x + scroll - w / 2, right = x + scroll + w / 2;
     const top = y - h / 2, bottom = y + h / 2;
     const terrain = data.terrain;
+    let busy = false;
     for (let i = Math.floor(left / COLUMN); i <= Math.floor(right / COLUMN); i++) {
       const f = terrain.floor[i] || 0, c = terrain.ceil[i] || 0;
       if ((f && bottom > C.play.bottom - f) || (c && top < C.play.top + c)) return true;
+      if (data.busy[i]) busy = true;
     }
+    // This is asked very often, and most columns have nothing that moves.
+    if (!busy) return false;
     for (const k of data.crates) {
       if (right < k.x || left > k.x + k.w) continue;
       const cy = cratePlace(k, time);

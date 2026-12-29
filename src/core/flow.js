@@ -27,7 +27,14 @@
     story(1),
     play({ mission: 1, bossPhase: 1, weapon: 'spread', weaponLevel: 3, module: 'hunter' }, 11 * 60),
     SCORES,
-    play({ bossPhase: 1, weapon: 'beam', weaponLevel: 3, module: 'orbiter' }, 11 * 60)
+    play({ bossPhase: 1, weapon: 'beam', weaponLevel: 3, module: 'orbiter' }, 11 * 60),
+    TITLE,
+    play({ mission: 2, section: 0, seconds: 12, weapon: 'arc', weaponLevel: 2, module: 'orbiter' }),
+    story(2),
+    play({ mission: 2, section: 2, seconds: 30, weapon: 'arc', weaponLevel: 3, module: 'hunter' }),
+    SCORES,
+    play({ mission: 3, section: 0, seconds: 14, weapon: 'spread', weaponLevel: 3, module: 'orbiter' }),
+    story(3)
   ];
 
   function createFlow(seed, deps) {
@@ -37,11 +44,12 @@
       world: null, demo: null, menu: null, menuPaused: false, events: [],
       store: deps.store || null, settings: null, scores: null, progress: null,
       recording: null, lastReplay: null, entry: null, rank: -1,
+      dialog: null, resume: 0,     // a message that has stopped the game, and the count after it
       mission: 0, startMission: 0, choice: 0
     };
     const load = key => flow.store && flow.store.load(key);
     flow.settings = SL.settings.sanitize(load('settings'));
-    flow.scores = SL.highscores.sanitize(load('scores'));
+    flow.scores = SL.highscores.sanitize(load(SL.highscores.KEY));
     flow.progress = SL.settings.progress(load('progress'));
     flow.demo = createDemo();
     return flow;
@@ -98,6 +106,8 @@
     const opts = { countdown: F.countdownSteps, campaign: true, mission: flow.mission };
     if (carry) opts.carry = carry;
     enter(flow, 'playing');
+    flow.dialog = null;
+    flow.resume = 0;
     flow.world = SL.world.create(seed, opts);
     SL.replay.startRun(flow.recording, seed, opts);
     emit(flow, 'sceneReset');
@@ -128,10 +138,11 @@
   function missionWon(flow) {
     saveRecording(flow);
     const next = flow.mission + 1;
-    if (next < SL.missions.length && next > flow.progress.reached) {
-      flow.progress.reached = next;
-      if (flow.store) flow.store.save('progress', flow.progress);
-    }
+    const further = next < SL.missions.length && next > flow.progress.reached;
+    const last = next === SL.missions.length && !flow.progress.all;
+    if (further) flow.progress.reached = next;
+    if (last) flow.progress.all = true;
+    if ((further || last) && flow.store) flow.store.save('progress', flow.progress);
     enter(flow, 'victory');
     emit(flow, 'sceneReset');
   }
@@ -149,7 +160,7 @@
     const result = SL.highscores.insert(flow.scores, initials(flow.entry), flow.world.score.points);
     flow.scores = result.list;
     flow.rank = result.index;
-    if (flow.store) flow.store.save('scores', flow.scores);
+    if (flow.store) flow.store.save(SL.highscores.KEY, flow.scores);
     flow.entry = null;
     showScores(flow);
   }
@@ -222,10 +233,68 @@
       demo.mission = next.mission || 0;
       if (next.phase === 'play') {
         demo.world = SL.world.create((flow.seed + demo.round * 31 + demo.index) >>> 0,
-          Object.assign({ campaign: true, invincible: true, turbo: true }, next.opts));
+          Object.assign({ campaign: true, invincible: true }, next.opts));
         demo.bot = SL.createBot();
       }
       emit(flow, 'sceneReset');
+    }
+  }
+
+  // A message stops the game until it has been confirmed with a new press.
+  function stepDialog(flow, input) {
+    if (flow.resume > 0) {
+      if (--flow.resume === 0) {
+        flow.dropCharge = !input.fire;
+        emit(flow, 'go');
+      }
+      return;
+    }
+    const dialog = flow.dialog;
+    dialog.t++;
+    if (dialog.t <= F.dialogGuard) return;
+    const pressed = (input.codes || []).some(code => code === flow.settings.keys.fire || code === 'Enter');
+    if (!pressed && dialog.t < F.dialogSteps) return;
+    flow.dialog = null;
+    flow.resume = F.resumeSteps;
+    emit(flow, 'dialogEnd');
+    emit(flow, 'menuSelect');
+  }
+
+  // Autofire is a setting: it lasts until it is switched again, also into new games.
+  function handleAutofire(flow, input) {
+    if (!(input.codes || []).includes(flow.settings.keys.auto)) return;
+    flow.settings.autofire = !flow.settings.autofire;
+    if (flow.store) flow.store.save('settings', flow.settings);
+    emit(flow, 'autofire', { on: flow.settings.autofire });
+  }
+
+  function playStep(flow, input) {
+    const world = flow.world;
+    handleAutofire(flow, input);
+    if (flow.dialog || flow.resume) {
+      stepDialog(flow, input);
+      return;
+    }
+    const keys = Object.assign({}, input, { auto: flow.settings.autofire });
+    if (flow.dropCharge) {
+      keys.cancel = true;
+      flow.dropCharge = false;
+    }
+    SL.replay.record(flow.recording, keys);
+    SL.world.step(world, keys);
+    forward(flow, world, false);
+    if (world.time < world.countdown && world.time % 60 === 0) emit(flow, 'count', { value: 3 - world.time / 60 });
+    if (world.won) missionWon(flow);
+    else if (world.over) {
+      saveRecording(flow);
+      afterGame(flow);
+    } else {
+      // Messages stop the game only when that is how the radio is set.
+      const brief = world.events.find(e => e.type === 'brief' && !e.late);
+      if (brief && flow.settings.radio === 'pause') {
+        flow.dialog = { id: brief.id, t: 0 };
+        emit(flow, 'dialog', { id: brief.id });
+      }
     }
   }
 
@@ -312,24 +381,9 @@
         break;
       }
 
-      case 'playing': {
-        const world = flow.world;
-        const keys = Object.assign({}, input, { notap: !flow.settings.tap });
-        if (flow.dropCharge) {
-          keys.cancel = true;
-          flow.dropCharge = false;
-        }
-        SL.replay.record(flow.recording, keys);
-        SL.world.step(world, keys);
-        forward(flow, world, false);
-        if (world.time < world.countdown && world.time % 60 === 0) emit(flow, 'count', { value: 3 - world.time / 60 });
-        if (world.won) missionWon(flow);
-        else if (world.over) {
-          saveRecording(flow);
-          afterGame(flow);
-        }
+      case 'playing':
+        playStep(flow, input);
         break;
-      }
 
       case 'victory':
         // A coin or fire only skips the scene: the score must not be thrown away.

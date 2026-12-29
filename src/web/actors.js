@@ -5,7 +5,7 @@
   const C = SL.CONFIG;
   const R = SL.art.RAMPS;
   const gfx = SL.gfx;
-  const ITEM_COLORS = { laser: 'blue', missile: 'green', spread: 'gold', beam: 'red', orbiter: 'orange', aegis: 'blue', hunter: 'green', speed: 'orange', turbo: 'cyan', shield: 'cyan', bomb: 'violet' };
+  const ITEM_COLORS = { laser: 'blue', missile: 'green', spread: 'gold', beam: 'red', orbiter: 'orange', aegis: 'blue', hunter: 'green', speed: 'orange', shield: 'cyan', bomb: 'violet', arc: 'violet', pearl: 'hull' };
   // Level 1, 2 and 3 of a weapon glow brighter and wider.
   const SHIFT = [0, 0, 1, 2];
 
@@ -30,29 +30,26 @@
   }
 
   function create(sprites) {
-    let trail = [];   // afterimages of a turbo dash
+    // Every frame exists twice, the second time with its lamps lit.
+    // The white version of every frame, for the flash of a hit.
+    const whiteOf = new Map();
+    for (const name of Object.keys(sprites.white)) {
+      const set = sprites[name];
+      if (Array.isArray(set)) set.forEach((img, i) => whiteOf.set(img, sprites.white[name][i]));
+    }
 
-    function frame(name, e, index) {
-      return (e.flash > 2 ? sprites.white[name] : sprites[name])[index];
+    function frame(name, e, index, time) {
+      const set = sprites[name];
+      const blink = Math.floor(((time || e.t || 0) + (e.id || 0) * 5) / 9) % 2;
+      return set[(index * 2 + blink) % set.length];
     }
 
     function ship(ctx, world, time) {
       const s = world.ship;
-      if (!s.alive) {
-        trail = [];
-        return;
-      }
+      if (!s.alive) return;
       const img = s.tilt < 0 ? sprites.shipUp : s.tilt > 0 ? sprites.shipDown : sprites.ship;
-      if (s.dash > 0) trail.push({ x: s.x, y: s.y, age: 0 });
-      for (const t of trail) {
-        ctx.globalAlpha = Math.max(0, 0.45 - t.age * 0.05);
-        ctx.drawImage(sprites.white.ship, Math.round(t.x - 28), Math.round(t.y - 15));
-        t.age++;
-      }
-      ctx.globalAlpha = 1;
-      trail = trail.filter(t => t.age < 9);
-      // Invulnerable ships flicker, but not while dashing.
-      if (s.invulnerable > C.turbo.invulnerable && Math.floor(time / 4) % 2) return;
+      // Invulnerable ships flicker.
+      if (s.invulnerable > 0 && Math.floor(time / 4) % 2) return;
       const x = Math.round(s.x), y = Math.round(s.y);
       // The exhaust grows clearly with every speed step.
       const speed = world.speedLevel || 0;
@@ -175,8 +172,24 @@
 
     function enemy(ctx, world, e, time) {
       const x = Math.round(e.x), y = Math.round(e.y);
-      const put = (img, dx, dy) => gfx.blit(ctx, img, x + (dx || 0), y + (dy || 0));
+      // A hit lays a brief light over the figure. It flickers, so that a machine under
+      // constant fire keeps its shape.
+      const put = (img, dx, dy) => {
+        gfx.blit(ctx, img, x + (dx || 0), y + (dy || 0));
+        const white = e.flash > 2 && Math.floor(time / 3) % 2 && whiteOf.get(img);
+        if (white) {
+          ctx.globalAlpha = 0.5;
+          gfx.blit(ctx, white, x + (dx || 0), y + (dy || 0));
+          ctx.globalAlpha = 1;
+        }
+      };
       const anim = (n, rate) => Math.floor((e.t + e.id * 3) / rate) % n;
+      // Later missions bring their own painters.
+      const own = SL.actorPainters && SL.actorPainters[e.type];
+      if (own) {
+        own({ ctx, world, e, x, y, time, put, gfx, sprites, mark, wear });
+        return;
+      }
       switch (e.type) {
         case 'drone': put(frame('drone', e, anim(4, 7))); break;
         case 'hunter':
@@ -336,6 +349,21 @@
           }
         }
       }
+      const stream = h.stream;
+      if (stream) {
+        const text = 'CURRENT - ' + (stream.y > 0 ? 'DOWN' : stream.y < 0 ? 'UP' : stream.x < 0 ? 'BACK' : 'ON');
+        if (stream.warn === 0 || Math.floor(time / 8) % 2) {
+          SL.font.draw(ctx, text, (C.width - SL.font.width(text, 3)) / 2, 62, R.teal[6], 3, SL.art.BASE.outline);
+        }
+        if (stream.warn === 0) {
+          // Bubbles carried along show which way it pulls.
+          for (let i = 0; i < 70; i++) {
+            const x = (((i * 163 + time * stream.x * 4) % C.width) + C.width) % C.width;
+            const y = top + (((i * 97 + time * stream.y * 4) % (bottom - top)) + (bottom - top)) % (bottom - top);
+            gfx.rect(ctx, x, y, 3, 3, R.teal[i % 3 ? 3 : 5]);
+          }
+        }
+      }
       const gust = h.gust;
       if (gust) {
         // Dim leaves and dust show which way it blows; an arrow warns first.
@@ -395,8 +423,9 @@
         gfx.rect(ctx, x + 15, y - 21, 9, 9, R.gun[0]);
         gfx.rect(ctx, x + 17, y - 19, 5, 5, R[ITEM_COLORS[change.next]][5]);
       }
+      // Field text is drawn a step larger, to be read on the larger field.
       const label = name.toUpperCase();
-      SL.font.draw(ctx, label, Math.round(x - SL.font.width(label, 2) / 2), y + 24, color[7], 2, SL.art.BASE.outline);
+      SL.font.draw(ctx, label, Math.round(x - SL.font.width(label, 3) / 2), y + 24, color[7], 3, SL.art.BASE.outline);
     }
 
     function bullet(ctx, b, time) {
@@ -413,6 +442,25 @@
 
     return {
       ship,
+      // In the dark: what still shows. Your own fire and things, their fire, their eyes.
+      lights(ctx, world, time) {
+        for (const e of world.enemies) {
+          if (e.type === 'vent') {
+            if (e.warning || e.erupting) enemy(ctx, world, e, time);
+            continue;
+          }
+          gfx.glow(ctx, e.x - e.w * 0.25, e.y - e.h * 0.15, 13, R.gold[5]);
+          gfx.rect(ctx, e.x - e.w * 0.25 - 4, e.y - e.h * 0.15, 3, 3, R.gold[7]);
+          gfx.rect(ctx, e.x - e.w * 0.25 + 4, e.y - e.h * 0.15, 3, 3, R.gold[7]);
+          if (e.type === 'eel' && e.t < SL.enemies.EEL_WARN || e.type === 'angler') enemy(ctx, world, e, time);
+        }
+        for (const it of world.items) item(ctx, it, time);
+        for (const s of world.shots) shot(ctx, s, time);
+        module(ctx, world, time);
+        ship(ctx, world, time);
+        for (const b of world.bullets) bullet(ctx, b, time);
+        for (const w of world.warnings) warning(ctx, w, time);
+      },
       // Borers lie behind the ground until they come out.
       behind(ctx, world, time) {
         for (const e of world.enemies) if (e.type === 'borer') enemy(ctx, world, e, time);

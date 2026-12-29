@@ -75,7 +75,7 @@
   }
 
   function updateRefugee(world, a) {
-    a.x += 0.95;
+    a.x += 0.95 * C.pace;
     for (const b of world.bullets) {
       if (!b.dead && W().overlap(a.x, a.y, a.w, a.h, b.x, b.y, 6, 6)) {
         b.dead = true;

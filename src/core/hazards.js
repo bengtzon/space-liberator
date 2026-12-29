@@ -18,6 +18,12 @@
     W().emit(world, 'wind', { push });
   }
 
+  // A current under the sea: carries the ship along (x, y per step) after a warning.
+  function current(world, x, y, seconds) {
+    state(world).stream = { x, y, warn: WIND_WARN, left: Math.round(seconds * 60) };
+    W().emit(world, 'wind', { push: y || x });
+  }
+
   // Strikes where the ship is now (plus dx), after a warning.
   function lightning(world, dx) {
     const x = W().clamp(world.ship.x + (dx || 0), 40, C.width - 60);
@@ -29,6 +35,15 @@
     const h = world.hazards;
     if (!h) return;
     world.wind = 0;
+    world.current = 0;
+    const s = h.stream;
+    if (s) {
+      if (s.warn > 0) s.warn--;
+      else if (--s.left >= 0) {
+        world.wind = s.y;
+        world.current = s.x;
+      } else h.stream = null;
+    }
     if (h.gust) {
       if (h.gust.warn > 0) h.gust.warn--;
       else if (--h.gust.left >= 0) world.wind = h.gust.push;
@@ -50,5 +65,5 @@
       b.t + ahead >= BOLT.warn - 30 &&b.t + ahead < BOLT.warn + BOLT.strike);
   }
 
-  SL.hazards = { wind, lightning, update, touches, threatens, BOLT, WIND_WARN };
+  SL.hazards = { wind, current, lightning, update, touches, threatens, BOLT, WIND_WARN };
 })(globalThis.SL || (globalThis.SL = {}));

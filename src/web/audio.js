@@ -146,6 +146,27 @@
         for (let i = 0; i < 6; i++) burst(2400 - i * 250, 60, 0.6, 0.6 * v, i * 0.17, (i % 2 ? 0.5 : -0.5));
         tone('sawtooth', 160, 22, 1.4, 0.4 * v);
       },
+      rock: v => { burst(800, 70, 0.6, 0.6 * v); tone('triangle', 110, 40, 0.35, 0.35 * v); burst(2500, 400, 0.15, 0.2 * v, 0.05, 0, 'bandpass'); },
+      pebble: v => { burst(1600, 200, 0.2, 0.35 * v); tone('triangle', 260, 90, 0.12, 0.2 * v); },
+      dart: v => { burst(5500, 500, 0.22, 0.35 * v); tone('sawtooth', 1400, 200, 0.2, 0.14 * v); },
+      cannon: v => { burst(1500, 90, 0.6, 0.55 * v); tone('square', 160, 36, 0.5, 0.25 * v); },
+      bulwark: v => { tone('sine', 1200, 120, 0.6, 0.35 * v); burst(6000, 300, 0.45, 0.4 * v, 0.05); notes('triangle', [880, 660, 440], 0.06, 0.2, 0.16 * v); },
+      transmitter: v => { for (let i = 0; i < 4; i++) tone('square', 1500 - i * 260, 1200 - i * 260, 0.12, 0.2 * v, i * 0.1); burst(2000, 80, 0.8, 0.6 * v, 0.2); },
+      broadside: v => {
+        for (let i = 0; i < 9; i++) burst(3000 - i * 260, 60, 0.6, 0.6 * v, i * 0.15, (i % 3 - 1) * 0.6);
+        tone('sawtooth', 150, 20, 1.9, 0.4 * v);
+      },
+      jelly: v => { tone('sine', 900, 200, 0.25, 0.3 * v); tone('sine', 1350, 300, 0.2, 0.14 * v, 0.04); burst(1200, 300, 0.2, 0.2 * v); },
+      angler: v => { tone('sawtooth', 320, 50, 0.5, 0.25 * v); burst(1500, 100, 0.5, 0.45 * v); tone('sine', 1100, 1800, 0.18, 0.14 * v, 0.1); },
+      eel: v => { tone('sine', 700, 90, 0.5, 0.35 * v); burst(2200, 150, 0.45, 0.4 * v, 0.04); },
+      urchin: v => { notes('triangle', [1480, 1109, 1661], 0.03, 0.09, 0.16 * v); burst(5000, 700, 0.2, 0.3 * v); },
+      diver: v => { burst(1300, 90, 0.45, 0.5 * v); tone('square', 240, 60, 0.3, 0.18 * v); tone('sine', 500, 1400, 0.25, 0.1 * v, 0.12); },
+      torpedo: v => { burst(2000, 100, 0.3, 0.45 * v); tone('triangle', 200, 50, 0.25, 0.3 * v); },
+      clam: v => { burst(900, 80, 0.5, 0.55 * v); notes('triangle', [784, 988, 1175, 1568], 0.07, 0.3, 0.2 * v); },
+      dredger: v => {
+        for (let i = 0; i < 9; i++) burst(2000 - i * 180, 50, 0.6, 0.6 * v, i * 0.16, (i % 3 - 1) * 0.6);
+        tone('square', 130, 18, 1.9, 0.35 * v);
+      },
       part: v => {
         for (let i = 0; i < 3; i++) burst(3000, 80, 0.5, 0.55 * v, i * 0.12, i - 1);
         tone('triangle', 110, 28, 0.9, 0.5 * v);
@@ -170,6 +191,11 @@
           burst(600, 4000, 0.3, 0.2 * v);
           if (level > 1) tone('triangle', 200, 520, 0.2, 0.14 * v, 0.03);
           if (level > 2) { burst(300, 2000, 0.45, 0.28 * v, 0.06); tone('sawtooth', 110, 300, 0.3, 0.12 * v); }
+        } else if (e.weapon === 'arc') {
+          burst(7000, 1800, 0.12, 0.24 * v, 0, 0, 'bandpass');
+          tone('sawtooth', 900 + level * 120, 140, 0.1, 0.12 * v);
+          if (level > 1) burst(9000, 3000, 0.08, 0.2 * v, 0.05, 0, 'highpass');
+          if (level > 2) tone('square', 120, 60, 0.18, 0.2 * v);
         } else if (e.weapon === 'spread') {
           burst(3000, 700, 0.09, (0.18 + level * 0.08) * v, 0, 0, 'bandpass');
           if (level > 1) tone('square', 380, 180, 0.07, 0.12 * v);
@@ -185,12 +211,16 @@
         burst(400, 6000, 0.5, 0.3 * v);
         tone('sawtooth', 70, 140 + e.level * 40, 0.6, 0.2 * v);
       },
-      dashShip: v => { burst(800, 7000, 0.22, 0.45 * v, 0, 0, 'bandpass'); tone('sine', 300, 1400, 0.18, 0.2 * v); },
+      autofire: (v, e) => notes('square', e.on ? [660, 990] : [660, 440], 0.06, 0.09, 0.14 * v),
       wind: v => burst(300, 1500, 2.2, 0.3 * v, 0.2, 0, 'bandpass'),
       boltWarning: v => { tone('sawtooth', 90, 900, 1.1, 0.14 * v); notes('square', [1480, 1480, 1480], 0.3, 0.06, 0.1 * v); },
       bolt: v => { burst(9000, 200, 0.5, 0.7 * v); tone('square', 120, 30, 0.6, 0.35 * v); },
       rumble: v => { burst(250, 60, 1.1, 0.5 * v); tone('sine', 55, 34, 0.9, 0.35 * v); },
       lob: v => tone('sine', 420, 150, 0.22, 0.24 * v),
+      ventWarn: v => { for (let i = 0; i < 6; i++) tone('sine', 300 + i * 90, 700 + i * 90, 0.08, 0.13 * v, i * 0.16); },
+      vent: v => { burst(500, 4000, 0.9, 0.5 * v, 0, 0, 'bandpass'); tone('sine', 70, 45, 0.6, 0.3 * v); },
+      // The bell: one deep struck note that hangs in the water.
+      toll: v => { [98, 196, 233, 294].forEach((f, i) => tone('sine', f, f * 0.99, 1.6 - i * 0.2, 0.3 * v / (i + 1))); burst(600, 80, 0.3, 0.2 * v); },
       unlock: v => notes('triangle', [523, 784, 1047], 0.07, 0.2, 0.22 * v),
       rescue: v => notes('triangle', [587, 740, 880, 1175], 0.1, 0.45, 0.26 * v),
       allyHit: v => { tone('square', 200, 90, 0.14, 0.2 * v); burst(2000, 500, 0.1, 0.2 * v); },
@@ -278,6 +308,9 @@
             if (DEMO.includes(e.type)) play(e, 0.25);
             continue;
           }
+          // The music is lowered while a message stops the game.
+          if (e.type === 'dialog') duckGain.gain.value = 0.3;
+          if (e.type === 'dialogEnd' || e.type === 'sceneReset') duckGain.gain.value = 1;
           if (e.type === 'settings') {
             settings = flow.settings;
             volumes();

@@ -1,10 +1,10 @@
-// Items dropped by carriers: weapons, modules, speed, turbo, shield and bomb charges.
+// Items dropped by carriers: weapons, modules, speed,shield and bomb charges.
 (function (SL) {
   'use strict';
   const C = SL.CONFIG;
   const CYCLE_STEPS = 140;   // how long a weapon or module item keeps one kind
 
-  // kind: 'weapon', 'module', 'speed', 'turbo', 'shield' or 'bomb'.
+  // kind: 'weapon', 'module', 'speed', 'shield' or 'bomb'.
   function drop(world, kind, x, y, extra) {
     const item = Object.assign({
       kind, x: SL.world.clamp(x, 80, C.width - 40), y: SL.world.clamp(y, C.play.top + 28, C.play.bottom - 28),
@@ -12,13 +12,15 @@
     }, extra);
     // A module that would only repeat the one carried starts on another kind.
     if (kind === 'module' && !item.fixed && world.module) item.start = (SL.modules.TYPES.indexOf(world.module.type) + 1) % 3;
-    if (kind === 'weapon' && !item.fixed && world.weapon) item.start = SL.weapons.NAMES.indexOf(world.weapon);
+    // From mission 3 on the Arc is among the weapons.
+    if (kind === 'weapon' && world.mission >= 2) item.arc = true;
+    if (kind === 'weapon' && !item.fixed && world.weapon) item.start = Math.max(0, kindsOf(item).indexOf(world.weapon));
     world.items.push(item);
     SL.world.emit(world, 'drop', { x: item.x, y: item.y });
     return item;
   }
 
-  const kindsOf = item => (item.fixed ? null : item.kind === 'weapon' ? SL.weapons.NAMES :
+  const kindsOf = item => (item.fixed ? null : item.kind === 'weapon' ? (item.arc ? SL.weapons.ALL : SL.weapons.NAMES) :
     item.kind === 'module' ? SL.modules.TYPES : null);
 
   // What the item gives right now: the name of its picture.
@@ -49,16 +51,24 @@
     } else if (item.kind === 'module') {
       SL.modules.give(world, name);
       type = 'moduleGet';
+      // The first time each module is picked up it is explained.
+      if (!world.briefed[name]) {
+        world.briefed[name] = true;
+        if (world.campaign) SL.world.brief(world, 'mod_' + name);
+      }
     } else if (name === 'speed') {
       const more = world.speedLevel < C.ship.maxSpeedLevel;
       if (more) world.speedLevel++;
       label = (more ? 'SPEED UP ' : 'SPEED MAX ') + world.speedLevel + '/' + C.ship.maxSpeedLevel;
       type = 'speedUp';
-    } else if (name === 'turbo') {
-      label = world.turbo ? 'TURBO READY' : 'TURBO: TAP A DIRECTION TWICE';
-      world.turbo = true;
     } else if (name === 'shield') {
       world.shield = true;
+    } else if (name === 'pearl') {
+      // The bonus goal of mission 4. Its clam stays gone.
+      world.rescued[item.key] = true;
+      world.goals.pearls = (world.goals.pearls || 0) + 1;
+      SL.world.reward(world, 1500);
+      SL.world.emit(world, 'radio', { line: 'm4_pearl' });
     } else if (name === 'bomb') {
       world.bombs = Math.min(C.bomb.max, world.bombs + 1);
       label = 'NOVA BOMB';

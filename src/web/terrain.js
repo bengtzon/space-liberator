@@ -122,14 +122,26 @@
   function create() {
     const cache = {};
     const lazy = (key, make) => cache[key] || (cache[key] = SL.gfx.sprite(make()));
-    const floorImg = (look, v) => lazy('f' + look + v, () => column(THEMES[look], v));
-    const ceilImg = (look, v) => lazy('c' + look + v, () => art.flipV(column(THEMES[look], v)));
+    const themeOf = look => THEMES[look] || SL.ground[look];
+    const floorImg = (look, v) => lazy('f' + look + v, () => column(themeOf(look), v));
+    const ceilImg = (look, v) => lazy('c' + look + v, () => art.flipV(column(themeOf(look), v)));
     const box = () => lazy('crate', crate);
     const gateTop = () => lazy('gt', bar);
     const gateBottom = () => lazy('gb', () => art.flipV(bar()));
     const L = SL.level;
 
     return {
+      // In the dark the surfaces that hurt still glimmer.
+      rim(ctx, world) {
+        const data = world.level.data;
+        const first = Math.floor(world.scrollX / L.COLUMN);
+        for (let i = first; i < first + L.SCREEN_COLUMNS; i++) {
+          const x = i * L.COLUMN - Math.floor(world.scrollX);
+          const f = L.floorAt(i * L.COLUMN, data), c = L.ceilAt(i * L.COLUMN, data);
+          if (f) SL.gfx.rect(ctx, x, C.play.bottom - f, L.COLUMN, 3, R.teal[5]);
+          if (c) SL.gfx.rect(ctx, x, C.play.top + c - 3, L.COLUMN, 3, R.teal[5]);
+        }
+      },
       draw(ctx, world, time) {
         const data = world.level.data;
         const theme = world.level.section;

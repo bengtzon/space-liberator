@@ -31,7 +31,18 @@
     rush: { drums: 'double', bass: 'gallop', pad: 0.7, arp: true, lead: true }
   };
 
-  // bpm, key, scale and the order of phrases.
+  // Signature motifs, [beat, length, degree]: they return in every phrase of a theme.
+  const MOTIFS = {
+    // The fleet: a pompous little fanfare that trips over its own last note.
+    fanfare: [[0, 0.5, 0], [0.5, 0.25, 0], [0.75, 0.25, 0], [1, 1, 4], [2, 0.75, 3], [2.75, 0.25, 4], [3, 0.5, 5], [3.5, 0.5, 1]],
+    // The Matron's lullaby, three falling steps.
+    lullaby: [[0, 1.5, 4], [1.5, 0.5, 2], [2, 2, 0]],
+    // Bubbles rising.
+    rising: [[0.5, 0.25, 0], [1, 0.25, 2], [1.5, 0.25, 4], [2, 0.25, 7], [2.5, 1.25, 9]]
+  };
+
+  // bpm, key, scale and the order of phrases. A theme may name the instrument of its
+  // melody, a way of drumming that replaces the rock beats, and a motif of its own.
   const THEMES = {
     title: { bpm: 92, root: 50, scale: 'dorian', form: ['intro', 'calm', 'drive', 'break', 'peak', 'calm'], loop: true },
     stage0: { bpm: 112, root: 52, scale: 'minor', form: ['intro', 'drive', 'calm', 'drive', 'build', 'peak', 'break', 'peak'], loop: true },
@@ -49,6 +60,23 @@
     stage8: { bpm: 116, root: 57, scale: 'harmonic', form: ['build', 'drive', 'calm', 'drive', 'build', 'peak', 'break', 'peak'], loop: true },
     midboss2: { bpm: 144, root: 44, scale: 'harmonic', form: ['build', 'rush', 'break', 'peak', 'rush', 'drive', 'rush', 'peak', 'build'], loop: true },
     boss2: { bpm: 156, root: 46, scale: 'phrygian', form: ['intro', 'build', 'rush', 'peak', 'rush', 'break', 'drive', 'peak', 'build', 'rush', 'peak', 'drive', 'rush'], loop: true },
+    // Mission 3: belt, picket line, alongside, inside the hull and the flagship.
+    stage9: { bpm: 108, root: 45, scale: 'dorian', form: ['intro', 'calm', 'break', 'drive', 'calm', 'build', 'peak', 'break', 'drive'], loop: true, lead: 'voice' },
+    stage10: { bpm: 128, root: 50, scale: 'harmonic', form: ['build', 'drive', 'drive', 'rush', 'break', 'peak', 'drive', 'rush'], loop: true, beat: 'march', motif: 'fanfare', motifInst: 'brass' },
+    stage11: { bpm: 120, root: 43, scale: 'minor', form: ['intro', 'drive', 'build', 'peak', 'drive', 'break', 'peak', 'calm', 'build', 'peak'], loop: true, lead: 'brass', beat: 'march' },
+    stage12: { bpm: 136, root: 49, scale: 'phrygian', form: ['break', 'break', 'build', 'rush', 'drive', 'break', 'rush', 'peak'], loop: true },
+    stage13: { bpm: 76, root: 41, scale: 'harmonic', form: ['intro', 'build', 'build', 'peak'], loop: true, motif: 'fanfare', motifInst: 'choir' },
+    midboss3: { bpm: 126, root: 41, scale: 'minor', form: ['build', 'drive', 'peak', 'break', 'rush', 'drive', 'peak', 'build', 'rush'], loop: true, lead: 'brass', beat: 'march' },
+    boss3: { bpm: 152, root: 43, scale: 'harmonic', form: ['intro', 'build', 'peak', 'rush', 'drive', 'peak', 'break', 'build', 'rush', 'rush', 'peak', 'calm', 'build', 'peak'], loop: true, motif: 'fanfare', motifInst: 'brass' },
+    // Mission 4: kelp, trench, pump works, the silent city and the bell hall.
+    stage14: { bpm: 90, root: 53, scale: 'dorian', form: ['intro', 'calm', 'break', 'calm', 'drive', 'break', 'peak', 'calm'], loop: true, lead: 'bell', beat: 'tide', motif: 'rising', motifInst: 'bell' },
+    stage15: { bpm: 98, root: 44, scale: 'phrygian', form: ['break', 'calm', 'build', 'break', 'drive', 'build', 'peak', 'break'], loop: true, lead: 'voice', beat: 'tide' },
+    stage16: { bpm: 126, root: 46, scale: 'minor', form: ['build', 'drive', 'break', 'drive', 'rush', 'build', 'peak', 'drive'], loop: true, motif: 'rising', motifInst: 'arp' },
+    stage17: { bpm: 72, root: 49, scale: 'harmonic', form: ['intro', 'intro', 'calm', 'break', 'intro', 'calm', 'build'], loop: true, lead: 'bell', beat: 'tide', motif: 'lullaby', motifInst: 'voice' },
+    stage18: { bpm: 66, root: 39, scale: 'phrygian', form: ['intro', 'calm', 'build', 'build'], loop: true, lead: 'voice', motif: 'lullaby', motifInst: 'bell' },
+    midboss4: { bpm: 112, root: 38, scale: 'dorian', form: ['break', 'build', 'drive', 'peak', 'break', 'rush', 'build', 'peak', 'drive'], loop: true, motif: 'rising', motifInst: 'brass' },
+    boss4: { bpm: 138, root: 39, scale: 'minor', form: ['intro', 'break', 'build', 'peak', 'drive', 'break', 'rush', 'calm', 'build', 'peak', 'rush', 'peak', 'break', 'drive'], loop: true, lead: 'voice', motif: 'lullaby', motifInst: 'bell' },
+    map: { bpm: 94, root: 55, scale: 'major', form: ['intro', 'calm', 'break', 'drive', 'calm'], loop: true, lead: 'brass', motif: 'rising', motifInst: 'bell' },
     briefing: { bpm: 84, root: 50, scale: 'minor', form: ['intro', 'calm', 'break', 'intro'], loop: true },
     result: { bpm: 96, root: 57, scale: 'major', form: ['calm', 'drive', 'calm'], loop: true }
   };
@@ -172,6 +200,20 @@
       snares([2]);
       hats(0.5, 0.4);
       if (index % 2) add(bar, 'tom', 3.5, 0.3, 45);
+    } else if (style === 'march') {
+      // Boots and a rattling snare.
+      kicks([0, 2]);
+      for (const [t, vel] of [[0.5, 0.35], [1, 0.9], [1.5, 0.3], [1.75, 0.35], [2.5, 0.35], [3, 0.9], [3.25, 0.3], [3.5, 0.5]]) add(bar, 'snare', t, 0.1, 0, vel);
+      hats(1, 0.3);
+    } else if (style === 'tide') {
+      // Slow swells under water.
+      kicks(index % 2 ? [0, 2.75] : [0]);
+      add(bar, 'snare', 2, 0.1, 0, 0.25);
+      hats(1, 0.2);
+      add(bar, 'rim', 1.5, 0.1, 0, 0.7);
+      add(bar, 'rim', 3.25, 0.1, 0, 0.5);
+      if (index % 2 === 0) add(bar, 'ohat', 2, 0.5, 0, 0.45);
+      add(bar, 'tom', 3.5, 0.4, index % 4 < 2 ? 41 : 36, 0.35);
     } else if (style === 'build') {
       kicks(index < 4 ? [0, 2] : [0, 1, 2, 3]);
       hats(index < 4 ? 0.5 : 0.25, 0.3 + index * 0.05);
@@ -250,7 +292,12 @@
     return chords.map((chord, i) => {
       const bar = [];
       const next = chords[(i + 1) % 8];
-      drums(bar, feel.drums, i, rng);
+      const own = theme.beat && ['rock', 'full', 'soft', 'half'].includes(feel.drums);
+      drums(bar, own ? theme.beat : feel.drums, i, rng);
+      if (theme.motif && feelName !== 'build' && (i === 0 || i === 4)) {
+        const octaveUp = theme.motifInst === 'bell' ? 24 : 12;
+        for (const [t, len, d] of MOTIFS[theme.motif]) add(bar, theme.motifInst, t, len * 0.92, note(theme.root + octaveUp, theme.scale, chord + d), 0.7);
+      }
       if (i === 0 && feelName !== 'intro' && feelName !== 'calm') add(bar, 'crash', 0, 1.5);
       bass(bar, feel.bass, theme, chord, next, rng);
       for (const step of [0, 2, 4]) add(bar, 'pad', 0, 3.9, note(theme.root, theme.scale, chord + step), feel.pad);
@@ -262,7 +309,9 @@
         }
       }
       if (tune) {
-        for (const [t, len, d] of tune[i]) add(bar, 'lead', t, len * 0.92, note(theme.root + octave, theme.scale, chord + d), 0.95);
+        // The motif has the bar to itself.
+        const taken = theme.motif && (i === 0 || i === 4);
+        if (!taken) for (const [t, len, d] of tune[i]) add(bar, theme.lead && number % 2 === 0 ? theme.lead : 'lead', t, len * 0.92, note(theme.root + octave, theme.scale, chord + d), 0.95);
       }
       if (feel.bells && i % 4 === 3) {
         for (let k = 0; k < 3; k++) add(bar, 'bell', 2 + k * 0.5, 0.8, note(theme.root + 24, theme.scale, chord + [4, 2, 7][k]), 0.7);
@@ -303,17 +352,19 @@
   function themeFor(flow) {
     if (flow.state === 'demo') return 'title';
     if (flow.state === 'coin') return null;
-    if (flow.state === 'select' || flow.state === 'briefing') return 'briefing';
+    if (flow.state === 'select') return 'map';
+    if (flow.state === 'briefing') return 'briefing';
     if (flow.state === 'victory') return 'anthem';
-    // After the last mission the hymn goes on to the end, without starting over.
-    if (flow.state === 'result') return flow.mission === SL.missions.length - 1 ? 'anthem' : 'result';
+    // After a world is freed the hymn goes on to the end, without starting over.
+    if (flow.state === 'result') return SL.story.MISSIONS[flow.mission].anthem ? 'anthem' : 'result';
     if (flow.state === 'entry' || flow.state === 'gameover') return flow.world && flow.world.won ? 'anthem' : 'gameover';
     const world = flow.world;
     if (!world.live) return null;
     // The hymn rises as soon as a boss falls.
-    if (world.boss) return world.boss.dying ? 'anthem' : world.mission ? 'boss2' : 'boss';
-    if (world.enemies.some(e => e.type === 'foreman')) return 'midboss';
-    if (world.enemies.some(e => e.type === 'stormcaller')) return 'midboss2';
+    if (world.boss) return world.boss.dying ? 'anthem' : ['boss', 'boss2', 'boss3', 'boss4'][world.mission] || 'boss';
+    for (const [type, name] of [['foreman', 'midboss'], ['stormcaller', 'midboss2'], ['broadside', 'midboss3'], ['dredger', 'midboss4']]) {
+      if (world.enemies.some(e => e.type === type)) return name;
+    }
     return 'stage' + (world.level ? world.level.data.sections[world.level.section].look : 0);
   }
 
