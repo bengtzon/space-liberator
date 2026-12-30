@@ -136,7 +136,7 @@
       wedge(2, 29, 200);
       m.carrier(2, 31, 'bomb', 140);
       m.midboss(2, 34, 'broadside', 'THE BROADSIDE');
-      m.radio(2, 36, 'm3_broadside');
+      m.radio(2, 34, 'm3_broadside');
       cannon(2, 46);
       m.carrier(2, 48, 'speed', 160);
       m.wave(2, 49, { count: 8, y: 140, amp: 50 });

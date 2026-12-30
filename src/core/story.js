@@ -9,7 +9,8 @@
     kest: { name: 'KEST', pitch: 430 },
     tavi: { name: 'TAVI ORRO', pitch: 540 },
     sill: { name: 'MATRON SILL', pitch: 260 },
-    vesk: { name: 'PROPRIETOR VESK', pitch: 340 }
+    vesk: { name: 'PROPRIETOR VESK', pitch: 340 },
+    quill: { name: 'DIRECTOR QUILL', pitch: 580 }
   };
 
   // Radio lines: id -> list of [who, text]. Keep them short.
@@ -118,7 +119,37 @@
     m8_ledger_got: [['kest', 'Ash. Nobody owes that any more.']],
     m8_ledger_missed: [['kest', 'That debt still stands. For now.']],
     m8_well: [['vesk', 'The Sun Well. Admission by the second.']],
-    coach_heat_1: [['mira', 'You are overheating. Find shade to fire fast again.']],
+    // Mission 9.
+    m9_stopped: [['mira', 'Everything stopped! The machines only. Move while you can.']],
+    m9_courier: [['kest', 'Errand bots. They drop parcels. Do not sign for any.']],
+    m9_press: [['tavi', 'Presses. They twitch before they strike. Or stop them.']],
+    m9_belt: [['kest', 'A parcel line. Let it run and it flattens their own bots.']],
+    m9_timeclock: [['mira', 'A time clock. Aim for its face.']],
+    m9_shaft: [['tavi', 'Gears and doors. Pick your moment.']],
+    m9_house: [['quill', 'Visitors are allowed ninety seconds. Yours began some time ago.']],
+    m9_counter: [['mira', 'A counter. It holds stolen minutes. Break it.']],
+    m9_counter_got: [['tavi', 'Those minutes are theirs again.']],
+    m9_counter_missed: [['mira', 'That one counts on.']],
+
+    // Mission 10.
+    m10_street: [['quill', 'The archive closes at once. It has no visiting hours.']],
+    m10_winder: [['kest', 'Winding keys! They start the clocks early. Shoot them first.']],
+    m10_pendulum: [['tavi', 'Big weight on a rod. Go under it, or stop the clock.']],
+    m10_auditor: [['mira', 'Auditors. That ring only drops while time stands still.']],
+    m10_warden: [['mira', 'That warden swings a weight. The dial below holds it.']],
+    m10_works: [['quill', 'Each of you is entered. None of you is carried forward.']],
+    m10_heart: [['kest', 'Quiet in here. Just one very big tick.']],
+    m10_sheet: [['mira', 'A filing cabinet. There are names inside. Open it.']],
+    m10_sheet_got: [['mira', 'I have the page. Thank you.']],
+    m10_sheet_missed: [['mira', 'We left that page behind.']],
+
+    coach_clock_1: [['mira', 'See the dial? Shoot it and the machines stand still.']],
+    coach_clock_2: [['kest', 'The white dial stops the clocks. Very handy. Shoot it.']],
+    coach_counter_1: [['mira', 'That counter will break. Put your shots into it.']],
+    coach_counter_2: [['tavi', 'Break the counter, then fly into what drops out.']],
+    coach_cabinet_1: [['mira', 'Open the cabinet. Shoot until it gives.']],
+    coach_cabinet_2: [['tavi', 'Then fly into the page before it blows away.']],
+    coach_heat_1: [['mira','You are overheating. Find shade to fire fast again.']],
     coach_heat_2: [['kest', 'Hot ship, slow guns. Tuck under a cloth for a bit.']],
     coach_meter_1: [['mira', 'That meter will break. Put your shots into it.']],
     coach_meter_2: [['kest', 'Break the meter, then fly into what drops out.']],
@@ -149,7 +180,11 @@
     m7_boss: [['vesk', 'My tally tower. It has counted every minute you owe.'], ['mira', 'Mirrors first. Rest under the cloths between shots.']],
     m8_start: [['kest', 'Palewater. My street is under that dune.'], ['kest', 'Shoot the turning mirror. Make it work for us.']],
     m8_boss: [['vesk', 'Sit in my shade? That is extra.'], ['kest', 'His spokes first. Then turn his own mirrors on him.']],
-    mod_orbiter: [['mira', 'You have an ORBITER. It circles you, bites, and stops shots.'], ['mira', 'Press {module}: CLOSE protects you, WIDE reaches further.']],
+    m9_start: [['mira', 'Horol. Everything here runs on a schedule. Even us, now.'], ['mira', 'See the white dial? Shoot it, and the machines stop.']],
+    m9_boss: [['quill', 'You are entered in my book. Please hold still while I count.'], ['mira', 'His counting frame. Rails first.']],
+    m10_start: [['mira', 'The Great Clock. My mother worked somewhere in there.'], ['kest', 'Then we go in politely. And break things.']],
+    m10_boss: [['quill', 'Captain Vale. Your mother sat at the third desk.'], ['mira', 'Shoot the dial to hold the ring. Then open him up.']],
+    mod_orbiter: [['mira','You have an ORBITER. It circles you, bites, and stops shots.'], ['mira', 'Press {module}: CLOSE protects you, WIDE reaches further.']],
     mod_aegis: [['mira', 'That is an AEGIS shield. It stops shots dead.'], ['mira', 'Press {module}: FRONT for what comes at you, REAR for raiders.']],
     mod_hunter: [['mira', 'A HUNTER. It flies off and shoots on its own.'], ['mira', 'Press {module}: HUNT sends it out, FOLLOW keeps it by you.']]
   };
@@ -346,8 +381,58 @@
         ['mira', 'Skylark is in it. Dated two years before the war.'],
         ['mira', '...And I know that handwriting.']
       ],
-      ending: 'TO BE CONTINUED', nextTime: 'NEXT TIME: THE CLOCKS OF HOROL',
       winTitle: 'SOLM IS FREE', anthem: true
+    },
+    {
+      title: 'THE COUNTED MINUTE',
+      place: 'HOROL, THE MACHINE CITY',
+      world: 'horol', art: 'city',
+      briefing: [
+        ['mira', 'Horol. Our name stood in a book here, before the war.'],
+        ['kest', 'Every soul down there has a number of minutes. Stamped.'],
+        ['quill', 'You are expected. You were expected some years ago.']
+      ],
+      notes: [
+        ['mira', 'Shoot a white dial and the machines stop for a while.'],
+        ['mira', 'Lamps blink red before they start again. Mind them.']
+      ],
+      objective: 'CROSS THE CITY AND BREAK THE ABACUS IN THE COUNTING HOUSE',
+      bonus: 'BONUS: SHUT OFF THE THREE COUNTERS',
+      goal: 'minutes', goalName: 'COUNTERS SHUT', goalTotal: 3,
+      outro: [
+        ['tavi', 'The counting stopped. People are just standing about.'],
+        ['kest', 'They do not know what to do with a spare minute.'],
+        ['mira', 'These account pages. Look at the sevens. The little hooks.'],
+        ['mira', 'That is how my mother writes. That is her handwriting.']
+      ]
+    },
+    {
+      title: 'THE STOPPED CLOCK',
+      place: 'HOROL, INSIDE THE GREAT CLOCK',
+      world: 'horol', art: 'city',
+      briefing: [
+        ['mira', 'My mother went away to do sums. She never said where.'],
+        ['tavi', 'Then we find her desk. All of us.'],
+        ['quill', 'The Great Clock admits no one. You have been refused in advance.']
+      ],
+      notes: [
+        ['kest', 'Keys fly about winding things up. Shoot them first.'],
+        ['mira', 'Three cabinets hold pages of the old lists. I want them.']
+      ],
+      objective: 'ENTER THE GREAT CLOCK AND END THE COUNT OF DIRECTOR QUILL',
+      bonus: 'BONUS: SAVE THE THREE PAGES',
+      goal: 'sheets', goalName: 'PAGES SAVED', goalTotal: 3,
+      outro: [
+        ['mira', 'His book. Line six. Elin Vale, counter. She wrote Skylark.'],
+        ['mira', 'She put us on a list. Before there was any war.'],
+        ['kest', 'She wrote it neat. Look. She took her time over it.'],
+        ['mira', 'I have missed her for years. I can be angry at her and still miss her.'],
+        ['tavi', 'Every clock in the city has stopped. Listen. Nothing.'],
+        ['mira', 'One thing was sent on. A copy of the list, to the forges of Cindra.'],
+        ['kest', 'Cindra. Where they make the Crown, one piece at a time.']
+      ],
+      ending: 'TO BE CONTINUED', nextTime: 'NEXT TIME: THE FORGES OF CINDRA',
+      winTitle: 'HOROL IS FREE', anthem: true
     }
   ];
 
@@ -358,7 +443,7 @@
     world('orune', 'ORUNE', 'AUTARCH ZHURR', ['blue', 'green'], [0, 1, 2]),
     world('veyra', 'VEYRA', 'MATRON SILL', ['cyan', 'teal'], [3, 4, 5]),
     world('solm', 'SOLM', 'PROPRIETOR VESK', ['gold', 'rust'], [6, 7]),
-    world('horol', 'HOROL', 'DIRECTOR QUILL', ['orange', 'gun'], [], ['THE MINUTE MARKET', 'THE GREAT LEDGER']),
+    world('horol', 'HOROL', 'DIRECTOR QUILL', ['orange', 'gun'], [8, 9]),
     world('cindra', 'CINDRA', 'BARON GRUDD', ['red', 'smoke'], [], ['THE GLOW MINES', 'THE CROWN FORGE']),
     world('windfall', 'WINDFALL', 'CHAIRMAN BELLOWS', ['hull', 'violet'], [], ['RENT DAY', 'THE LAST BREATH']),
     world('glassen', 'GLASSEN', 'LADY VAINE', ['violet', 'cyan'], [], ['HALL OF FACES', 'THE FAIREST SKY']),
@@ -390,12 +475,14 @@
   // which belongs to the moment and so comes next.
   const PATIENCE = [0, 60 * 10, 60 * 40, 60 * 25], ROOM = [0, 3, 8, 3];
 
-  // A long message is said as short lines, one sentence at a time.
+  // A long message is said as short lines, one sentence at a time. Very short sentences
+  // keep each other company, judged by what is said, so that the split, and with it the
+  // recordings, are the same whatever the keys are called.
   const sentences = text => text.match(/[^.!?]+[.!?]+(\s+|$)|[^.!?]+$/g).reduce((out, part) => {
     const last = out[out.length - 1];
-    // Very short sentences keep each other company.
-    if (last && last.length + part.trim().length < 34) out[out.length - 1] = last + ' ' + part.trim();
-    else out.push(part.trim());
+    if (last && SL.speech.spoken(last).length + SL.speech.spoken(part.trim()).length < 34) {
+      out[out.length - 1] = last + ' ' + part.trim();
+    } else out.push(part.trim());
     return out;
   }, []);
 
@@ -408,7 +495,8 @@
       const same = queue.filter(q => q.prio === prio);
       // Old news is dropped when too much is waiting.
       if (same.length >= ROOM[prio]) queue.splice(queue.indexOf(same[0]), 1);
-      queue.push({ who, say: text, prio, follow: !!(opts && opts.follow), tip: opts && opts.tip, age: 0 });
+      const speak = opts && opts.spoken || SL.speech.spoken(text);
+      queue.push({ who, say: text, speak, prio, follow: !!(opts && opts.follow), tip: opts && opts.tip, age: 0 });
     }
     return {
       say,
@@ -423,13 +511,15 @@
       // A message from before a mission or about a module, in short lines.
       brief(lines) {
         let first = true;
-        for (const [who, text] of lines) {
-          for (const part of sentences(text)) {
-            say(who, part, { prio: 2, follow: !first });
+        for (const [who, text, , parts] of lines) {
+          for (const [part, spoken] of parts || sentences(text).map(p => [p])) {
+            say(who, part, { prio: 2, follow: !first, spoken });
             first = false;
           }
         }
       },
+      // The lines that are next in turn.
+      peek: n => queue.slice().sort((a, b) => b.prio - a.prio).slice(0, n),
       clear() {
         queue = [];
         current = null;
@@ -452,7 +542,7 @@
           const next = queue.reduce((best, q) => !best || q.prio > best.prio ? q : best, null);
           if (!next || next.follow && now && now.busy && next.age < CALM_WAIT) return null;
           queue.splice(queue.indexOf(next), 1);
-          current = { who: next.who, say: next.say, text: next.say.toUpperCase(), shown: 0, t: 0 };
+          current = { who: next.who, say: next.say, speak: next.speak, text: next.say.toUpperCase(), shown: 0, t: 0 };
         }
         current.t++;
         if (current.shown < current.text.length) {
@@ -510,7 +600,9 @@
 
   // Names the keys in a text, so that a change of keys shows at once.
   const fill = (text, settings) => text.replace(/\{(\w+)\}/g, (m, action) => SL.keys.name(settings.keys[action]));
-  const filled = (lines, settings) => lines.map(([who, text]) => [who, fill(text, settings)]);
+  // [who, shown, spoken, the sentences as [shown, spoken]].
+  const filled = (lines, settings) => lines.map(([who, text]) => [who, fill(text, settings), SL.speech.spoken(text),
+    sentences(text).map(part => [fill(part, settings), SL.speech.spoken(part)])]);
 
   // What is said before a mission: the story, and then what is worth knowing.
   const briefingLines = (mission, settings) => filled(MISSIONS[mission].briefing.concat(MISSIONS[mission].notes || []), settings);

@@ -122,7 +122,7 @@
       m.carrier(2, 24, 'shield', 240);
       m.carrier(2, 26, 'bomb', 300);
       m.midboss(2, 30, 'stormcaller', 'THE STORMCALLER');
-      m.radio(2, 32, 'm2_stormcaller');
+      m.radio(2, 30, 'm2_stormcaller');
       m.wind(2, 40, -1.3, 2.5);
       borer(2, 42, 1);
       borer(2, 43.5, -1);

@@ -14,8 +14,8 @@ A side-scrolling arcade shoot 'em up for the browser. Free oppressed worlds from
 
 C inserts a coin, I opens instructions and settings (including key remapping), P or Esc pauses and M toggles sound. Use F11 for full screen.
 
-Eight missions on three worlds so far: Cinder Ring, Surface of Orune, Zhurr's Fleet, The Silent Deep, The Pressure Gardens, The Choir Vault, The Hourly Shade and The Mirror Dunes. Nine worlds are planned.
+Ten missions on four worlds so far: Cinder Ring, Surface of Orune, Zhurr's Fleet, The Silent Deep, The Pressure Gardens, The Choir Vault, The Hourly Shade, The Mirror Dunes, The Counted Minute and The Stopped Clock. Nine worlds are planned.
 
-The characters speak if your computer has an English voice installed. Voices can be turned off under I.
+The characters speak English. Voices can be turned off under I. The recordings were generated with the Kokoro text-to-speech model (Apache 2.0).
 
 Plain JavaScript and HTML canvas. No dependencies. Work in progress.

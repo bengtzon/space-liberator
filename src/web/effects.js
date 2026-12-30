@@ -237,6 +237,8 @@
       }
     }
 
+    let whiteGround = false;
+
     function drawOne(ctx, p) {
       const t = p.age / p.life;
       const x = Math.round(p.x), y = Math.round(p.y);
@@ -286,9 +288,17 @@
           const a = points[i - 1], b = points[i];
           const d = Math.hypot(b.x - a.x, b.y - a.y) || 1, nx = -(b.y - a.y) / d, ny = (b.x - a.x) / d;
           const steps = Math.max(2, Math.round(d / 4));
-          for (let k = 0; k <= steps; k++) {
+          const at = k => {
             const f = k / steps, wob = Math.sin(k * 2.3 + p.age * 1.7 + i * 5) * 9 * Math.sin(f * Math.PI);
-            const px = a.x + (b.x - a.x) * f + nx * wob, py = a.y + (b.y - a.y) * f + ny * wob;
+            return [a.x + (b.x - a.x) * f + nx * wob, a.y + (b.y - a.y) * f + ny * wob];
+          };
+          // Against white ground the lightning gets the same dark edge as the shots.
+          for (let k = 0; whiteGround && k <= steps; k++) {
+            const [px, py] = at(k);
+            gfx.rect(ctx, px - width / 2 - 2, py - width / 2 - 2, width + 4, width + 4, R.night[1]);
+          }
+          for (let k = 0; k <= steps; k++) {
+            const [px, py] = at(k);
             gfx.rect(ctx, px - width / 2, py - width / 2, width, width, R.violet[5]);
             gfx.rect(ctx, px - 1, py - 1, 2, 2, R.hull[7]);
           }
@@ -311,7 +321,9 @@
         shake = 0;
       },
       explode, smoke, sparks, handle, step,
-      draw(ctx) {
+      // bright: the ground behind is nearly white.
+      draw(ctx, bright) {
+        whiteGround = !!bright;
         for (const p of pool) if (p.live && p.age >= 0 && p.kind !== 'text') drawOne(ctx, p);
         for (const p of pool) if (p.live && p.age >= 0 && p.kind === 'text') drawOne(ctx, p);
       }

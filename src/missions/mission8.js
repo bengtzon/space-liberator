@@ -126,7 +126,6 @@
       guard(2, 48, 200);
       cart(2, 50);
       mirror(2, 52, -1);
-      tower(2, 54);
       roller(2, 56);
       awning(2, 58);
       m.carrier(2, 60, 'speed', 270);
@@ -164,7 +163,6 @@
       guard(2, 37, 130);
       drones(3, 14, 300, 6);
       tower(3, 32);
-      lens(3, 39);
 
       // Part 5: the court.
       tent(4, 0, 100, 340);

@@ -25,6 +25,10 @@
     jar: { at: [60 * 4, 60 * 16], done: w => w.goals.voices, when: w => enemy(w, 'voicejar') },
     meter: { at: [60 * 4, 60 * 16], done: w => w.goals.meters, when: w => enemy(w, 'shademeter') },
     ledger: { at: [60 * 4, 60 * 16], done: w => w.goals.ledgers, when: w => enemy(w, 'debtbook') },
+    // Horol: the dial while time runs, and the things to be fetched.
+    clock: { at: [60 * 4, 60 * 14], done: w => w.done.stopped, when: w => !w.freeze && enemy(w, 'clockwork') },
+    counter: { at: [60 * 4, 60 * 16], done: w => w.goals.minutes, when: w => enemy(w, 'counter') },
+    cabinet: { at: [60 * 4, 60 * 16], done: w => w.goals.sheets, when: w => enemy(w, 'cabinet') },
     // Said while the guns are slow with heat, the first time at once.
     heat: { at: [1, 60 * 12], when: w => !!w.overheated }
   };

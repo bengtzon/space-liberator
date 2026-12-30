@@ -88,9 +88,29 @@
       }
     }
 
-    function shot(ctx, s, time) {
+    // A dark edge around a shot of the ship's own, for where the ground is nearly white.
+    function rim(ctx, s, x, y) {
+      const dark = R.night[1];
+      if (s.kind === 'basic') {
+        gfx.rect(ctx, x - 22, y - 2, 12, 5, dark);
+        gfx.rect(ctx, x - 12, y - 4, 21, 8, dark);
+      } else if (s.kind === 'charge') gfx.disc(ctx, x, y, Math.round(s.h / 2) + 4, dark);
+      else if (s.kind === 'beam') gfx.rect(ctx, x - s.w / 2 - 2, y - s.h / 2 - 2, s.w + 4, s.h + 4, dark);
+      else if (s.kind === 'spread') gfx.disc(ctx, x, y, 4 + (s.level || 1), dark);
+      else if (s.kind === 'seeker') gfx.disc(ctx, x, y, 5, dark);
+      else if (s.kind === 'laser' || s.kind === 'missile') {
+        const d = Math.hypot(s.vx, s.vy) || 1;
+        const laser = s.kind === 'laser', thick = laser ? 5 + (s.level || 1) : 8;
+        for (let i = laser ? -2 : -9; i < (laser ? 16 + (s.level || 1) * 7 : 10); i += 2) {
+          gfx.rect(ctx, x - s.vx / d * i - thick / 2, y - s.vy / d * i - thick / 2, thick, thick, dark);
+        }
+      }
+    }
+
+    function shot(ctx, s, time, bright) {
       const x = Math.round(s.x), y = Math.round(s.y);
       const up = SHIFT[s.level || 1];
+      if (bright) rim(ctx, s, x, y);
       if (s.kind === 'basic') {
         gfx.glow(ctx, x, y, 10, R.cyan[3]);
         gfx.rect(ctx, x - 20, y, 10, 1, R.cyan[2]);
@@ -468,8 +488,13 @@
       draw(ctx, world, time) {
         for (const e of world.enemies) if (e.type !== 'borer' || e.mode === 'dig') enemy(ctx, world, e, time);
         for (const a of world.allies) ally(ctx, a, time);
-        for (const it of world.items) item(ctx, it, time);
-        for (const s of world.shots) shot(ctx, s, time);
+        const brass = world.level && world.level.data.def.machines;
+        for (const it of world.items) {
+          if (brass) SL.horolArt.behind(gfx, ctx, it);
+          item(ctx, it, time);
+        }
+        const bright = SL.sun.active(world);
+        for (const s of world.shots) shot(ctx, s, time, bright);
         module(ctx, world, time);
         ship(ctx, world, time);
         weather(ctx, world, time);

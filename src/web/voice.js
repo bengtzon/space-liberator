@@ -1,93 +1,140 @@
-// Voices from the browser's own speech synthesis. Only voices that live on this computer
-// are used (localService), so no text leaves it. Without one, nothing is spoken and the
-// radio beeps as before. Nothing here touches the game: it only reads and listens.
+// Recorded voices, one mp3 file per line in src/voices/. Only files listed in clips.js
+// are loaded, with plain audio elements and a relative address, which works from file://
+// and from a web page. A file that is missing, broken or slow is simply not heard.
+// Nothing here touches the game: it only reads and listens.
 (function (SL) {
   'use strict';
+  const FOLDER = 'src/voices/';
+  const KEPT = 16;           // how many files are held ready at most
+  const START_WAIT = 60;     // a file that has not started after this many steps is given up
+  const SPARE = 180;         // how long past its length a line may run before it is stopped
 
-  // One profile per person, always the same. `like` picks among the voices there are.
-  const PROFILES = Object.freeze({
-    mira: { pitch: 1.0, rate: 0.95, like: /samantha|hazel|zira|libby|female|serena|karen/i, pick: 0 },
-    kest: { pitch: 1.15, rate: 1.22, like: /daniel|ryan|male(?!.*fe)|alex|aaron|guy/i, pick: 1 },
-    tavi: { pitch: 1.35, rate: 1.1, like: /moira|tessa|susan|jenny|aria|fiona/i, pick: 2 },
-    zhurr: { pitch: 0.45, rate: 0.85, like: /george|david|fred|mark|arthur|rishi/i, pick: 3 },
-    sill: { pitch: 0.8, rate: 0.7, like: /victoria|martha|kate|catherine|sonia|female/i, pick: 4 },
-    // Smooth and well pleased: a little high, and never in a hurry.
-    vesk: { pitch: 1.2, rate: 0.82, like: /oliver|gordon|thomas|eddy|james|nathan/i, pick: 5 }
-  });
+  // Audio: the constructor of audio elements. clips: key -> seconds. Either may be missing.
+  function create(Audio, clips, version) {
+    const ready = new Map();   // key -> { el, broken }, the least lately used first
+    let current = null;
 
-  // Text is shown in capitals; a voice would spell some of those out.
-  const spoken = text => text.replace(/\b[A-Z]{2,}\b/g, w => w.toLowerCase());
+    const listed = key => !!clips && Object.prototype.hasOwnProperty.call(clips, key);
 
-  // synth and Utterance default to the browser's; either may be missing.
-  function create(synth, Utterance) {
-    let current = null, left = 0;
-
-    function voices() {
-      try {
-        return (synth.getVoices() || []).filter(v => v.localService === true && /^en([-_]|$)/i.test(v.lang))
-          .sort((a, b) => a.name < b.name ? -1 : a.name > b.name ? 1 : 0);
-      } catch (e) {
-        return [];
-      }
+    function finish(line) {
+      if (current === line) current = null;
     }
 
-    function voiceFor(who, list) {
-      const p = PROFILES[who];
-      return list.find(v => p.like.test(v.name)) || list[p.pick % list.length];
+    function halt(line) {
+      try {
+        line.entry.el.pause();
+      } catch (e) { /* a broken file must never stop the game */ }
+    }
+
+    function load(key) {
+      let entry = ready.get(key);
+      if (entry) {
+        ready.delete(key);
+        ready.set(key, entry);
+        return entry;
+      }
+      entry = { el: null, broken: false };
+      try {
+        const el = new Audio();
+        el.onerror = () => {
+          entry.broken = true;
+          if (current && current.entry === entry) {
+            current.failed = true;
+            current = null;
+          }
+        };
+        el.preload = 'auto';
+        el.src = FOLDER + key + '.mp3?v=' + version;
+        entry.el = el;
+      } catch (e) {
+        entry.broken = true;
+      }
+      ready.set(key, entry);
+      for (const [old, other] of ready) {
+        if (ready.size <= KEPT) break;
+        if (current && current.entry === other) continue;
+        if (other.el) other.el.onerror = other.el.onended = other.el.onplaying = null;
+        ready.delete(old);
+      }
+      return entry;
+    }
+
+    // Is there a recording of these words that can be tried?
+    function has(who, words) {
+      if (!Audio) return false;
+      const key = SL.speech.key(who, words);
+      if (!listed(key)) return false;
+      const entry = ready.get(key);
+      return !entry || !entry.broken;
+    }
+
+    // Loads at most one new file of those wanted, so that they never all come at once.
+    // wanted: [who, words] pairs, the most urgent first.
+    function preload(wanted) {
+      if (!Audio) return;
+      for (const [who, words] of wanted.slice(0, KEPT - 4)) {
+        const key = SL.speech.key(who, words);
+        if (!listed(key) || ready.has(key)) continue;
+        load(key);
+        return;
+      }
     }
 
     function cancel() {
       if (!current) return;
+      const line = current;
       current = null;
-      left = 0;
-      try {
-        synth.cancel();
-      } catch (e) { /* a broken voice must never stop the game */ }
+      halt(line);
     }
 
-    // Returns true if the line will be read.
-    function say(who, text, volume) {
-      if (!synth || !Utterance || !PROFILES[who] || !(volume > 0)) return false;
-      const list = voices();
-      if (!list.length) return false;
+    // Returns the line being played, or null if it will not be heard. Its `failed` turns
+    // true if the file turns out not to play.
+    function say(who, words, volume) {
+      if (!(volume > 0) || !has(who, words)) return null;
       cancel();
-      const p = PROFILES[who];
+      const key = SL.speech.key(who, words), entry = load(key);
+      if (entry.broken) return null;
+      const el = entry.el;
+      const line = { entry, started: false, failed: false, left: START_WAIT };
+      const fail = () => {
+        line.failed = true;
+        finish(line);
+      };
       try {
-        const u = new Utterance(spoken(text));
-        u.voice = voiceFor(who, list);
-        u.lang = u.voice.lang;
-        u.pitch = p.pitch;
-        u.rate = p.rate;
-        u.volume = Math.min(1, volume);
-        const done = () => {
-          if (current === u) current = null;
+        el.onplaying = () => {
+          if (current !== line || line.started) return;
+          line.started = true;
+          line.left = Math.ceil((Number(clips[key]) || 10) * 60) + SPARE;
         };
-        u.onend = done;
-        u.onerror = done;
-        current = u;
-        // Some browsers never report the end: after this many steps it is taken as read.
-        left = Math.ceil(text.length * 6 / p.rate) + 60 * 4;
-        // A synthesis left paused by another page would otherwise stay silent.
-        if (synth.paused) synth.resume();
-        synth.speak(u);
+        el.onended = () => finish(line);
+        el.volume = Math.min(1, volume);
+        // A file played before starts again from the beginning.
+        if (el.currentTime) el.currentTime = 0;
+        current = line;
+        const playing = el.play();
+        // A browser may refuse to play before the player has touched a key.
+        if (playing && playing.catch) playing.catch(() => { if (current === line) fail(); });
       } catch (e) {
-        current = null;
-        return false;
+        fail();
+        return null;
       }
-      return true;
+      return line;
     }
 
     // Once per game step.
     function update() {
-      if (current && --left <= 0) cancel();
+      if (!current || --current.left > 0) return;
+      if (!current.started) current.failed = true;
+      cancel();
     }
 
     return {
-      say, cancel, update, voiceFor: who => voiceFor(who, voices()),
-      get available() { return !!synth && !!Utterance && voices().length > 0; },
-      get speaking() { return current !== null; }
+      has, say, cancel, update, preload,
+      get speaking() { return current !== null; },
+      // Is sound coming out, not only asked for?
+      get sounding() { return current !== null && current.started; }
     };
   }
 
-  SL.voice = { create, PROFILES };
+  SL.voice = { create };
 })(globalThis.SL || (globalThis.SL = {}));

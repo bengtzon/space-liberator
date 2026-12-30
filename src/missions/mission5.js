@@ -81,7 +81,9 @@
       m.carrier(1, 34, 'bomb', 270);
       m.carrier(1, 36, 'weapon', 270);
       m.midboss(1, 40, 'pruner', 'THE PRUNER');
-      m.radio(1, 42, 'm5_pruner');
+      // At the same spot as the Pruner: it holds the screen, so anything later in the
+      // level would not be said until it was beaten.
+      m.radio(1, 40, 'm5_pruner');
       creeper(1, 54, 1);
       m.carrier(1, 55, 'speed', 270);
       puffer(1, 57, 200);

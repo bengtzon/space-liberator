@@ -54,6 +54,9 @@
       mission: opts.mission || 0,
       time: 0,
       playTime: 0,
+      // Steps left that the machines of Horol are held, and how many they have been held.
+      freeze: 0,
+      stopped: 0,
       countdown: opts.countdown || 0,
       live: !opts.countdown,
       campaign: !!opts.campaign,
@@ -500,6 +503,7 @@
     world.wind = 0;
     world.current = 0;
     if (SL.sun) SL.sun.reset(world);
+    world.freeze = 0;
     world.nextWaveIn = 60;
     let y = C.ship.startY;
     if (world.level) y = SL.level.restart(world);

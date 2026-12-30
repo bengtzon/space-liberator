@@ -371,6 +371,36 @@
     });
   }
 
+  // Horol ticks in seven: seven eighths to a bar, counted two, two and three.
+  const horol = (name, bpm, root, scale, form, extra) => {
+    THEMES[name] = Object.assign({ bpm, root, scale, form: form.split(' '), loop: true, lead: 'bell', beat: 'march', seven: true }, extra);
+  };
+  horol('stage39', 104, 50, 'dorian', 'intro calm drive calm build drive peak');
+  horol('stage40', 112, 48, 'minor', 'drive break drive build peak calm drive', { lead: 'pluck' });
+  horol('stage41', 118, 45, 'harmonic', 'break drive build rush drive peak break peak');
+  horol('stage42', 124, 43, 'minor', 'intro build drive rush peak break rush peak', { lead: 'brass' });
+  horol('stage43', 76, 41, 'harmonic', 'intro calm build build', { lead: 'pluck' });
+  horol('stage44', 108, 52, 'minor', 'intro calm break drive calm build peak', { lead: 'voice' });
+  horol('stage45', 116, 47, 'phrygian', 'drive calm build drive peak break drive peak');
+  horol('stage46', 126, 49, 'harmonic', 'build drive rush break drive peak build rush peak', { lead: 'pluck' });
+  horol('stage47', 132, 44, 'phrygian', 'intro drive build rush peak break rush peak', { lead: 'brass' });
+  horol('stage48', 72, 38, 'minor', 'intro calm build build', { lead: 'voice' });
+  horol('midboss9', 132, 46, 'harmonic', 'build drive rush break drive peak rush drive peak');
+  horol('midboss10', 140, 42, 'phrygian', 'rush build drive peak break rush drive rush peak', { lead: 'brass' });
+  horol('boss9', 150, 43, 'harmonic', 'intro build drive peak rush break drive peak build rush peak calm build rush peak',
+    { lead: 'brass', motif: 'fanfare', motifInst: 'bell' });
+  horol('boss10', 160, 40, 'phrygian', 'intro build rush peak drive rush break peak build rush peak calm build rush rush peak',
+    { lead: 'brass', motif: 'lullaby', motifInst: 'voice' });
+
+  // Cuts a bar of four beats down to seven eighths, and lets every eighth tick.
+  function inSeven(bar) {
+    const cut = bar.filter(n => n.t < 3.5 && n.inst !== 'hat').map(n => Object.assign({}, n, { len: Math.min(n.len, 3.6 - n.t) }));
+    for (let k = 0; k < 7; k++) {
+      cut.push({ t: k * 0.5, len: 0.1, midi: 0, inst: 'hat', vel: k === 0 ? 0.8 : k === 2 || k === 4 ? 0.6 : 0.3 });
+    }
+    return cut.sort((x, y) => x.t - y.t);
+  }
+
   const cache = {};
   function compose(name) {
     if (cache[name]) return cache[name];
@@ -389,7 +419,8 @@
     }
     // Early, so that it is heard while the result is on screen.
     if (name === 'result') hint(bars, 2, theme.root + 12, 'voice', 0.6);
-    cache[name] = { name, bpm: theme.bpm, bars, loop: theme.loop };
+    cache[name] = theme.seven ? { name, bpm: theme.bpm, bars: bars.map(inSeven), loop: theme.loop, beats: 3.5 }
+      : { name, bpm: theme.bpm, bars, loop: theme.loop };
     return cache[name];
   }
 
@@ -406,9 +437,9 @@
     const world = flow.world;
     if (!world.live) return null;
     // The hymn rises as soon as a boss falls.
-    if (world.boss) return world.boss.dying ? 'anthem' : ['boss', 'boss2', 'boss3', 'boss4', 'boss5', 'boss6', 'boss7', 'boss8'][world.mission] || 'boss';
+    if (world.boss) return world.boss.dying ? 'anthem' : ['boss', 'boss2', 'boss3', 'boss4', 'boss5', 'boss6', 'boss7', 'boss8', 'boss9', 'boss10'][world.mission] || 'boss';
     for (const [type, name] of [['foreman', 'midboss'], ['stormcaller', 'midboss2'], ['broadside', 'midboss3'], ['dredger', 'midboss4'],
-      ['pruner', 'midboss5'], ['cantor', 'midboss6'], ['crawler', 'midboss7'], ['lensbarge', 'midboss8']]) {
+      ['pruner', 'midboss5'], ['cantor', 'midboss6'], ['crawler', 'midboss7'], ['lensbarge', 'midboss8'], ['timeclock', 'midboss9'], ['warden', 'midboss10']]) {
       if (world.enemies.some(e => e.type === type)) return name;
     }
     return 'stage' + (world.level ? world.level.data.sections[world.level.section].look : 0);

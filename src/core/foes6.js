@@ -176,7 +176,8 @@
     turnmirror: {
       w: 46, h: 58, hp: 1, points: 0, sturdy: true, harmless: true,
       blocks(e, source) {
-        if (source.kind !== 'beam' && !e.turned && !e.rest) e.hit = true;
+        // A sunbeam, which does not travel, leaves it be. The ship's own BEAM turns it.
+        if (!(source.kind === 'beam' && !source.vx) && !e.turned && !e.rest) e.hit = true;
         return true;
       },
       update(world, e) {

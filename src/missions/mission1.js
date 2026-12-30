@@ -119,7 +119,7 @@
       m.event(3, 37, w => SL.allies.capsule(w, m.y(290), 'c3'));
       m.carrier(2, 24, 'bomb', 300);
       m.midboss(2, 28, 'foreman', 'THE FOREMAN');
-      m.radio(2, 30, 'm1_foreman');
+      m.radio(2, 28, 'm1_foreman');
       m.enemy(2, 37, 'guard', 200);
       m.enemy(2, 39, 'guard', 340);
       m.gate(2, 40);

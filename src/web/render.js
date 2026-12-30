@@ -206,6 +206,7 @@
           }
           actors.draw(ctx, world, clock);
           if (sunny) SL.solmArt.heat(gfx, ctx, world, clock);
+          if (world.level && world.level.data.def.machines) SL.horolArt.stopped(ctx, world, clock);
           const dark = darkness(world);
           if (dark > 0) {
             veil(ctx, world, dark);
@@ -213,7 +214,7 @@
             actors.lights(ctx, world, clock);
           }
         }
-        effects.draw(ctx);
+        effects.draw(ctx, !!world && SL.sun.active(world));
         ctx.restore();
 
         if (flow.state === 'playing') {

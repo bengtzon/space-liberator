@@ -9,7 +9,7 @@
   const W = C.ui.width, H = C.ui.height, CX = W / 2;
   const TOP = C.design.top;
 
-  const NAME_COLORS = { mira: R.teal[6], zhurr: R.red[6], kest: R.gold[6], tavi: R.green[6], sill: R.violet[6], vesk: R.orange[6] };
+  const NAME_COLORS = { mira: R.teal[6], zhurr: R.red[6], kest: R.gold[6], tavi: R.green[6], sill: R.violet[6], vesk: R.orange[6], quill: R.hull[5] };
 
   // ---- portraits, 48 x 48, two mouth positions ----------------------------
 
@@ -154,7 +154,26 @@
     return p.img;
   }
 
-  const PAINTERS = { mira, zhurr, kest, tavi, sill, vesk };
+  // A narrow, tidy head: flat hair, round spectacles with cold glass, a high collar.
+  function quill(open) {
+    const p = art.painter(48, 48);
+    p.rect(0, 0, 48, 48, 'night', 0.7, { bevel: 0 });
+    p.poly([[6, 48], [12, 39], [19, 35], [29, 35], [36, 39], [42, 48]], 'gun', 0.6);
+    p.poly([[19, 35], [24, 44], [29, 35]], 'hull', 0.9);
+    p.ellipse(24, 22, 10, 15, 'hull', 0.6, { bevel: 0.1 });
+    p.poly([[14, 18], [13, 9], [20, 5], [31, 6], [36, 11], [34, 18], [31, 11], [18, 12]], 'smoke', 0.6);
+    for (const x of [18, 30]) {
+      p.ellipse(x, 21, 5, 5, 'gold', 0.8, { bevel: 0 });
+      p.ellipse(x, 21, 3, 3, 'cyan', 0.8, { bevel: -0.2 });
+    }
+    p.line(22, 21, 26, 21, R.gold[5]);
+    p.line(24, 24, 23, 29, R.hull[2]);
+    if (open) p.rect(21, 32, 7, 3, 'night', 0.6, { bevel: 0 });
+    else p.line(20, 33, 28, 33, R.hull[2]);
+    return p.img;
+  }
+
+  const PAINTERS = { mira, zhurr, kest, tavi, sill, vesk, quill };
 
   function create(ctx, screens, sprites) {
     const faces = {};
@@ -328,6 +347,16 @@
         }
         gfx.rect(ctx, x + 252, y + 66, 14, 66, R.rust[3]);
         gfx.disc(ctx, x + 259, y + 62, 11, R.gold[4]);
+      } else if (kind === 'city') {
+        for (let i = 0; i < 12; i++) {
+          const h = 30 + (i * 41) % 60;
+          gfx.rect(ctx, x + 12 + i * 25, y + 146 - h, 18, h, R.gun[3]);
+          gfx.rect(ctx, x + 18 + i * 25, y + 152 - h, 5, 6, R.gold[5]);
+        }
+        gfx.disc(ctx, x + 256, y + 52, 30, R.gold[4]);
+        gfx.disc(ctx, x + 256, y + 52, 24, R.hull[6]);
+        gfx.rect(ctx, x + 254, y + 34, 4, 20, R.night[1]);
+        gfx.rect(ctx, x + 254, y + 50, 16, 4, R.night[1]);
       } else if (kind === 'fleet') {
         for (let i = 0; i < 26; i++) gfx.disc(ctx, x + 70 + (i * 29) % 90, y + 14 + (i * 53) % 122, 2 + i % 4, R.rust[3 + i % 2]);
         for (const [dx, dy, w] of [[180, 30, 46], [196, 112, 58], [228, 56, 74]]) {
@@ -377,6 +406,31 @@
       dialogue(lines, t, 250, time, read, settings ? 504 : 430);
       if (settings && Math.floor(time / 30) % 2) {
         screens.center('PRESS ' + SL.keys.name(settings.keys.fire) + ' TO SKIP', 510, R.steel[5]);
+      }
+    }
+
+    // The great dial of Horol slows and stops, and the windows of the city light up.
+    function freedCity(t) {
+      gfx.rect(ctx, 0, 0, W, H, R.night[1]);
+      const cx = W / 2, cy = 180;
+      gfx.disc(ctx, cx, cy, 130, R.rust[3]);
+      gfx.disc(ctx, cx, cy, 116, t > 240 ? R.hull[5] : R.gold[5]);
+      for (let i = 0; i < 12; i++) {
+        const a = i / 12 * Math.PI * 2;
+        gfx.rect(ctx, cx + Math.cos(a) * 100 - 4, cy + Math.sin(a) * 100 - 4, 8, 8, R.night[1]);
+      }
+      // The hands run, ever slower, and then stand.
+      const k = Math.min(240, t), turn = k * k / 480 - k;
+      for (const [speed, length] of [[1 / 9, 90], [1 / 80, 60]]) {
+        const a = -turn * speed - Math.PI / 2;
+        for (let d = 0; d < length; d += 4) gfx.rect(ctx, cx + Math.cos(a) * d - 3, cy + Math.sin(a) * d - 3, 7, 7, R.night[1]);
+      }
+      for (let i = 0; i < 24; i++) {
+        const h = 60 + (i * 47) % 130, x = i * 41;
+        gfx.rect(ctx, x, 390 - h, 34, h, R.gun[2]);
+        for (let y = 390 - h + 10; y < 380; y += 22) {
+          if (t > 260 + (i * 31 + y) % 200) gfx.rect(ctx, x + 12, y, 9, 10, R.gold[6]);
+        }
       }
     }
 
@@ -513,6 +567,7 @@
       else if (kind === 'fleet') freedFleet(t);
       else if (kind === 'deep') freedSea(t);
       else if (kind === 'dunes') freedDunes(t);
+      else if (kind === 'city') freedCity(t);
       else freedCamp(t);
       ctx.globalAlpha = 0.82;
       gfx.rect(ctx, 0, 392, W, H - 392, R.night[0]);

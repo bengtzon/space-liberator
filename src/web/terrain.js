@@ -157,22 +157,25 @@
         const theme = world.level.section;
         const scroll = world.scrollX;
 
-        for (const g of data.gates) {
+        // Horol draws its own machines, with their lamps.
+        const machines = data.def.machines, clock = SL.clockwork.clock(world);
+        if (machines) SL.horolArt.machines(ctx, world, time);
+        for (const g of machines ? [] : data.gates) {
           const x = Math.round(g.x - scroll);
           if (x > C.width || x + g.w < 0) continue;
-          const gap = L.gateGap(g, world.playTime, data);
+          const gap = L.gateGap(g, clock, data);
           ctx.drawImage(gateTop(), x, Math.round(gap.top) - 500);
           ctx.drawImage(gateBottom(), x, Math.round(gap.bottom));
-          const closing = L.gateClosing(g, world.playTime);
+          const closing = L.gateClosing(g, clock);
           if (closing > 0 && closing < 1 && Math.floor(time / 6) % 2) {
             SL.gfx.glow(ctx, x + 16, gap.top - 6, 20, R.red[4]);
             SL.gfx.glow(ctx, x + 16, gap.bottom + 6, 20, R.red[4]);
           }
         }
-        for (const k of data.crates) {
+        for (const k of machines ? [] : data.crates) {
           const x = Math.round(k.x - scroll);
           if (x > C.width || x + k.w < 0) continue;
-          ctx.drawImage(box(), x - 1, Math.round(L.cratePlace(k, world.playTime) - k.h / 2) - 1);
+          ctx.drawImage(box(), x - 1, Math.round(L.cratePlace(k, clock) - k.h / 2) - 1);
         }
         data.falls.forEach((b, i) => {
           const x = Math.round(b.x - scroll);

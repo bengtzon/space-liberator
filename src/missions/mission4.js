@@ -87,7 +87,7 @@
       m.turret(1, 31, 1);
       m.carrier(1, 33, 'bomb', 270);
       m.midboss(1, 38, 'dredger', 'THE DREDGER');
-      m.radio(1, 40, 'm4_dredger');
+      m.radio(1, 38, 'm4_dredger');
       vent(1, 52, 1);
       vent(1, 54, -1, 115);
       m.carrier(1, 55, 'speed', 270);

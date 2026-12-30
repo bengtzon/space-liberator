@@ -294,6 +294,11 @@
       overheat: v => notes('square', [330, 262, 196], 0.14, 0.13, 0.18 * v),
       cooled: v => notes('triangle', [523, 784], 0.1, 0.12, 0.16 * v),
       mirrorTurned: v => notes('triangle', [880, 1320, 1760], 0.07, 0.1, 0.18 * v),
+      // Horol: the machines stop, tick before they go, and start.
+      timeStop: v => { tone('square', 900, 120, 0.5, 0.16 * v); notes('triangle', [1568, 1175, 784], 0.08, 0.1, 0.18 * v); },
+      timeWarn: v => { tone('square', 1760, 1760, 0.04, 0.16 * v); tone('square', 1320, 1320, 0.04, 0.12 * v, 0.12); },
+      timeStart: v => { tone('sawtooth', 90, 220, 0.3, 0.18 * v); burst(1200, 400, 0.15, 0.12 * v); },
+      wound: v => { for (let i = 0; i < 5; i++) tone('square', 300 + i * 90, 300 + i * 90, 0.04, 0.1 * v, i * 0.06); },
       raiderWarning: v => notes('square', [740, 554, 740, 554], 0.14, 0.11, 0.2 * v),
       warning: v => { for (let i = 0; i < 4; i++) { tone('sawtooth', 330, 494, 0.32, 0.22 * v, i * 0.45); tone('square', 165, 247, 0.32, 0.12 * v, i * 0.45); } },
       checkpoint: v => notes('triangle', [523, 784], 0.1, 0.25, 0.22 * v),

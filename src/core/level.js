@@ -104,9 +104,16 @@
       }),
       raider: (s, t) => event(s, t, w => SL.enemies.queueRaider(w, w.ship.y)),
       hint: (s, t, text) => event(s, t, w => SL.world.emit(w, 'hint', { text })),
-      radio: (s, t, line) => event(s, t, w => SL.world.emit(w, 'radio', { line })),
+      // `talk` lists where lines are said, so that their recordings can be loaded ahead.
+      radio: (s, t, line) => {
+        data.talk.push({ x: at(s, t), line });
+        event(s, t, w => SL.world.emit(w, 'radio', { line }));
+      },
       // A message that stops the game, placed in quiet moments.
-      brief: (s, t, id) => event(s, t, w => SL.world.brief(w, id)),
+      brief: (s, t, id) => {
+        data.talk.push({ x: at(s, t), brief: id });
+        event(s, t, w => SL.world.brief(w, id));
+      },
       warning: (s, t, text, steps) => event(s, t, w => SL.world.emit(w, 'warning', { text, steps })),
       turret: (s, t, side) => fixed('turret', s, t, side, 8),
       midboss: (s, t, type, name, y) => event(s, t, w => {
@@ -117,6 +124,19 @@
       // Crates move up and down; there is always a way past.
       crate: (s, t, y, amp, period) => data.crates.push({ x: at(s, t) + C.width + 30, y: fitY(y), amp: amp * STRETCH, period, w: 64, h: 52 }),
       gate: (s, t, offset) => data.gates.push({ x: at(s, t) + C.width + 30, w: GATE.w, offset: offset || 0 }),
+      // A press that slams out of the floor (side 1) or the ceiling (-1), `reach` pixels.
+      press: (s, t, side, reach, offset) => data.presses.push(
+        { x: at(s, t) + C.width + 30, w: SL.clockwork.PRESS.w, side, reach: Math.round((reach || 300) * 0.85), offset: offset || 0 }),
+      // A belt `width` long whose parcels ride towards the ship at height y.
+      belt: (s, t, y, width, speed, gap) => {
+        const each = gap || 260;
+        data.belts.push({ x: at(s, t) + C.width + 30, w: Math.max(1, Math.round(width / each)) * each, y: fitY(y), speed: (speed || 1.2) * 0.8, gap: each });
+      },
+      // A great weight swinging from the ceiling on a rod `len` long.
+      pendulum: (s, t, len, period, offset) => data.swings.push(
+        { x: at(s, t) + C.width + 30, len: len || 300, amp: 1, period: period || 220, offset: offset || 0 }),
+      // The dial on a stand that stops the machines when it is shot.
+      clockwork: (s, t, side, lift) => fixed('clockwork', s, t, side || 1, lift || 120),
       // A block that shakes, then falls. x is where it hangs, y its centre.
       fall: (s, t, y, w, h) => data.falls.push({ x: at(s, t) + C.width + 30, y: fitY(y), w: w || 64, h: h || 48 }),
       wind: (s, t, push, seconds) => event(s, t, w => SL.hazards.wind(w, push, seconds)),
@@ -137,7 +157,7 @@
   function compile(index) {
     if (compiled[index]) return compiled[index];
     const def = missions[index];
-    const data = { def, index, sections: [], script: [], crates: [], gates: [], falls: [] };
+    const data = { def, index, sections: [], script: [], talk: [], crates: [], gates: [], falls: [], presses: [], belts: [], swings: [] };
     let total = 0;
     for (const s of def.sections) {
       const speed = s.speed * WIDEN;
@@ -149,10 +169,14 @@
     data.terrain = buildTerrain(data);
     def.build(writer(data, data.terrain), data);
     data.script.sort((a, b) => a.x - b.x);
+    data.talk.sort((a, b) => a.x - b.x);
     // The columns that a crate, a gate or a falling block ever covers.
     data.busy = [];
-    for (const o of [].concat(data.crates, data.gates, data.falls)) {
-      for (let i = Math.floor(o.x / COLUMN); i <= Math.floor((o.x + o.w) / COLUMN); i++) data.busy[i] = true;
+    const swung = data.swings.map(p => ({ x: p.x - p.len, w: p.len * 2 }));
+    for (const o of [].concat(data.crates, data.gates, data.falls, data.presses, data.belts, swung)) {
+      // A parcel sticks out half its width past the ends of its belt.
+      const reach = SL.clockwork.PARCEL.w;
+      for (let i = Math.floor((o.x - reach) / COLUMN); i <= Math.floor((o.x + o.w + reach) / COLUMN); i++) data.busy[i] = true;
     }
     compiled[index] = data;
     return data;
@@ -211,10 +235,10 @@
   }
 
   // Is the box (centre x, y in screen pixels) inside anything solid, `ahead` steps from now?
-  function solid(world, x, y, w, h, ahead) {
+  function solid(world, x, y, w, h, ahead, groundOnly) {
     const data = world.level.data;
     const scroll = world.scrollX + (ahead ? speed(world) * ahead : 0);
-    const time = world.playTime + (ahead || 0);
+    const time = SL.clockwork.clock(world, ahead);
     const left = x + scroll - w / 2, right = x + scroll + w / 2;
     const top = y - h / 2, bottom = y + h / 2;
     const terrain = data.terrain;
@@ -225,7 +249,8 @@
       if (data.busy[i]) busy = true;
     }
     // This is asked very often, and most columns have nothing that moves.
-    if (!busy) return false;
+    if (!busy || groundOnly) return false;
+    if (SL.clockwork.blocks(data, left, right, top, bottom, time)) return true;
     for (const k of data.crates) {
       if (right < k.x || left > k.x + k.w) continue;
       const cy = cratePlace(k, time);
@@ -240,19 +265,37 @@
       const b = data.falls[i];
       if (right < b.x || left > b.x + b.w) continue;
       const started = world.level.falls[i];
-      const cy = fallPlace(world, b, started === undefined ? undefined : time - started);
+      const cy = fallPlace(world, b, started === undefined ? undefined : world.playTime + (ahead || 0) - started);
       if (bottom > cy - b.h / 2 && top < cy + b.h / 2) return true;
     }
     return false;
   }
 
+  // Is the box (screen pixels) against something that moves: a press, parcel, cog or gate?
+  function moving(world, x, y, w, h) {
+    const data = world.level.data, time = SL.clockwork.clock(world);
+    const left = x + world.scrollX - w / 2, right = left + w, top = y - h / 2, bottom = y + h / 2;
+    if (SL.clockwork.blocks(data, left, right, top, bottom, time)) return true;
+    for (const k of data.crates) {
+      if (right < k.x || left > k.x + k.w) continue;
+      const cy = cratePlace(k, time);
+      if (bottom > cy - k.h / 2 && top < cy + k.h / 2) return true;
+    }
+    for (const g of data.gates) {
+      if (right < g.x || left > g.x + g.w) continue;
+      const gap = gateGap(g, time, data);
+      if (top < gap.top || bottom > gap.bottom) return true;
+    }
+    return false;
+  }
+
   // The free height closest to y.
-  function freeY(world, x, y, half) {
+  function freeY(world, x, y, half, groundOnly) {
     const h = (half || 12) * 2;
     for (let d = 0; d < 480; d += 4) {
       for (const candidate of d ? [y - d, y + d] : [y]) {
         if (candidate - h / 2 < C.play.top || candidate + h / 2 > C.play.bottom) continue;
-        if (!solid(world, x, candidate, 30, h)) return candidate;
+        if (!solid(world, x, candidate, 30, h, 0, groundOnly)) return candidate;
       }
     }
     return y;
@@ -316,6 +359,7 @@
       if (e.fought >= NUDGE_AFTER && (e.fought - NUDGE_AFTER) % NUDGE_AGAIN === 0) SL.world.emit(world, 'tip', { text: def.tip, about: { foe: true } });
     }
     world.scrollX = Math.min(data.BOSS_X, world.scrollX + speed(world));
+    SL.clockwork.tick(world);
 
     const section = sectionAt(world.scrollX, data);
     if (section !== level.section || world.playTime === 1) {
@@ -343,8 +387,9 @@
     for (const g of data.gates) {
       const x = g.x - world.scrollX;
       if (x > C.width || x < 0) continue;
-      if ((world.playTime + g.offset) % GATE_PERIOD === GATE.open) SL.world.emit(world, 'gate', { x });
+      if (!world.freeze && (SL.clockwork.clock(world) + g.offset) % GATE_PERIOD === GATE.open) SL.world.emit(world, 'gate', { x });
     }
+    SL.clockwork.crush(world);
   }
 
   // What the screen needs to know.
@@ -358,7 +403,7 @@
   SL.level = {
     COLUMN, SCREEN_COLUMNS, GATE, FALL, MID, compile,
     floorAt, ceilAt, cratePlace, gateGap, gateClosing, fallPlace, sectionAt,
-    init, restart, update, info, solid, freeY, speed,
+    init, restart, update, info, solid, moving, freeY, speed,
     // The first mission's level, for tests and tools.
     get SECTIONS() { return compile(0).sections; },
     get BOSS_X() { return compile(0).BOSS_X; },

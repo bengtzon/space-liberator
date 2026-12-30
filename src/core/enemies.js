@@ -21,7 +21,8 @@
 
   // Keeps flying things out of walls when a level is played.
   function avoidWalls(world, e) {
-    if (world.level) e.y = SL.level.freeY(world, e.x, e.y, e.h * 0.6);
+    // Among machines they only mind the ground: what flies into a running one is crushed.
+    if (world.level) e.y = SL.level.freeY(world, e.x, e.y, e.h * 0.6, !!world.level.data.def.machines);
     e.y = W().clamp(e.y, C.play.top + e.h / 2, C.play.bottom - e.h / 2);
   }
 

@@ -71,7 +71,8 @@
     function start(world, phase) {
       const gone = world.level.broken = world.level.broken || {};
       // Some bosses go easier on a ship that has nothing but its basic gun.
-      const bare = !!def.bare && !world.weapon;
+      // `evenly` gives every ship that same mild fight, so that a weapon can only help.
+      const bare = !!def.bare && (!!def.evenly || !world.weapon);
       const parts = def.parts.map(([id, w, h, full, owner]) => {
         const hp = bare ? Math.ceil(full * def.bare) : full;
         return { id, x: C.width + 300, y: CY, w, h, hp: gone[id] ? 0 : hp, maxHp: hp, flash: 0, phase: owner };
@@ -273,7 +274,7 @@
   // bellows send walls of notes with a way through. Phase 3: Matron Sill's pulpit.
   const BEAT = 48;
   SL.organ = makeBoss({
-    id: 'organ', name: 'THE IRON ORGAN', radius: 110, bare: 0.72,
+    id: 'organ', name: 'THE IRON ORGAN', radius: 110, bare: 0.72, evenly: true,
     rewards: [3000, 6000, 40000],
     lines: {
       1: 'SIT DOWN, DEAR. THE RECITAL IS MINE.',

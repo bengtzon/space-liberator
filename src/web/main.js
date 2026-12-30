@@ -13,7 +13,9 @@
   const store = SL.settings.createStore(() => window.localStorage);
   const flow = SL.flow.create(Date.now() >>> 0, { store });
   const audio = SL.audio.create();
-  const narrator = SL.narrator.create(SL.voice.create(window.speechSynthesis, window.SpeechSynthesisUtterance), () => audio.muted);
+  // The recordings are plain audio elements, not joined to Web Audio, which would be
+  // silent from file://.
+  const narrator = SL.narrator.create(SL.voice.create(window.Audio, SL.voiceClips, SL.VERSION), () => audio.muted);
   const renderer = SL.render.create(picture.getContext('2d'), overlay.getContext('2d'), narrator);
   const input = SL.input.create(window, () => flow.settings.keys, () => audio.unlock());
   audio.configure(flow.settings);

@@ -75,7 +75,7 @@
       m.carrier(1, 34, 'bomb', 270);
       m.carrier(1, 36, 'weapon', 270);
       m.midboss(1, 40, 'cantor', 'THE CANTOR');
-      m.radio(1, 42, 'm6_cantor');
+      m.radio(1, 40, 'm6_cantor');
       swing(1, 53, -1);
       m.carrier(1, 55, 'speed', 270);
       fork(1, 57, 220);

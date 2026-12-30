@@ -214,7 +214,7 @@
       const now = ctx.currentTime;
       // After the tab has been hidden, carry on from now.
       // barStart is the start of the bar now playing, so it lies up to one bar back.
-      if (theme && barStart + 4 * beat() < now - 1) {
+      if (theme && barStart + (theme.beats || 4) * beat() < now - 1) {
         barStart = now + 0.05;
         barNotes = null;
       }
@@ -227,7 +227,7 @@
           const n = barNotes[next++];
           PLAY[n.inst](Math.max(now, barStart + n.t * beat()), n, n.len * beat());
         }
-        const end = barStart + 4 * beat();
+        const end = barStart + (theme.beats || 4) * beat();
         if (next < barNotes.length || end >= now + AHEAD) return;
         barStart = end;
         barNotes = null;

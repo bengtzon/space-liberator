@@ -18,7 +18,16 @@
     3: 'FIRE INTO ITS JAWS WHILE THEY ARE OPEN'
   };
 
-  function say(world, text) {
+  const LINES = {
+    1: 'JAILER! COLLECT ONE MORE PRISONER.',
+    again: 'STILL ALIVE? JAILER, AGAIN!',
+    2: 'ITS TEETH ARE ENOUGH FOR YOU!',
+    3: 'OPEN WIDE! SWALLOW THAT SHIP!',
+    end: 'NO! NOT MY JAILER! THE CROWN WILL...'
+  };
+
+  function say(world, key) {
+    const text = LINES[key];
     world.boss.taunt = { text, until: world.time + 210 };
     W().emit(world, 'speech', { who: 'zhurr', text });
   }
@@ -36,7 +45,7 @@
       core: { id: 'core', x: 0, y: 0, w: 44, h: 44, hp: gone.core ? 0 : CORE_HP, maxHp: CORE_HP, flash: 0 }
     };
     world.boss = boss;
-    say(world, boss.phase === 1 ? 'JAILER! COLLECT ONE MORE PRISONER.' : 'STILL ALIVE? JAILER, AGAIN!');
+    say(world, boss.phase === 1 ? 1 : 'again');
     W().emit(world, 'bossStart', { phase: boss.phase });
     advance(world);
   }
@@ -75,7 +84,7 @@
       b.mode = 'glide';
       b.modeT = 0;
       b.pause = 150;
-      say(world, b.phase === 2 ? 'ITS TEETH ARE ENOUGH FOR YOU!' : 'OPEN WIDE! SWALLOW THAT SHIP!');
+      say(world, b.phase === 2 ? 2 : 3);
       W().emit(world, 'bossPhase', { phase: b.phase });
       if (world.bombs < C.bomb.max) SL.items.drop(world, 'bomb', 500, CY);
       // The second missed phase is forgiven with a shield.
@@ -84,7 +93,7 @@
       b.dying = 1;
       world.ship.invulnerable = 1e6;
       world.enemies.length = 0;
-      say(world, 'NO! NOT MY JAILER! THE CROWN WILL...');
+      say(world, 'end');
       W().emit(world, 'bossDown', { x: b.x, y: b.y });
     }
   }
@@ -323,7 +332,7 @@
   const tip = world => TIPS[world.boss.phase];
 
   SL.jailer = {
-    NAME, SPEAKER: 'zhurr', WARN, TIPS, PODS, POD_HP, HEAD_HP, CORE_HP,
+    NAME, SPEAKER: 'zhurr', LINES, WARN, TIPS, PODS, POD_HP, HEAD_HP, CORE_HP,
     start, update, targets, hitBy, bomb, contact, touches, threatens, info, broken, tip
   };
   SL.bosses = SL.bosses || {};
