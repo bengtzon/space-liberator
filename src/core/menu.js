@@ -6,7 +6,7 @@
 
   function rows(page) {
     if (page !== 0) return ['page'];
-    return ['page', 'music', 'sound', 'shake', 'radio', 'autofire', 'layout']
+    return ['page', 'music', 'sound', 'shake', 'radio', 'voices', 'voice', 'autofire', 'layout']
       .concat(K.ACTIONS.map(a => 'key:' + a), ['reset', 'progress', 'close']);
   }
 
@@ -65,12 +65,12 @@
       menu.page = (menu.page + (dir || 1) + PAGES.length) % PAGES.length;
       menu.row = 0;
       out.sound = 'menuSelect';
-    } else if (row === 'music' || row === 'sound') {
+    } else if (row === 'music' || row === 'sound' || row === 'voice') {
       const next = Math.max(0, Math.min(10, settings[row] + (dir || 1)));
       out.changed = next !== settings[row];
       settings[row] = next;
       out.sound = 'menuSelect';
-    } else if (row === 'shake' || row === 'autofire') {
+    } else if (row === 'shake' || row === 'autofire' || row === 'voices') {
       settings[row] = !settings[row];
       done();
     } else if (row === 'radio') {

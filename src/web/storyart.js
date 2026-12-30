@@ -170,12 +170,28 @@
       }
     }
 
-    // A box in the upper left corner. It turns see-through when something is behind it.
-    function radio(current, world, time) {
+    // Where the radio box lies: at the top, or at the bottom when the ship is up there.
+    let low = false;
+    function radioPlace(world, h, hint) {
+      const top = TOP + 46, bottom = C.design.bottom - h - (hint ? 46 : 8);
+      if (world && world.ship.alive) {
+        // Only the ship moves it, and only when it comes into the box, so it does not jump.
+        const y = world.ship.y * H / C.height, x = world.ship.x * W / C.width;
+        const inside = at => x < 578 + 60 && y > at - 34 && y < at + h + 34;
+        if (!low && inside(top)) low = true;
+        else if (low && inside(bottom)) low = false;
+      }
+      return low ? bottom : top;
+    }
+
+    // A box on the left, out of the ship's way. It turns see-through when something is
+    // behind it.
+    function radio(current, world, time, hint) {
       if (!current) return;
-      const x = 8, y = TOP + 46, w = 570;
+      const x = 8, w = 570;
       const lines = SL.story.wrap(current.text, 27);
       const h = Math.max(84, 36 + lines.length * 27);
+      const y = radioPlace(world, h, hint);
       const behind = world && [world.ship, ...world.enemies, ...world.bullets]
         // Things on the field are placed in field pixels; the box is in text pixels.
         .some(o => o.x * W / C.width < x + w + 20 && o.y * H / C.height < y + h + 16 && o.y * H / C.height > y - 16);
@@ -195,24 +211,36 @@
       ctx.globalAlpha = 1;
     }
 
-    // Lines of dialogue that appear one after another. t counts from the first.
-    function dialogue(lines, t, y, time) {
+    // Lines of dialogue that appear one after another. t counts from the first. When they
+    // are read aloud, `read` says how far the voice has come. If they do not all fit above
+    // `bottom`, the oldest scroll away.
+    function dialogue(lines, t, y, time, read, bottom) {
       let start = 0;
+      const rows = [];
       for (let i = 0; i < lines.length; i++) {
         const [who, say] = lines[i];
         const upper = say.toUpperCase();
-        const shown = Math.max(0, Math.floor((t - start) * 0.9));
-        if (t >= start) {
-          const rowY = y + i * 62;
-          portrait(who, 90, rowY, 1, shown < upper.length, time);
-          screens.text(SL.story.PEOPLE[who].name, 152, rowY + 2, NAME_COLORS[who]);
-          let left = shown;
-          SL.story.wrap(upper, 58).forEach((line, k) => {
-            if (left > 0) screens.text(line.slice(0, left), 152, rowY + 22 + k * 18, R.hull[7]);
-            left -= line.length + 1;
-          });
+        const visible = read ? i < read.count : t >= start;
+        const since = read ? (i < read.count - 1 ? Infinity : read.since) : t - start;
+        if (visible) {
+          const wrapped = SL.story.wrap(upper, 64);
+          rows.push({ who, upper, wrapped, height: Math.max(50, 24 + wrapped.length * 18),
+            shown: Math.max(0, Math.floor(since * 0.9)) });
         }
         start += upper.length / 0.9 + 30;
+      }
+      const height = () => rows.reduce((sum, row) => sum + row.height, 0);
+      while (bottom && rows.length > 1 && y + height() > bottom) rows.shift();
+      let rowY = y;
+      for (const row of rows) {
+        portrait(row.who, 90, rowY, 1, row.shown < row.upper.length, time);
+        screens.text(SL.story.PEOPLE[row.who].name, 152, rowY + 2, NAME_COLORS[row.who]);
+        let left = row.shown;
+        row.wrapped.forEach((line, k) => {
+          if (left > 0) screens.text(line.slice(0, left), 152, rowY + 22 + k * 18, R.hull[7]);
+          left -= line.length + 1;
+        });
+        rowY += row.height;
       }
     }
 
@@ -259,7 +287,8 @@
       gfx.blit(ctx, sprites.ship, x + 34, y + 40);
     }
 
-    function briefing(mission, t, settings, time) {
+    // settings is null in the demo, which tells the story only.
+    function briefing(mission, t, settings, time, read) {
       const m = SL.story.MISSIONS[mission];
       screens.text('MISSION ' + (mission + 1), 70, 22, R.orange[6], 3);
       screens.text(m.title, 70, 52, R.hull[7], 5);
@@ -268,7 +297,9 @@
       screens.box(70, 184, W - 140, 58);
       screens.text(m.objective, 88, 196, R.gold[7]);
       screens.text(m.bonus, 88, 218, R.green[6]);
-      dialogue(m.briefing, t, 262, time);
+      // In the demo the coin box lies below, and nothing may lean against it.
+      const lines = settings ? SL.story.briefingLines(mission, settings) : m.briefing;
+      dialogue(lines, t, 250, time, read, settings ? 504 : 430);
       if (settings && Math.floor(time / 30) % 2) {
         screens.center('PRESS ' + SL.keys.name(settings.keys.fire) + ' TO SKIP', 510, R.steel[5]);
       }
@@ -380,7 +411,7 @@
       }
     }
 
-    function victory(mission, t, lines, time) {
+    function victory(mission, t, lines, time, script) {
       const kind = SL.story.MISSIONS[mission].art;
       if (kind === 'orbit') freedOrbit(t);
       else if (kind === 'fleet') freedFleet(t);
@@ -391,8 +422,11 @@
       ctx.globalAlpha = 1;
       if (t > 30) screens.center('MISSION COMPLETE', 20, [R.hull[7], R.hull[7], R.cyan[7], R.cyan[6], R.cyan[5], R.cyan[4], R.cyan[3]], 6);
       // Two lines at a time fit under the picture.
-      const page = Math.min(Math.ceil(lines.length / 2) - 1, Math.floor(t / 300));
-      dialogue(lines.slice(page * 2, page * 2 + 2), t - 60 - page * 300 + (page ? 60 : 0), 404, time);
+      // When they are read aloud, the pages follow the voice.
+      const at = script ? Math.max(0, script.count - 1) : null;
+      const page = Math.min(Math.ceil(lines.length / 2) - 1, at === null ? Math.floor(t / 300) : Math.floor(at / 2));
+      const read = script && { count: script.count - page * 2, since: script.since };
+      dialogue(lines.slice(page * 2, page * 2 + 2), t - 60 - page * 300 + (page ? 60 : 0), 404, time, read);
       if (t > C.flow.victoryGuard && Math.floor(time / 30) % 2) {
         screens.text('FIRE TO SKIP', W - 170, H - 22, R.steel[4]);
       }
@@ -424,7 +458,7 @@
       if (t > 90) screens.center('PRESS ' + SL.keys.name(settings.keys.fire) + ' TO CONTINUE', 500, Math.floor(time / 30) % 2 ? R.steel[6] : R.steel[4]);
     }
 
-    return { radio, pause, briefing, victory, result, portrait };
+    return { radio, radioPlace, pause, briefing, victory, result, portrait };
   }
 
   SL.storyArt = { create, PAINTERS };

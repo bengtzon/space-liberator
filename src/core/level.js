@@ -10,6 +10,7 @@
   const GATE_PERIOD = GATE.open + GATE.closing + GATE.closed + GATE.opening;
   const FALL = Object.freeze({ warn: 80, gravity: 0.22, maxSpeed: 9 });
   const MID = (C.play.top + C.play.bottom) / 2;
+  const NUDGE_AFTER = 60 * 20, NUDGE_AGAIN = 60 * 30;
 
   const missions = SL.missions || (SL.missions = []);   // definitions, in order
   const compiled = [];
@@ -293,7 +294,17 @@
 
   function update(world) {
     const level = world.level, data = level.data;
-    level.hold = world.enemies.some(e => SL.enemies.types[e.type].holds && !e.dead && e.mode !== 'leave');
+    // A mid boss never gives up: the level waits until it is beaten.
+    level.hold = false;
+    for (const e of world.enemies) {
+      const def = SL.enemies.types[e.type];
+      if (!def.holds || e.dead) continue;
+      level.hold = true;
+      if (!world.ship.alive) continue;
+      e.fought = (e.fought || 0) + 1;
+      // A long fight gets a word on what to shoot at, and again later.
+      if (e.fought >= NUDGE_AFTER && (e.fought - NUDGE_AFTER) % NUDGE_AGAIN === 0) SL.world.emit(world, 'tip', { text: def.tip });
+    }
     world.scrollX = Math.min(data.BOSS_X, world.scrollX + speed(world));
 
     const section = sectionAt(world.scrollX, data);

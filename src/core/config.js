@@ -1,7 +1,7 @@
 // Tuning values. Times are in fixed steps (60 per second), distances in internal pixels.
 (function (SL) {
   'use strict';
-  SL.VERSION = '1.2.0';      // also in the script addresses of index.html
+  SL.VERSION = '1.3.0';      // also in the script addresses of index.html
   SL.CONFIG = Object.freeze({
     // The playing field. Figures keep their size in pixels, so a larger field shows
     // more of the world.

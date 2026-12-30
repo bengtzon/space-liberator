@@ -129,13 +129,6 @@
           }
           return;
         }
-        if (e.mode === 'leave' || e.t > 60 * 45) {
-          e.mode = 'leave';
-          e.open = undefined;
-          e.x += 3;
-          e.vx = 3;
-          return;
-        }
         e.y = MID + Math.sin(e.t / 160) * 60;
         const t = e.t % PORTS.turn;
         const port = PORTS.order[Math.floor(e.t / PORTS.turn) % PORTS.order.length];

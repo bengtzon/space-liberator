@@ -8,6 +8,20 @@
     let charger = null, engine = null, player = null, settings = { music: 7, sound: 8 };
     let muted = false;
     const recent = new Map();
+    // While somebody talks the music is lowered well and the effects a little. It comes
+    // back only after a moment of quiet, so it does not pump between lines.
+    const TALK = { music: 0.32, sfx: 0.8, down: 0.12, up: 0.5, hold: 90 };
+    let talkGain = null, talkSfx = null, quiet = 0, lowered = false;
+
+    function talk(talking) {
+      quiet = talking ? TALK.hold : Math.max(0, quiet - 1);
+      const low = quiet > 0;
+      if (low === lowered) return;
+      lowered = low;
+      const now = ctx.currentTime, time = low ? TALK.down : TALK.up;
+      talkGain.gain.setTargetAtTime(low ? TALK.music : 1, now, time);
+      talkSfx.gain.setTargetAtTime(low ? TALK.sfx : 1, now, time);
+    }
 
     function volumes() {
       if (!ctx) return;
@@ -32,9 +46,13 @@
         sfx = ctx.createGain();
         music = ctx.createGain();
         duckGain = ctx.createGain();
-        sfx.connect(master);
+        talkGain = ctx.createGain();
+        talkSfx = ctx.createGain();
+        sfx.connect(talkSfx);
+        talkSfx.connect(master);
         music.connect(duckGain);
-        duckGain.connect(master);
+        duckGain.connect(talkGain);
+        talkGain.connect(master);
         noise = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
         const data = noise.getChannelData(0);
         const rng = SL.createRng(3);
@@ -167,6 +185,24 @@
         for (let i = 0; i < 9; i++) burst(2000 - i * 180, 50, 0.6, 0.6 * v, i * 0.16, (i % 3 - 1) * 0.6);
         tone('square', 130, 18, 1.9, 0.35 * v);
       },
+      pod: v => { burst(1400, 120, 0.3, 0.4 * v); tone('sine', 260, 90, 0.25, 0.25 * v); },
+      creeper: v => { burst(800, 90, 0.5, 0.45 * v); tone('sawtooth', 130, 40, 0.4, 0.2 * v); },
+      puffer: v => { burst(3000, 300, 0.35, 0.3 * v, 0, 0, 'bandpass'); tone('sine', 600, 150, 0.3, 0.2 * v); },
+      shears: v => { notes('square', [1760, 1175], 0.03, 0.06, 0.12 * v); burst(2500, 200, 0.2, 0.35 * v); },
+      fishcage: v => { burst(5000, 600, 0.3, 0.35 * v); notes('triangle', [659, 880, 1047, 1319], 0.06, 0.3, 0.2 * v); },
+      pruner: v => {
+        for (let i = 0; i < 9; i++) burst(2400 - i * 220, 60, 0.6, 0.6 * v, i * 0.15, (i % 3 - 1) * 0.6);
+        tone('square', 180, 22, 1.8, 0.35 * v);
+      },
+      fork: v => { tone('sine', 880, 870, 0.7, 0.2 * v); tone('sine', 1320, 1300, 0.5, 0.1 * v); burst(3000, 500, 0.15, 0.2 * v); },
+      metronome: v => { tone('square', 420, 100, 0.12, 0.3 * v); burst(1200, 90, 0.5, 0.45 * v); },
+      usher: v => { tone('triangle', 440, 110, 0.3, 0.25 * v); burst(1600, 150, 0.3, 0.3 * v); },
+      note: v => tone('triangle', 1175, 587, 0.12, 0.2 * v),
+      voicejar: v => { burst(7000, 1500, 0.35, 0.35 * v); [523, 659, 784].forEach((f, i) => tone('sine', f, f * 1.01, 1.2, 0.14 * v, i * 0.08)); },
+      cantor: v => {
+        for (let i = 0; i < 9; i++) burst(2000 - i * 180, 50, 0.6, 0.55 * v, i * 0.16, (i % 3 - 1) * 0.6);
+        [110, 117, 156].forEach(f => tone('sawtooth', f, f * 0.3, 2, 0.15 * v));
+      },
       part: v => {
         for (let i = 0; i < 3; i++) burst(3000, 80, 0.5, 0.55 * v, i * 0.12, i - 1);
         tone('triangle', 110, 28, 0.9, 0.5 * v);
@@ -261,6 +297,11 @@
       beamFire: v => { burst(6000, 500, 0.8, 0.45 * v); tone('sawtooth', 220, 180, 0.8, 0.28 * v); },
       claw: v => { burst(800, 3000, 0.25, 0.3 * v); tone('square', 90, 60, 0.3, 0.2 * v); },
       speech: v => notes('square', [196, 165, 208], 0.09, 0.07, 0.12 * v),
+      // The crackle of a radio opening and closing.
+      squelch: (v, e) => {
+        burst(e.on ? 1400 : 2600, e.on ? 2600 : 1400, 0.07, 0.09 * v, 0, 0, 'bandpass');
+        tone('square', e.on ? 1500 : 900, e.on ? 1500 : 900, 0.03, 0.03 * v);
+      },
       coreOpen: v => tone('sine', 180, 620, 0.4, 0.22 * v),
       bossDown: v => {
         for (let i = 0; i < 12; i++) burst(3000 - i * 150, 50, 0.7, 0.6 * v, i * 0.22, (i % 3 - 1) * 0.6);
@@ -301,16 +342,16 @@
         settings = next;
         volumes();
       },
-      handle(events, flow) {
+      // talking: is a line being read or shown on the radio just now.
+      handle(events, flow, talking) {
         if (!ctx) return;
+        talk(!!talking);
         for (const e of events) {
           if (e.demo) {
             if (DEMO.includes(e.type)) play(e, 0.25);
             continue;
           }
-          // The music is lowered while a message stops the game.
-          if (e.type === 'dialog') duckGain.gain.value = 0.3;
-          if (e.type === 'dialogEnd' || e.type === 'sceneReset') duckGain.gain.value = 1;
+          if (e.type === 'sceneReset') duckGain.gain.value = 1;
           if (e.type === 'settings') {
             settings = flow.settings;
             volumes();

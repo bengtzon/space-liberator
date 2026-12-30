@@ -76,6 +76,23 @@
     stage18: { bpm: 66, root: 39, scale: 'phrygian', form: ['intro', 'calm', 'build', 'build'], loop: true, lead: 'voice', motif: 'lullaby', motifInst: 'bell' },
     midboss4: { bpm: 112, root: 38, scale: 'dorian', form: ['break', 'build', 'drive', 'peak', 'break', 'rush', 'build', 'peak', 'drive'], loop: true, motif: 'rising', motifInst: 'brass' },
     boss4: { bpm: 138, root: 39, scale: 'minor', form: ['intro', 'break', 'build', 'peak', 'drive', 'break', 'rush', 'calm', 'build', 'peak', 'rush', 'peak', 'break', 'drive'], loop: true, lead: 'voice', motif: 'lullaby', motifInst: 'bell' },
+    // Mission 5: seed beds, reeds, glass houses, root walls and the heart bed.
+    stage19: { bpm: 104, root: 48, scale: 'dorian', form: ['intro', 'drive', 'calm', 'build', 'drive', 'peak', 'break', 'drive'], loop: true, lead: 'bell', motif: 'rising', motifInst: 'voice' },
+    stage20: { bpm: 112, root: 45, scale: 'minor', form: ['break', 'build', 'drive', 'calm', 'rush', 'break', 'peak', 'drive'], loop: true, lead: 'voice', beat: 'tide' },
+    stage21: { bpm: 132, root: 50, scale: 'harmonic', form: ['drive', 'rush', 'break', 'drive', 'build', 'peak', 'rush', 'break'], loop: true, motif: 'rising', motifInst: 'arp' },
+    stage22: { bpm: 122, root: 43, scale: 'phrygian', form: ['build', 'drive', 'rush', 'break', 'build', 'peak', 'drive', 'rush'], loop: true, beat: 'tide', motif: 'lullaby', motifInst: 'brass' },
+    stage23: { bpm: 70, root: 40, scale: 'phrygian', form: ['intro', 'calm', 'build', 'build'], loop: true, lead: 'voice' },
+    midboss5: { bpm: 138, root: 46, scale: 'phrygian', form: ['rush', 'drive', 'build', 'rush', 'peak', 'break', 'rush', 'drive', 'peak'], loop: true, motif: 'rising', motifInst: 'brass' },
+    boss5: { bpm: 146, root: 42, scale: 'harmonic', form: ['intro', 'build', 'rush', 'peak', 'break', 'drive', 'rush', 'peak', 'calm', 'build', 'rush', 'peak'], loop: true, lead: 'voice', motif: 'lullaby', motifInst: 'brass' },
+    // Mission 6: the stair, the shelves, the clockwork, the nave and the loft. Strict time.
+    // The vault's figures move every 48 steps: 75 beats a minute, or double that.
+    stage24: { bpm: 75, root: 47, scale: 'minor', form: ['intro', 'calm', 'drive', 'build', 'calm', 'drive', 'peak'], loop: true, lead: 'voice', beat: 'march', motif: 'lullaby', motifInst: 'bell' },
+    stage25: { bpm: 75, root: 52, scale: 'dorian', form: ['break', 'drive', 'calm', 'build', 'drive', 'peak', 'break', 'drive'], loop: true, lead: 'bell', motif: 'lullaby', motifInst: 'voice' },
+    stage26: { bpm: 150, root: 49, scale: 'harmonic', form: ['drive', 'break', 'drive', 'rush', 'build', 'drive', 'peak', 'break'], loop: true, lead: 'bell', beat: 'march' },
+    stage27: { bpm: 150, root: 45, scale: 'harmonic', form: ['intro', 'build', 'drive', 'peak', 'calm', 'build', 'rush', 'peak'], loop: true, lead: 'brass', motif: 'lullaby', motifInst: 'choir' },
+    stage28: { bpm: 64, root: 38, scale: 'phrygian', form: ['intro', 'calm', 'build', 'build'], loop: true, lead: 'voice', motif: 'lullaby', motifInst: 'choir' },
+    midboss6: { bpm: 75, root: 41, scale: 'harmonic', form: ['build', 'drive', 'peak', 'drive', 'break', 'rush', 'build', 'peak', 'drive'], loop: true, lead: 'brass', beat: 'march', motif: 'fanfare', motifInst: 'bell' },
+    boss6: { bpm: 150, root: 38, scale: 'minor', form: ['intro', 'build', 'peak', 'rush', 'drive', 'break', 'peak', 'build', 'rush', 'peak', 'calm', 'build', 'rush', 'rush', 'peak'], loop: true, lead: 'voice', motif: 'lullaby', motifInst: 'choir' },
     map: { bpm: 94, root: 55, scale: 'major', form: ['intro', 'calm', 'break', 'drive', 'calm'], loop: true, lead: 'brass', motif: 'rising', motifInst: 'bell' },
     briefing: { bpm: 84, root: 50, scale: 'minor', form: ['intro', 'calm', 'break', 'intro'], loop: true },
     result: { bpm: 96, root: 57, scale: 'major', form: ['calm', 'drive', 'calm'], loop: true }
@@ -361,8 +378,9 @@
     const world = flow.world;
     if (!world.live) return null;
     // The hymn rises as soon as a boss falls.
-    if (world.boss) return world.boss.dying ? 'anthem' : ['boss', 'boss2', 'boss3', 'boss4'][world.mission] || 'boss';
-    for (const [type, name] of [['foreman', 'midboss'], ['stormcaller', 'midboss2'], ['broadside', 'midboss3'], ['dredger', 'midboss4']]) {
+    if (world.boss) return world.boss.dying ? 'anthem' : ['boss', 'boss2', 'boss3', 'boss4', 'boss5', 'boss6'][world.mission] || 'boss';
+    for (const [type, name] of [['foreman', 'midboss'], ['stormcaller', 'midboss2'], ['broadside', 'midboss3'], ['dredger', 'midboss4'],
+      ['pruner', 'midboss5'], ['cantor', 'midboss6']]) {
       if (world.enemies.some(e => e.type === type)) return name;
     }
     return 'stage' + (world.level ? world.level.data.sections[world.level.section].look : 0);

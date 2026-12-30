@@ -20,7 +20,7 @@
 
   function say(world, text) {
     world.boss.taunt = { text, until: world.time + 210 };
-    W().emit(world, 'speech', { text });
+    W().emit(world, 'speech', { who: 'zhurr', text });
   }
 
   function start(world, phase) {
@@ -323,7 +323,7 @@
   const tip = world => TIPS[world.boss.phase];
 
   SL.jailer = {
-    NAME, WARN, TIPS, PODS, POD_HP, HEAD_HP, CORE_HP,
+    NAME, SPEAKER: 'zhurr', WARN, TIPS, PODS, POD_HP, HEAD_HP, CORE_HP,
     start, update, targets, hitBy, bomb, contact, touches, threatens, info, broken, tip
   };
   SL.bosses = SL.bosses || {};

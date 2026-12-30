@@ -48,6 +48,18 @@
     torpedo: { size: 1, fire: fireColors, chunk: 'steel', chunks: 5, sparks: 18 },
     clam: { size: 2.2, fire: blueColors, chunk: 'rust', chunks: 28, sparks: 36, ring: true },
     dredger: { size: 4, fire: fireColors, chunk: 'gold', chunks: 56, sparks: 70, smoke: 20, ring: true },
+    pod: { size: 1.4, fire: greenColors, chunk: 'olive', chunks: 14, sparks: 12, ring: true },
+    creeper: { size: 2, fire: greenColors, chunk: 'olive', chunks: 28, sparks: 14 },
+    puffer: { size: 1.5, fire: violetColors, chunk: 'violet', chunks: 12, sparks: 26, ring: true },
+    shears: { size: 1.3, fire: fireColors, chunk: 'olive', chunks: 10, sparks: 14 },
+    fishcage: { size: 2, fire: goldColors, chunk: 'gun', chunks: 24, sparks: 36, ring: true },
+    pruner: { size: 4, fire: fireColors, chunk: 'olive', chunks: 54, sparks: 70, smoke: 20, ring: true },
+    fork: { size: 1.3, fire: blueColors, chunk: 'hull', chunks: 8, sparks: 24, ring: true },
+    metronome: { size: 1.8, fire: goldColors, chunk: 'rust', chunks: 22, sparks: 16, smoke: 6 },
+    usher: { size: 1.4, fire: violetColors, chunk: 'violet', chunks: 12, sparks: 16 },
+    note: { size: 0.7, fire: blueColors, chunk: 'violet', chunks: 4, sparks: 14 },
+    voicejar: { size: 2.2, fire: blueColors, chunk: 'hull', chunks: 30, sparks: 50, ring: true },
+    cantor: { size: 4, fire: goldColors, chunk: 'gold', chunks: 56, sparks: 70, smoke: 20, ring: true },
     part: { size: 2.2,fire: fireColors, chunk: 'steel', chunks: 20, sparks: 30, smoke: 8, ring: true },
     ship: { size: 2.6, fire: blueColors, chunk: 'hull', chunks: 22, sparks: 44, smoke: 6, ring: true }
   };

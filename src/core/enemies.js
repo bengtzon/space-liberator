@@ -331,7 +331,6 @@
           e.mode = 'enter';
           e.timer = 0;
           e.reach = 0;
-          e.round = 0;
         }
         e.timer++;
         const home = C.width - 190;
@@ -364,11 +363,7 @@
           if (e.timer >= 42) set('retract');
         } else if (e.mode === 'retract') {
           e.reach = Math.max(0, e.reach - 7);
-          if (e.reach === 0) set(++e.round >= 7 ? 'leave' : 'fan');
-        } else {
-          // Gives up after a while, so that the game never stands still for ever.
-          e.x += 3;
-          e.vx = 3;
+          if (e.reach === 0) set('fan');
         }
         // The forks hurt as well.
         if (e.reach > 0 && world.ship.alive) {
@@ -408,12 +403,6 @@
           }
           return;
         }
-        if (e.mode === 'leave' || e.t > 60 * 42) {
-          e.mode = 'leave';
-          e.x += 3;
-          e.vx = 3;
-          return;
-        }
         // Sails up and down on its own, so that an engine can be lined up with. Following
         // the ship would keep both engines out of reach.
         e.y += W().clamp(MID() + Math.sin(e.t / 130) * 160 - e.y, -1.2, 1.2);
@@ -429,7 +418,8 @@
         if (t === 290) {
           for (const dy of [-60, 60]) {
             if (Math.hypot(e.x - 60 - world.ship.x, e.y + dy - world.ship.y) > 180) {
-              W().spawn(world, 'kite', { x: e.x - 60, y: e.y + dy });
+              // Escorts keep coming for as long as the fight lasts, so they score nothing.
+              W().spawn(world, 'kite', { x: e.x - 60, y: e.y + dy, worthless: true });
             }
           }
         }

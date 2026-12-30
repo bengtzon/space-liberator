@@ -99,22 +99,25 @@
     }
 
     // A planet on the map: chained and grey while a tyrant holds it, bright once free.
-    function globe(x, y, id, free, time) {
-      const sea = id === 'veyra' ? (free ? R.cyan : R.steel) : free ? R.blue : R.smoke;
-      const land = id === 'veyra' ? (free ? R.teal : R.gun) : free ? R.green : R.gun;
-      if (free) gfx.glow(ctx, x, y, 70, sea[3]);
-      gfx.disc(ctx, x, y, 44, sea[2]);
-      gfx.disc(ctx, x - 6, y - 6, 34, sea[3]);
+    // A small planet. Its own colours once it is free, grey under a blockade before,
+    // and dark while nobody has found it.
+    function globe(x, y, w, known, free, time) {
+      const sea = free ? R[w.colors[0]] : known ? R.smoke : R.night;
+      const land = free ? R[w.colors[1]] : known ? R[w.colors[0]] : R.night;
+      if (free) gfx.glow(ctx, x, y, 46, sea[3]);
+      gfx.disc(ctx, x, y, 30, sea[2]);
+      gfx.disc(ctx, x - 4, y - 4, 23, sea[3]);
+      if (!known) return;
       for (let i = 0; i < 9; i++) {
-        const px = x - 28 + (i * 23) % 56, py = y - 28 + (i * 37) % 56;
-        if (id === 'veyra') gfx.rect(ctx, px - 8, py, 16 - i, 3, free ? R.hull[7] : R.hull[4]);
-        else gfx.disc(ctx, px, py, 4 + i % 4, land[3 + i % 2]);
+        const px = x - 19 + (i * 16) % 38, py = y - 19 + (i * 25) % 38;
+        if (w.id === 'veyra') gfx.rect(ctx, px - 5, py, 11 - i, 2, free ? R.hull[7] : R.hull[4]);
+        else gfx.disc(ctx, px, py, 3 + i % 3, land[3 + i % 2]);
       }
       if (free) return;
       // The blockade, turning slowly.
-      for (let i = 0; i < 26; i++) {
-        const a = i / 26 * Math.PI * 2 + time / 120;
-        gfx.rect(ctx, x + Math.cos(a) * 62 - 2, y + Math.sin(a) * 22 - 2, 5, 5, R.red[Math.sin(a) > 0 ? 5 : 3]);
+      for (let i = 0; i < 20; i++) {
+        const a = i / 20 * Math.PI * 2 + time / 120;
+        gfx.rect(ctx, x + Math.cos(a) * 43 - 2, y + Math.sin(a) * 15 - 2, 4, 4, R.red[Math.sin(a) > 0 ? 5 : 3]);
       }
     }
 
@@ -123,31 +126,39 @@
       center('WORLDS OF THE CROWN', 26, COOL, 4);
       const reached = flow.progress.reached;
       const freed = i => i < reached || !!flow.progress.all;
-      SL.story.WORLDS.forEach((w, n) => {
-        const x = 30 + n * 455, free = w.later.length === 0 && w.missions.every(freed);
-        box(x, 74, 445, 360);
-        globe(x + 90, 152, w.id, free, time);
-        const known = n === 0 || reached >= w.missions[0];
-        text(known ? w.name : '???', x + 172, 108, R.hull[7], 5);
-        text(free ? 'FREE' : known ? 'HELD BY ' + w.tyrant : 'NOT YET FOUND', x + 172, 158, free ? R.green[6] : R.red[5]);
-        let y = 224;
-        w.missions.forEach(i => {
-          const m = SL.story.MISSIONS[i];
-          if (!m) return;
-          const on = i === flow.choice, open = i <= reached;
-          if (on) {
-            gfx.rect(ctx, x + 8, y - 8, 429, 52, R.blue[1]);
-            text('>', x + 14, y + 6, Math.floor(time / 12) % 2 ? R.gold[7] : R.gold[5], 3);
-          }
-          text((i + 1) + '. ' + (open ? m.title : '???'), x + 40, y, on ? R.gold[7] : open ? R.hull[6] : R.steel[3], open && m.title.length < 17 ? 3 : 2);
-          text(freed(i) ? 'LIBERATED' : open ? 'WAITING FOR YOU' : 'LOCKED', x + 40, y + 27, freed(i) ? R.green[6] : open ? R.orange[6] : R.steel[3]);
-          y += 58;
-        });
-        w.later.forEach((title, k) => {
-          text((w.missions[w.missions.length - 1] + k + 2) + '. ' + (known ? title : '???'), x + 40, y, R.steel[3]);
-          text('NOT YET', x + 40, y + 22, R.steel[3]);
-          y += 50;
-        });
+      const worlds = SL.story.WORLDS;
+      const known = (w, n) => n === 0 || w.missions.length > 0 && reached >= w.missions[0];
+      const free = w => w.later.length === 0 && w.missions.every(freed);
+      const chosen = Math.max(0, worlds.findIndex(w => w.missions.includes(flow.choice)));
+      // All nine worlds in a row, and below it the missions of the chosen one.
+      worlds.forEach((w, n) => {
+        const x = 66 + n * 103.5;
+        if (n === chosen) gfx.rect(ctx, x - 50, 72, 100, 126, R.blue[1]);
+        globe(x, 126, w, known(w, n), free(w), time);
+        center(known(w, n) ? w.name : '???', 176, n === chosen ? R.gold[7] : known(w, n) ? R.hull[6] : R.steel[3], 2, x);
+      });
+      const w = worlds[chosen], seen = known(w, chosen);
+      box(130, 212, W - 260, 222);
+      text(seen ? w.name : '???', 152, 226, R.hull[7], 4);
+      const state = free(w) ? 'FREE' : seen ? 'HELD BY ' + w.tyrant : 'NOT YET FOUND';
+      text(state, W - 152 - font.width(state, 2), 234, free(w) ? R.green[6] : R.red[5]);
+      const first = SL.story.firstNumber(chosen);
+      let y = 272;
+      w.missions.forEach((i, k) => {
+        const m = SL.story.MISSIONS[i];
+        if (!m) return;
+        const on = i === flow.choice, open = i <= reached;
+        if (on) {
+          gfx.rect(ctx, 138, y - 6, W - 276, 48, R.blue[1]);
+          text('>', 146, y + 6, Math.floor(time / 12) % 2 ? R.gold[7] : R.gold[5], 3);
+        }
+        text((first + k) + '. ' + (open ? m.title : '???'), 172, y, on ? R.gold[7] : open ? R.hull[6] : R.steel[3], 3);
+        text(freed(i) ? 'LIBERATED' : open ? 'WAITING FOR YOU' : 'LOCKED', 172, y + 26, freed(i) ? R.green[6] : open ? R.orange[6] : R.steel[3]);
+        y += 52;
+      });
+      w.later.forEach((title, k) => {
+        text((first + w.missions.length + k) + '. ' + (seen ? title : '???') + ' - NOT YET', 172, y, R.steel[3]);
+        y += 26;
       });
       center(flow.choice === 0 ? 'THIS RUN COUNTS FOR THE TOP TEN' : 'PRACTICE - NOT ON THE TOP TEN', 448, flow.choice === 0 ? R.green[6] : R.orange[6]);
       center('ARROWS CHOOSE   ' + key(flow.settings, 'fire') + ' OR ENTER START', 478, R.steel[5]);
@@ -237,10 +248,10 @@
       let y = 66;
       const row = (id, label, value) => {
         const on = current === id;
-        if (on) gfx.rect(ctx, 190, y - 3, W - 380, 20, R.blue[1]);
+        if (on) gfx.rect(ctx, 190, y - 3, W - 380, 19, R.blue[1]);
         text(label, 204, y, on ? R.gold[7] : R.hull[5]);
         if (value !== undefined) text(value, W - 204 - font.width(value, 2), y, on ? R.gold[7] : R.cyan[6]);
-        y += 22;
+        y += 20;
       };
       const slider = v => '='.repeat(v) + '.'.repeat(10 - v) + ' ' + String(v).padStart(2, ' ');
       const onOff = v => (v ? 'ON' : 'OFF');
@@ -248,6 +259,8 @@
       row('sound', 'SOUND VOLUME', slider(settings.sound));
       row('shake', 'SCREEN SHAKE', onOff(settings.shake));
       row('radio', 'RADIO', { pause: 'PAUSE', nopause: 'NO PAUSE', off: 'OFF' }[settings.radio]);
+      row('voices', 'VOICES', onOff(settings.voices));
+      row('voice', 'VOICE VOLUME', slider(settings.voice));
       row('autofire', 'AUTOFIRE', onOff(settings.autofire));
       const id = SL.keys.layoutOf(settings.keys);
       row('layout', 'KEY LAYOUT', id === 'custom' ? 'CUSTOM' : SL.keys.LAYOUTS[id].name);

@@ -211,12 +211,6 @@
           }
           return;
         }
-        if (e.mode === 'leave' || e.t > 60 * 45) {
-          e.mode = 'leave';
-          e.x += 3;
-          e.vx = 3;
-          return;
-        }
         // The arm rests high, warns, then sweeps down across the water and up again.
         const t = e.t % 300;
         const high = Math.PI * 1.36, low = Math.PI * 0.9;

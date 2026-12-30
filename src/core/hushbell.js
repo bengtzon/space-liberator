@@ -25,7 +25,7 @@
 
   function say(world, key) {
     world.boss.taunt = { text: LINES[key], until: world.time + 210 };
-    W().emit(world, 'speech', { text: LINES[key] });
+    W().emit(world, 'speech', { who: 'sill', text: LINES[key] });
   }
 
   function start(world, phase) {
@@ -249,7 +249,7 @@
   const broken = world => Object.keys(world.level.broken).length;
 
   SL.hushbell = {
-    NAME, RADIUS, RING, TIPS, LINES,
+    NAME, SPEAKER: 'sill', RADIUS, RING, TIPS, LINES,
     start, update, targets, hitBy, bomb, contact, touches, threatens, info, broken, tip, inRing
   };
   SL.bosses = SL.bosses || {};

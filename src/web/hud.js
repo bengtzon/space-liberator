@@ -12,6 +12,11 @@
   const WEAPON_COLORS = { laser: 'blue', missile: 'green', spread: 'gold', beam: 'red', arc: 'violet' };
   const MODULE_MODES = { orbiter: ['CLOSE', 'WIDE'], aegis: ['FRONT', 'REAR'], hunter: ['HUNT', 'FOLLOW'] };
 
+  // The top row: score on the left, the name of the part, then bombs and ships. The name
+  // is centred, and moves left when it is too long for that.
+  const SCORE_END = 140, BOMB_X = W - 290, ROOM = 20;
+  const sectionX = width => Math.round(Math.max(SCORE_END, Math.min((W - width) / 2, BOMB_X - ROOM - width)));
+
   function create(sprites) {
     function text(ctx, str, x, y, color) {
       font.draw(ctx, str, x, y, color, 2, SL.art.BASE.outline);
@@ -42,12 +47,12 @@
         text(ctx, 'X' + world.score.multiplier, 104, 7, R.gold[6]);
         gfx.rect(ctx, 104, 23, Math.round(22 * world.score.chain / C.score.chainSteps), 2, R.gold[4]);
       }
-      if (info && info.section) text(ctx, info.section, (W - font.width(info.section, 2)) / 2, 7, R.steel[5]);
-      text(ctx, 'BOMB', W - 316, 7, R.violet[6]);
+      if (info && info.section) text(ctx, info.section, sectionX(font.width(info.section, 2)), 7, R.steel[5]);
+      text(ctx, 'BOMB', BOMB_X, 7, R.violet[6]);
       for (let i = 0; i < C.bomb.max; i++) {
         const full = i < world.bombs;
-        gfx.disc(ctx, W - 252 + i * 17, 14, 6, full ? R.violet[4] : R.night[3]);
-        if (full) gfx.disc(ctx, W - 254 + i * 17, 12, 2, R.violet[7]);
+        gfx.disc(ctx, BOMB_X + 63 + i * 17, 14, 6, full ? R.violet[4] : R.night[3]);
+        if (full) gfx.disc(ctx, BOMB_X + 61 + i * 17, 12, 2, R.violet[7]);
       }
       const spare = Math.max(0, world.lives);
       const shown = spare > 5 ? 4 : spare;
@@ -95,5 +100,5 @@
     };
   }
 
-  SL.hud = { create, WEAPON_COLORS, MODULE_MODES };
+  SL.hud = { create, WEAPON_COLORS, MODULE_MODES, sectionX, BOMB_X, SCORE_END };
 })(globalThis.SL || (globalThis.SL = {}));

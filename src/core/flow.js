@@ -34,7 +34,11 @@
     play({ mission: 2, section: 2, seconds: 30, weapon: 'arc', weaponLevel: 3, module: 'hunter' }),
     SCORES,
     play({ mission: 3, section: 0, seconds: 14, weapon: 'spread', weaponLevel: 3, module: 'orbiter' }),
-    story(3)
+    story(3),
+    play({ mission: 4, section: 0, seconds: 16, weapon: 'laser', weaponLevel: 3, module: 'hunter' }),
+    story(4),
+    play({ mission: 5, section: 0, seconds: 18, weapon: 'missile', weaponLevel: 3, module: 'aegis' }),
+    story(5)
   ];
 
   function createFlow(seed, deps) {
@@ -141,7 +145,10 @@
     const further = next < SL.missions.length && next > flow.progress.reached;
     const last = next === SL.missions.length && !flow.progress.all;
     if (further) flow.progress.reached = next;
-    if (last) flow.progress.all = true;
+    if (last) {
+      flow.progress.all = true;
+      flow.progress.count = SL.missions.length;
+    }
     if ((further || last) && flow.store) flow.store.save('progress', flow.progress);
     enter(flow, 'victory');
     emit(flow, 'sceneReset');

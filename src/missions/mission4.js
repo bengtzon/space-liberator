@@ -101,6 +101,8 @@
 
       // Part 3: the pump works. Gates, currents that pull, guns and vents.
       m.radio(2, 0.5, 'm4_pumps');
+      m.carrier(2, 1, 'shield', 270);
+      m.carrier(2, 35, 'shield', 270);
       m.turret(2, 4, 1);
       m.turret(2, 5, -1);
       m.carrier(2, 6, 'weapon', 270);

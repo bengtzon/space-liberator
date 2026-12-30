@@ -33,7 +33,7 @@
     return {
       bullets: world.bullets.filter(b => Math.abs(b.x - ship.x) <= Math.abs(b.vx) * far + reach + 13),
       enemies: world.enemies.filter(e => e.type === 'vent' || e.type === 'eel' || e.type === 'dredger' || e.type === 'cannon' ||
-        e.type === 'foreman' || Math.abs(e.x - ship.x) <= Math.abs(velocity(e).vx) * far + reach + e.w / 2 + 16)
+        e.type === 'foreman' || SL.enemies.types[e.type].threatens || Math.abs(e.x - ship.x) <= Math.abs(velocity(e).vx) * far + reach + e.w / 2 + 16)
     };
   }
 
@@ -55,6 +55,9 @@
       for (const e of around.enemies) {
         const v = velocity(e);
         const ground = world.level ? SL.level.speed(world) * t : 0;
+        // Blades, vines and swinging weights say themselves where they will be.
+        const own = SL.enemies.types[e.type].threatens;
+        if (own && own.call(SL.enemies.types[e.type], world, e, x, y, t)) total += weight;
         if (e.type === 'vent') {
           // A column of boiling water, announced by bubbles.
           if ((e.warning || e.erupting) && Math.abs(e.x - ground - x) < 34 &&
@@ -120,8 +123,13 @@
         if (port !== undefined) consider(e.x - 90, e.y + SL.enemies.PORTS.y[port], 260);
         continue;
       }
+      const def = SL.enemies.types[e.type];
+      if (def.aimPoints && def.title && e.type !== 'foreman' && e.type !== 'stormcaller') {
+        for (const p of def.aimPoints(e)) consider(p.x, p.y, 240);
+        continue;
+      }
       // What shields others, and the bonus goal, come first.
-      const wanted = e.type === 'bulwark' ? 220 : e.type === 'transmitter' || e.type === 'clam' ? 200 : 0;
+      const wanted = e.type === 'bulwark' ? 220 : e.type === 'transmitter' || e.type === 'clam' || def.wanted ? 200 : 0;
       consider(e.x, y, wanted || (e.type === 'carrier' || SL.enemies.types[e.type].title ? 180 : 0));
     }
     if (world.boss) for (const p of SL.world.bossOf(world).targets(world)) consider(p.x, p.y, 90);

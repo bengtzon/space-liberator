@@ -7,7 +7,7 @@
   const NO_INPUT = Object.freeze({});
 
   // What the ship takes with it from one mission to the next.
-  const CARRIED = ['lives', 'weapon', 'weaponLevel', 'speedLevel', 'shield', 'bombs', 'briefed'];
+  const CARRIED = ['lives', 'weapon', 'weaponLevel', 'speedLevel', 'shield', 'bombs', 'briefed', 'done', 'coach'];
   // A message that stops the game waits for a calm moment, but not for ever.
   const BRIEF_PATIENCE = 20 * 60;
 
@@ -69,6 +69,8 @@
       shield: false,
       briefs: [],          // messages waiting for a calm moment
       briefed: {},         // modules already explained
+      done: {},            // what the player has been seen to do
+      coach: SL.coach ? SL.coach.create() : null,
       bombs: C.bomb.start,
       bombTimer: 0,
       module: null,
@@ -84,6 +86,8 @@
     if (carry) {
       for (const key of CARRIED) world[key] = carry[key];
       world.briefed = Object.assign({}, carry.briefed);
+      world.done = Object.assign({}, carry.done);
+      if (SL.coach) world.coach = SL.coach.copy(carry.coach);
       world.score.points = carry.points;
       world.score.nextExtraLife = carry.nextExtraLife;
     }
@@ -144,7 +148,7 @@
     if (e.dead) return;
     e.dead = true;
     const def = SL.enemies.types[e.type];
-    const gained = scoring && def.points ? reward(world, def.points) : 0;
+    const gained = scoring && def.points && !e.worthless ? reward(world, def.points) : 0;
     if (scoring) world.stats.kills[e.type] = (world.stats.kills[e.type] || 0) + 1;
     emit(world, 'explosion', { x: e.x, y: e.y, kind: e.type, gained });
     if (def.onDeath) def.onDeath(world, e, scoring);
@@ -594,6 +598,7 @@
     if (SL.allies) SL.allies.update(world);
     collideShip(world);
     compact(world.enemies, e => !e.dead && !e.gone);
+    if (world.campaign && SL.coach) SL.coach.step(world);
     deliverBriefs(world);
     return world;
   }

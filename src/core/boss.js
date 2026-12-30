@@ -41,7 +41,7 @@
 
   function say(world, key) {
     world.boss.taunt = { text: LINES[key], until: world.time + 210 };
-    W().emit(world, 'speech', { text: LINES[key] });
+    W().emit(world, 'speech', { who: 'zhurr', text: LINES[key] });
   }
 
   function makePart(world, id) {
@@ -346,7 +346,7 @@
   const tip = world => TIPS[world.boss.phase];
 
   SL.boss = {
-    NAME, PARTS, HULL, WARN, KEEP_OUT, BEAM_STEPS, BEAM_HALF, LINES, TIPS,
+    NAME, SPEAKER: 'zhurr', PARTS, HULL, WARN, KEEP_OUT, BEAM_STEPS, BEAM_HALF, LINES, TIPS,
     start, update, targets, hitBy, bomb, contact, touches, threatens, info, beamActive, broken, tip
   };
   SL.bosses = SL.bosses || {};

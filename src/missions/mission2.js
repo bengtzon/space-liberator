@@ -67,6 +67,7 @@
 
       // Part 2: the ruined city. Falling blocks, walkers and silos.
       m.radio(1, 0.5, 'm2_city');
+      m.carrier(1, 2, 'shield', 270);
       walker(1, 3);
       m.wave(1, 5, { count: 7, y: 130, amp: 40 });
       m.fall(1, 7, 90, 72, 56);
@@ -107,6 +108,7 @@
 
       // Part 3: the canyon. Borers and the Stormcaller.
       m.radio(2, 0.5, 'm2_canyon');
+      m.carrier(2, 2, 'shield', 270);
       borer(2, 4, 1);
       m.carrier(2, 6, 'weapon', 270);
       borer(2, 9, -1);

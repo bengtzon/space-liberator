@@ -118,6 +118,7 @@
 
       // Part 3: alongside a warship. Its guns, and the Broadside.
       m.radio(2, 0.5, 'm3_hull');
+      m.carrier(2, 2, 'shield', 270);
       cannon(2, 4);
       m.turret(2, 6, 1);
       m.carrier(2, 7, 'weapon', 160);
@@ -149,6 +150,7 @@
 
       // Part 4: through the hull. Narrower, with bulkhead gates and guns above and below.
       m.radio(3, 0.5, 'm3_inside');
+      m.carrier(3, 1, 'shield', 270);
       m.radio(3, 2, 'm3_kest_leaves');
       m.carrier(3, 3, 'weapon', 270);
       cannon(3, 5, -1);

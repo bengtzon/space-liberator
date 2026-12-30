@@ -66,9 +66,11 @@
     } else if (name === 'pearl') {
       // The bonus goal of mission 4. Its clam stays gone.
       world.rescued[item.key] = true;
-      world.goals.pearls = (world.goals.pearls || 0) + 1;
+      // Also what is freed from the cages and jars of missions 5 and 6.
+      const goal = item.goal || 'pearls';
+      world.goals[goal] = (world.goals[goal] || 0) + 1;
       SL.world.reward(world, 1500);
-      SL.world.emit(world, 'radio', { line: 'm4_pearl' });
+      SL.world.emit(world, 'radio', { line: item.line || 'm4_pearl' });
     } else if (name === 'bomb') {
       world.bombs = Math.min(C.bomb.max, world.bombs + 1);
       label = 'NOVA BOMB';

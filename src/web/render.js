@@ -6,7 +6,8 @@
   const gfx = SL.gfx;
 
   // ctx: the field. ui: the layer above it for HUD, text and menus.
-  function create(ctx, ui) {
+  // narrator: what reads aloud, if anything does.
+  function create(ctx, ui, narrator) {
     const UI = SL.CONFIG.ui;
     const toUi = UI.width / C.width;
     const sprites = SL.actors.load();
@@ -55,11 +56,11 @@
         case 'brief':
           // Shown in the radio box when it does not stop the game.
           if (!e.demo && (flow.settings.radio !== 'pause' || e.late)) {
-            for (const [who, text] of SL.story.BRIEFS[e.id]) radio.say(who, fill(text, flow.settings));
+            radio.brief(SL.story.briefLines(e.id, flow.settings));
           }
           return;
         case 'autofire': say(e.on ? 'AUTOFIRE ON' : 'AUTOFIRE OFF', e.on ? R.green[6] : R.steel[5], 50); return;
-        case 'speech': if (!e.demo) radio.say('zhurr', e.text); return;
+        case 'speech': if (!e.demo) radio.taunt(e.who, e.text); return;
         case 'hint': if (!e.demo) hint = { text: e.text, until: clock + 200 }; return;
         case 'tip': hint = { text: e.text, until: clock + 300 }; return;
         case 'go': if (!e.demo) say('GO!', R.gold[7], 40); return;
@@ -86,14 +87,11 @@
       if (banner.sub) screens.center(banner.sub, warning ? 264 : 246, R.hull[6], 3);
     }
 
-    // Names the keys in a text. Filled in when drawn, so a change of keys shows at once.
-    function fill(text, settings) {
-      return text.replace(/\{(\w+)\}/g, (m, action) => SL.keys.name(settings.keys[action]));
-    }
+    const hinting = () => !!hint && clock < hint.until;
 
     function drawHint(settings) {
-      if (!hint || clock >= hint.until) return;
-      screens.center(fill(hint.text, settings), C.design.bottom - 34, R.hull[7]);
+      if (!hinting()) return;
+      screens.center(SL.story.fill(hint.text, settings), C.design.bottom - 34, R.hull[7]);
     }
 
     // How dark it is here, easing in and out at the borders of a dark part.
@@ -162,8 +160,17 @@
           if (clock % 6 === 0) background.warm(sections[Math.floor(clock / 24) % sections.length].look);
         }
         if (flow.settings.radio !== 'off') {
-          const pitch = radio.step();
-          if (pitch) flow.events.push({ type: 'blip', pitch });
+          const playing = flow.state === 'playing';
+          // Nothing moves on behind a message that has stopped the game.
+          if (playing && (flow.dialog || flow.resume)) return;
+          const pitch = radio.step({
+            speaking: !!narrator && narrator.reading(radio.current),
+            // A boss fight is never calm, so there is nothing to wait for.
+            busy: playing && !flow.world.boss && !SL.world.calm(flow.world),
+            done: tip => playing && SL.coach.done(flow.world, tip)
+          });
+          // A line that is read aloud needs no beeps.
+          if (pitch && !(narrator && narrator.voiced(radio.current))) flow.events.push({ type: 'blip', pitch });
         } else radio.clear();
       },
       draw(flow) {
@@ -207,9 +214,8 @@
             if (!world.ship.alive && world.lives > 0) screens.center('SHIP LOST', 240, R.red[6], 5);
           }
           if (flow.dialog) {
-            const lines = SL.story.BRIEFS[flow.dialog.id].map(([who, text]) => [who, fill(text, flow.settings)]);
-            storyArt.pause(lines, flow.dialog.t, flow.settings, flow.time);
-          } else storyArt.radio(radio.current, world, clock);
+            storyArt.pause(SL.story.briefLines(flow.dialog.id, flow.settings), flow.dialog.t, flow.settings, flow.time);
+          } else storyArt.radio(radio.current, world, clock, hinting());
           if (flow.resume) screens.center(flow.resume > 30 ? 'READY' : 'GO', 230, R.gold[7], 7);
           if (flow.paused) screens.paused();
         } else if (flow.state === 'demo') {
@@ -226,11 +232,11 @@
           screens.demoOverlay(flow, clock);
         } else if (flow.state === 'coin') screens.coin(flow);
         else if (flow.state === 'select') screens.select(flow, clock);
-        else if (flow.state === 'briefing') storyArt.briefing(flow.mission, flow.timer, flow.settings, clock);
-        else if (flow.state === 'victory') {
-          const m = SL.story.MISSIONS[flow.mission];
-          const lines = m.kestSaved ? m.outro.concat([flow.world.kestSaved ? m.kestSaved : m.kestAlone]) : m.outro;
-          storyArt.victory(flow.mission, flow.timer, lines, clock);
+        else if (flow.state === 'briefing') {
+          storyArt.briefing(flow.mission, flow.timer, flow.settings, clock, narrator && narrator.script);
+        } else if (flow.state === 'victory') {
+          const lines = SL.story.outroLines(flow.mission, flow.world.kestSaved);
+          storyArt.victory(flow.mission, flow.timer, lines, clock, narrator && narrator.script);
         } else if (flow.state === 'result') storyArt.result(flow.mission, flow.world, flow.timer, flow.settings, clock);
         else if (flow.state === 'gameover') screens.gameOver(flow, clock);
         else screens.entry(flow, clock);
