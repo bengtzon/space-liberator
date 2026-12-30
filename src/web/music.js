@@ -184,6 +184,13 @@
         out(g, -0.2, 0.2);
         hiss(at, 0.08, 'lowpass', 500, 0.18 * n.vel, -0.2);
       },
+      // A dry plucked string: bright at once, gone almost at once.
+      pluck(at, n, len) {
+        const g = env(at, 0.002, 0.13 * n.vel, 0.02, Math.max(0.12, len * 0.6));
+        const f = filtered('lowpass', 2600, g, 500, at, 0.14);
+        osc('sawtooth', hz(n.midi), at, at + len + 0.2, f);
+        osc('triangle', hz(n.midi) * 2.003, at, at + len + 0.2, f);
+      },
       bell(at, n, len) {
         const g = env(at, 0.004, 0.09 * n.vel, 0.05, len);
         osc('sine', hz(n.midi), at, at + len + 0.1, g);

@@ -289,6 +289,11 @@
       dash: v => burst(500, 5000, 0.3, 0.25 * v, 0, 0, 'bandpass'),
       mineDrop: v => tone('sine', 240, 120, 0.14, 0.2 * v),
       split: v => tone('sine', 200, 1200, 0.2, 0.3 * v),
+      // Solm: a beam of sunlight, the heat warnings and a mirror swinging round.
+      sunbeam: v => { tone('sawtooth', 1500, 420, 0.35, 0.16 * v); burst(5000, 2000, 0.3, 0.14 * v, 0, 0, 'bandpass'); },
+      overheat: v => notes('square', [330, 262, 196], 0.14, 0.13, 0.18 * v),
+      cooled: v => notes('triangle', [523, 784], 0.1, 0.12, 0.16 * v),
+      mirrorTurned: v => notes('triangle', [880, 1320, 1760], 0.07, 0.1, 0.18 * v),
       raiderWarning: v => notes('square', [740, 554, 740, 554], 0.14, 0.11, 0.2 * v),
       warning: v => { for (let i = 0; i < 4; i++) { tone('sawtooth', 330, 494, 0.32, 0.22 * v, i * 0.45); tone('square', 165, 247, 0.32, 0.12 * v, i * 0.45); } },
       checkpoint: v => notes('triangle', [523, 784], 0.1, 0.25, 0.22 * v),

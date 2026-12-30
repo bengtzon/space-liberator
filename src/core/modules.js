@@ -88,7 +88,9 @@
     else {
       const source = { kind: 'module', x: m.x, y: m.y, vx: 0 };
       for (const e of world.enemies) {
-        if (e.dead || !SL.world.onScreen(e) || !SL.world.overlap(m.x, m.y, m.w, m.h, e.x, e.y, e.w, e.h)) continue;
+        // What only gives shade is left standing.
+        if (e.dead || SL.enemies.types[e.type].harmless || !SL.world.onScreen(e) ||
+          !SL.world.overlap(m.x, m.y, m.w, m.h, e.x, e.y, e.w, e.h)) continue;
         SL.world.damage(world, e, 1, source);
         m.timer = CONTACT_GAP;
       }

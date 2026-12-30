@@ -31,7 +31,8 @@
     let clock = 0;          // drives all animation and stands still during pause
     let banner = null;      // short message in the middle of the screen
     let drift = 0;          // background position; keeps moving slowly when the level stops
-    let hint = null;
+    let hint = null;        // the hint on screen, from the queue below
+    const hints = SL.story.createHints();
 
     function say(text, color, time, sub) {
       banner = { text, color, until: clock + time, sub: sub || '' };
@@ -51,6 +52,7 @@
           radio.clear();
           banner = null;
           hint = null;
+          hints.clear();
           return;
         case 'radio': if (!e.demo) radio.line(e.line); return;
         case 'brief':
@@ -61,8 +63,8 @@
           return;
         case 'autofire': say(e.on ? 'AUTOFIRE ON' : 'AUTOFIRE OFF', e.on ? R.green[6] : R.steel[5], 50); return;
         case 'speech': if (!e.demo) radio.taunt(e.who, e.text); return;
-        case 'hint': if (!e.demo) hint = { text: e.text, until: clock + 200 }; return;
-        case 'tip': hint = { text: e.text, until: clock + 300 }; return;
+        case 'hint': if (!e.demo) hints.push(e.text, 200, clock); return;
+        case 'tip': hints.push(e.text, 300, clock, e.about); return;
         case 'go': if (!e.demo) say('GO!', R.gold[7], 40); return;
         case 'section': if (!e.demo) say(e.title, R.cyan[6], 150, e.name); return;
         case 'checkpoint': if (!e.demo) say('CHECKPOINT', R.green[6], 90); return;
@@ -146,6 +148,7 @@
         clock++;
         for (const e of flow.events) handle(e, flow);
         const world = shown(flow);
+        hint = hints.step(clock, world);
         drift += world && world.level ? Math.max(0.4, SL.level.speed(world) / 1.8) : 1;
         if (world && world.boss) bossArt(world).smoke(world, effects, clock);
         effects.step();
@@ -193,8 +196,16 @@
             actors.behind(ctx, world, clock);
             terrain.draw(ctx, world, clock);
           }
+          // Shade lies on the land and under all that flies.
+          const sunny = SL.sun.active(world);
+          if (sunny) SL.solmArt.shades(gfx, ctx, world, clock);
           if (world.boss) bossArt(world).draw(ctx, world, clock);
+          if (sunny) {
+            SL.solmArt.backing(gfx, ctx, world);
+            SL.solmArt.beams(gfx, ctx, world, clock);
+          }
           actors.draw(ctx, world, clock);
+          if (sunny) SL.solmArt.heat(gfx, ctx, world, clock);
           const dark = darkness(world);
           if (dark > 0) {
             veil(ctx, world, dark);

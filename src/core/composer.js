@@ -85,6 +85,21 @@
     midboss5: { bpm: 138, root: 46, scale: 'phrygian', form: ['rush', 'drive', 'build', 'rush', 'peak', 'break', 'rush', 'drive', 'peak'], loop: true, motif: 'rising', motifInst: 'brass' },
     boss5: { bpm: 146, root: 42, scale: 'harmonic', form: ['intro', 'build', 'rush', 'peak', 'break', 'drive', 'rush', 'peak', 'calm', 'build', 'rush', 'peak'], loop: true, lead: 'voice', motif: 'lullaby', motifInst: 'brass' },
     // Mission 6: the stair, the shelves, the clockwork, the nave and the loft. Strict time.
+    // Solm: hand drums and dry strings.
+    stage29: { bpm: 96, root: 50, scale: 'phrygian', form: ['intro', 'calm', 'drive', 'calm', 'build', 'drive', 'peak'], loop: true, lead: 'pluck', beat: 'hand', strum: true },
+    stage30: { bpm: 108, root: 52, scale: 'harmonic', form: ['drive', 'break', 'drive', 'build', 'peak', 'calm', 'drive'], loop: true, lead: 'pluck', beat: 'hand', strum: true },
+    stage31: { bpm: 116, root: 47, scale: 'phrygian', form: ['break', 'drive', 'build', 'rush', 'drive', 'peak', 'break', 'peak'], loop: true, lead: 'pluck', beat: 'hand', strum: true },
+    stage32: { bpm: 124, root: 45, scale: 'harmonic', form: ['intro', 'build', 'drive', 'rush', 'peak', 'break', 'rush', 'peak'], loop: true, lead: 'brass', beat: 'hand', strum: true },
+    stage33: { bpm: 72, root: 43, scale: 'phrygian', form: ['intro', 'calm', 'build', 'build'], loop: true, lead: 'pluck', beat: 'hand', strum: true },
+    stage34: { bpm: 90, root: 53, scale: 'minor', form: ['intro', 'calm', 'break', 'calm', 'drive', 'calm', 'build', 'peak'], loop: true, lead: 'voice', beat: 'hand', strum: true },
+    stage35: { bpm: 112, root: 48, scale: 'dorian', form: ['drive', 'calm', 'build', 'drive', 'peak', 'break', 'drive', 'peak'], loop: true, lead: 'pluck', beat: 'hand', strum: true },
+    stage36: { bpm: 120, root: 50, scale: 'harmonic', form: ['build', 'drive', 'rush', 'break', 'drive', 'peak', 'build', 'rush', 'peak'], loop: true, lead: 'pluck', beat: 'hand', strum: true },
+    stage37: { bpm: 128, root: 46, scale: 'phrygian', form: ['intro', 'drive', 'build', 'rush', 'peak', 'break', 'rush', 'peak'], loop: true, lead: 'brass', beat: 'hand', strum: true },
+    stage38: { bpm: 70, root: 41, scale: 'harmonic', form: ['intro', 'calm', 'build', 'build'], loop: true, lead: 'pluck', beat: 'hand', strum: true },
+    midboss7: { bpm: 126, root: 43, scale: 'phrygian', form: ['build', 'drive', 'rush', 'break', 'drive', 'peak', 'rush', 'drive', 'peak'], loop: true, lead: 'pluck', beat: 'hand', strum: true },
+    midboss8: { bpm: 138, root: 49, scale: 'harmonic', form: ['rush', 'build', 'drive', 'peak', 'break', 'rush', 'drive', 'rush', 'peak'], loop: true, lead: 'brass', beat: 'hand', strum: true },
+    boss7: { bpm: 144, root: 45, scale: 'harmonic', form: ['intro', 'build', 'drive', 'peak', 'rush', 'break', 'drive', 'peak', 'build', 'rush', 'peak', 'calm', 'build', 'rush', 'peak'], loop: true, lead: 'pluck', beat: 'hand', strum: true, motif: 'fanfare', motifInst: 'brass' },
+    boss8: { bpm: 156, root: 40, scale: 'phrygian', form: ['intro', 'build', 'rush', 'peak', 'drive', 'rush', 'break', 'peak', 'build', 'rush', 'peak', 'calm', 'build', 'rush', 'rush', 'peak'], loop: true, lead: 'brass', beat: 'hand', strum: true, motif: 'fanfare', motifInst: 'pluck' },
     // The vault's figures move every 48 steps: 75 beats a minute, or double that.
     stage24: { bpm: 75, root: 47, scale: 'minor', form: ['intro', 'calm', 'drive', 'build', 'calm', 'drive', 'peak'], loop: true, lead: 'voice', beat: 'march', motif: 'lullaby', motifInst: 'bell' },
     stage25: { bpm: 75, root: 52, scale: 'dorian', form: ['break', 'drive', 'calm', 'build', 'drive', 'peak', 'break', 'drive'], loop: true, lead: 'bell', motif: 'lullaby', motifInst: 'voice' },
@@ -217,6 +232,13 @@
       snares([2]);
       hats(0.5, 0.4);
       if (index % 2) add(bar, 'tom', 3.5, 0.3, 45);
+    } else if (style === 'hand') {
+      // Hand drums: a deep stroke, open tones and quick slaps on the rim.
+      kicks(index % 2 ? [0, 2.5] : [0, 1.75, 2.5]);
+      add(bar, 'snare', 3, 0.1, 0, 0.3);
+      for (const [t, midi, vel] of [[0.75, 50, 0.7], [1.5, 55, 0.5], [2, 50, 0.6], [3.5, 57, 0.6]]) add(bar, 'tom', t, 0.15, midi, vel);
+      for (const t of [0.5, 1, 1.25, 2.75, 3.25, 3.75]) add(bar, 'rim', t, 0.1, 0, t % 1 === 0.25 ? 0.35 : 0.6);
+      hats(1, 0.2);
     } else if (style === 'march') {
       // Boots and a rattling snare.
       kicks([0, 2]);
@@ -325,6 +347,12 @@
           add(bar, 'arp', k * speed, speed * 0.8, note(theme.root + 12, theme.scale, d), k % 4 ? 0.6 : 0.9);
         }
       }
+      // Dry strings, strummed short under the melody.
+      if (theme.strum && feelName !== 'build') {
+        for (const [t, step, vel] of [[0, 0, 0.9], [0.75, 4, 0.5], [1.5, 2, 0.7], [2.5, 7, 0.6], [3, 4, 0.8], [3.5, 2, 0.5]]) {
+          add(bar, 'pluck', t, 0.3, note(theme.root, theme.scale, chord + step), vel);
+        }
+      }
       if (tune) {
         // The motif has the bar to itself.
         const taken = theme.motif && (i === 0 || i === 4);
@@ -378,9 +406,9 @@
     const world = flow.world;
     if (!world.live) return null;
     // The hymn rises as soon as a boss falls.
-    if (world.boss) return world.boss.dying ? 'anthem' : ['boss', 'boss2', 'boss3', 'boss4', 'boss5', 'boss6'][world.mission] || 'boss';
+    if (world.boss) return world.boss.dying ? 'anthem' : ['boss', 'boss2', 'boss3', 'boss4', 'boss5', 'boss6', 'boss7', 'boss8'][world.mission] || 'boss';
     for (const [type, name] of [['foreman', 'midboss'], ['stormcaller', 'midboss2'], ['broadside', 'midboss3'], ['dredger', 'midboss4'],
-      ['pruner', 'midboss5'], ['cantor', 'midboss6']]) {
+      ['pruner', 'midboss5'], ['cantor', 'midboss6'], ['crawler', 'midboss7'], ['lensbarge', 'midboss8']]) {
       if (world.enemies.some(e => e.type === type)) return name;
     }
     return 'stage' + (world.level ? world.level.data.sections[world.level.section].look : 0);

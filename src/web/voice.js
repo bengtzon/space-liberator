@@ -10,7 +10,9 @@
     kest: { pitch: 1.15, rate: 1.22, like: /daniel|ryan|male(?!.*fe)|alex|aaron|guy/i, pick: 1 },
     tavi: { pitch: 1.35, rate: 1.1, like: /moira|tessa|susan|jenny|aria|fiona/i, pick: 2 },
     zhurr: { pitch: 0.45, rate: 0.85, like: /george|david|fred|mark|arthur|rishi/i, pick: 3 },
-    sill: { pitch: 0.8, rate: 0.7, like: /victoria|martha|kate|catherine|sonia|female/i, pick: 4 }
+    sill: { pitch: 0.8, rate: 0.7, like: /victoria|martha|kate|catherine|sonia|female/i, pick: 4 },
+    // Smooth and well pleased: a little high, and never in a hurry.
+    vesk: { pitch: 1.2, rate: 0.82, like: /oliver|gordon|thomas|eddy|james|nathan/i, pick: 5 }
   });
 
   // Text is shown in capitals; a voice would spell some of those out.

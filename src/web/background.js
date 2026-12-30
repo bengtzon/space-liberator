@@ -380,7 +380,7 @@
     // Later missions describe their scenery as data.
     (SL.scenery || []).forEach((own, look) => {
       THEMES[look] = {
-        sky: own.sky, stars: own.stars,
+        sky: own.sky, stars: own.stars, day: own.day,
         mids: () => own.mids.map(([key, paint, speed]) => [mid(key, (ctx, rng) => paint(ctx, rng, gfx), look * 7), speed])
       };
     });
@@ -406,6 +406,13 @@
     function base(ctx, index, time) {
       const t = THEMES[index];
       const tint = tintOf(index);
+      // By day the sky is one painted layer: nothing that twinkles lies under it.
+      if (t.day) {
+        scroll(ctx, lazy('sky' + index, () => layer(t.day, 100 + index)), time * 0.06);
+        for (const [img, speed] of t.mids()) scroll(ctx, img, time * speed);
+        scroll(ctx, lazy('motes' + index, () => layer(motes(tint[2]), 80 + index)), time * 1.5);
+        return;
+      }
       // The coloured light is painted into the sky itself: one layer less to blend.
       scroll(ctx, sky_(index, t, tint), time * 0.06);
       if (index < 5 || t.stars) scroll(ctx, far(), time * 0.16);
@@ -424,8 +431,8 @@
       warm(look) {
         const t = THEMES[look];
         const tint = tintOf(look);
-        if (!cache['sky' + look]) return sky_(look, t, tint);
-        if (!cache['beacon' + look]) return lazy('beacon' + look, () => layer(beacons(tint[2], tint[1]), 70 + look));
+        if (!cache['sky' + look]) return t.day ? lazy('sky' + look, () => layer(t.day, 100 + look)) : sky_(look, t, tint);
+        if (!t.day && !cache['beacon' + look]) return lazy('beacon' + look, () => layer(beacons(tint[2], tint[1]), 70 + look));
         if (!cache['motes' + look]) return lazy('motes' + look, () => layer(motes(tint[2]), 80 + look));
         return t.mids();
       },

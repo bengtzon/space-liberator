@@ -74,10 +74,13 @@
   }
 
   // Everything the lightning could reach: enemies and the soft parts of a boss.
+  // What no weapon goes looking for: ghosts, shade, and what only a mirror can burn.
+  const unsought = def => !!(def.ghost || def.harmless || def.sealed);
+
   function conductors(world) {
     const list = [];
     for (const e of world.enemies) {
-      if (e.dead || !SL.world.onScreen(e) || SL.enemies.types[e.type].ghost) continue;
+      if (e.dead || !SL.world.onScreen(e) || unsought(SL.enemies.types[e.type])) continue;
       const def = SL.enemies.types[e.type];
       for (const at of def.aimPoints ? def.aimPoints(e) : [e]) list.push({ x: at.x, y: at.y, enemy: e });
     }
@@ -126,7 +129,7 @@
   function nearest(world, x, y) {
     let best = null, bestD = Infinity;
     for (const e of world.enemies) {
-      if (e.dead || !SL.world.onScreen(e) || SL.enemies.types[e.type].ghost) continue;
+      if (e.dead || !SL.world.onScreen(e) || unsought(SL.enemies.types[e.type])) continue;
       const def = SL.enemies.types[e.type];
       for (const at of def.aimPoints ? def.aimPoints(e) : [e]) {
         const d = Math.hypot(at.x - x, at.y - y) + (at.x < x ? 130 : 0);

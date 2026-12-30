@@ -82,6 +82,7 @@
       stats: { deaths: [], kills: {} },
       events: []
     };
+    if (SL.sun) SL.sun.reset(world);
     const carry = opts.carry;
     if (carry) {
       for (const key of CARRIED) world[key] = carry[key];
@@ -243,9 +244,11 @@
   function handleFire(world, input) {
     const ship = world.ship;
     const fire = !!input.fire;
-    if (ship.cooldown > 0) ship.cooldown--;
-    if (ship.weaponCooldown > 0) ship.weaponCooldown--;
-    if (ship.autoCooldown > 0) ship.autoCooldown--;
+    // An overheated ship runs at half pace: its guns and its charge.
+    const rest = world.overheated && world.time % 2 === 1;
+    if (ship.cooldown > 0 && !rest) ship.cooldown--;
+    if (ship.weaponCooldown > 0 && !rest) ship.weaponCooldown--;
+    if (ship.autoCooldown > 0 && !rest) ship.autoCooldown--;
     if (fire && !ship.prevFire && !input.auto) ship.queued = true;
     if (ship.queued && ship.cooldown === 0) {
       volley(world);
@@ -263,7 +266,7 @@
       }
     }
     if (fire) {
-      ship.held++;
+      if (!rest) ship.held++;
       const before = ship.charge;
       ship.charge = clamp((ship.held - C.charge.delay) / (C.charge.fullSteps - C.charge.delay), 0, 1);
       if (before === 0 && ship.charge > 0) emit(world, 'chargeStart');
@@ -398,21 +401,26 @@
 
   // After two lives lost to the same boss a short hint is given.
   function bossHint(world) {
-    let name = null, tip = null;
+    let name = null, tip = null, about = null;
     if (world.boss) {
       const boss = bossOf(world);
       name = boss.NAME;
       tip = boss.tip(world);
+      about = { boss: world.boss.phase };
     } else {
       const foe = world.enemies.find(e => !e.dead && SL.enemies.types[e.type].title);
       if (foe) {
         name = SL.enemies.types[foe.type].title;
         tip = SL.enemies.types[foe.type].tip;
+        about = { foe: true };
       }
     }
     if (!name) return;
     world.bossDeaths[name] = (world.bossDeaths[name] || 0) + 1;
-    if (world.bossDeaths[name] >= 2) world.pendingTip = tip;
+    if (world.bossDeaths[name] >= 2) {
+      world.pendingTip = tip;
+      world.pendingAbout = about;
+    }
   }
 
   function hurtShip(world, cause) {
@@ -460,7 +468,7 @@
       if (e.dead) continue;
       const def = SL.enemies.types[e.type];
       // Some things are harmless at the moment they appear.
-      if (def.ghost || def.harmlessSteps && e.t < def.harmlessSteps) continue;
+      if (def.ghost || def.harmless || def.harmlessSteps && e.t < def.harmlessSteps) continue;
       if (overlap(ship.x, ship.y, C.ship.hitW, C.ship.hitH, e.x, e.y, e.w * 0.8, e.h * 0.8)) {
         if (!def.sturdy && !world.invincible) destroy(world, e, false);
         hurtShip(world, e.type);
@@ -491,13 +499,14 @@
     world.hazards = null;
     world.wind = 0;
     world.current = 0;
+    if (SL.sun) SL.sun.reset(world);
     world.nextWaveIn = 60;
     let y = C.ship.startY;
     if (world.level) y = SL.level.restart(world);
     world.ship = createShip(C.ship.invulnerableSteps, y);
     emit(world, 'respawn');
     if (world.pendingTip) {
-      emit(world, 'tip', { text: world.pendingTip });
+      emit(world, 'tip', { text: world.pendingTip, about: world.pendingAbout });
       world.pendingTip = null;
     }
   }
@@ -592,6 +601,7 @@
     if (world.boss) bossOf(world).update(world);
     if (world.module && SL.modules) SL.modules.update(world);
     if (SL.hazards) SL.hazards.update(world);
+    if (SL.sun) SL.sun.update(world);
     moveShots(world);
     moveBullets(world);
     moveItems(world);

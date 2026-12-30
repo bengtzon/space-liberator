@@ -9,7 +9,7 @@
   const W = C.ui.width, H = C.ui.height, CX = W / 2;
   const TOP = C.design.top;
 
-  const NAME_COLORS = { mira: R.teal[6], zhurr: R.red[6], kest: R.gold[6], tavi: R.green[6], sill: R.violet[6] };
+  const NAME_COLORS = { mira: R.teal[6], zhurr: R.red[6], kest: R.gold[6], tavi: R.green[6], sill: R.violet[6], vesk: R.orange[6] };
 
   // ---- portraits, 48 x 48, two mouth positions ----------------------------
 
@@ -128,7 +128,33 @@
     return p.img;
   }
 
-  const PAINTERS = { mira, zhurr, kest, tavi, sill };
+  // Proprietor Vesk: a tall white headcloth, a thin moustache, a very pleased smile and a
+  // gold tooth, with the little hourglass that the hours are sold by.
+  function vesk(open) {
+    const p = art.painter(48, 48);
+    p.rect(0, 0, 48, 48, 'rust', 0.6, { bevel: 0 });
+    p.poly([[4, 48], [10, 37], [20, 33], [29, 33], [39, 37], [45, 48]], 'teal', 0.55);
+    p.line(22, 34, 16, 47, R.gold[5]);
+    p.line(27, 34, 33, 47, R.gold[5]);
+    p.ellipse(24, 23, 11, 13, 'rust', 0.8, { bevel: 0.12 });
+    p.ellipse(24, 9, 14, 9, 'hull', 0.8);
+    p.rect(11, 12, 26, 4, 'violet', 0.6, { bevel: 0 });
+    p.lamp(24, 12, 'gold', true);
+    // Eyes shut in contentment.
+    p.line(16, 21, 21, 20, R.rust[1]);
+    p.line(27, 20, 32, 21, R.rust[1]);
+    p.line(23, 23, 22, 27, R.rust[3]);
+    p.line(15, 30, 22, 28, R.night[1]);
+    p.line(26, 28, 33, 30, R.night[1]);
+    if (open) p.rect(20, 31, 9, 4, 'ember', 0.6, { bevel: 0 });
+    else p.line(19, 32, 29, 32, R.rust[1]);
+    p.set(26, open ? 31 : 32, R.gold[7]);
+    p.poly([[38, 36], [46, 36], [42, 41]], 'gold', 0.8);
+    p.poly([[42, 41], [46, 46], [38, 46]], 'gold', 0.6);
+    return p.img;
+  }
+
+  const PAINTERS = { mira, zhurr, kest, tavi, sill, vesk };
 
   function create(ctx, screens, sprites) {
     const faces = {};
@@ -170,16 +196,54 @@
       }
     }
 
-    // Where the radio box lies: at the top, or at the bottom when the ship is up there.
-    let low = false;
-    function radioPlace(world, h, hint) {
+    // How much that matters is in a box at height `at`, or on its way there: enemies and
+    // shots, now and within the next second.
+    function crowd(world, at, h) {
+      const here = (x, y) => x * W / C.width < 578 && x > 0 && y * H / C.height > at - 12 && y * H / C.height < at + h + 12;
+      let sum = 0;
+      const weigh = (o, vx, vy, worth) => {
+        for (let t = 0; t <= 60; t += 15) {
+          if (!here(o.x + vx * t, o.y + vy * t)) continue;
+          sum += t ? worth : worth * 2;
+          return;
+        }
+      };
+      for (const b of world.bullets || []) weigh(b, b.vx || 0, b.vy || 0, 2);
+      for (const e of world.enemies || []) weigh(e, -2, 0, 1);
+      // What a boss has marked to throw, and the line of a beam that is aimed this way.
+      for (const m of world.boss && world.boss.marks || []) for (const [x, y, vx, vy] of m.shots) weigh({ x, y }, vx, vy, 1);
+      for (const b of world.beams || []) {
+        if (b.friendly) continue;
+        for (let d = 0; d < SL.sun.BEAM.reach; d += 80) {
+          if (!here(b.x + Math.cos(b.angle) * d, b.y + Math.sin(b.angle) * d)) continue;
+          sum += 6;
+          break;
+        }
+      }
+      return sum;
+    }
+
+    // Where the radio box lies: at the top or at the bottom, whichever has least going on
+    // when a line begins. During a line it moves at most once, so it does not jump.
+    let low = false, spoken, moved = false;
+    function radioPlace(world, h, hint, line) {
       const top = TOP + 46, bottom = C.design.bottom - h - (hint ? 46 : 8);
+      const fresh = line !== spoken;
+      if (fresh) {
+        spoken = line;
+        moved = false;
+      }
       if (world && world.ship.alive) {
-        // Only the ship moves it, and only when it comes into the box, so it does not jump.
         const y = world.ship.y * H / C.height, x = world.ship.x * W / C.width;
         const inside = at => x < 578 + 60 && y > at - 34 && y < at + h + 34;
-        if (!low && inside(top)) low = true;
-        else if (low && inside(bottom)) low = false;
+        const weight = at => (inside(at) ? 1000 : 0) + crowd(world, at, h);
+        const here = weight(low ? bottom : top), there = weight(low ? top : bottom);
+        if (fresh) {
+          if (there < here) low = !low;
+        } else if (!moved && (here >= 1000 && there < 1000 || here - there >= 6)) {
+          low = !low;
+          moved = line !== undefined;
+        }
       }
       return low ? bottom : top;
     }
@@ -191,12 +255,13 @@
       const x = 8, w = 570;
       const lines = SL.story.wrap(current.text, 27);
       const h = Math.max(84, 36 + lines.length * 27);
-      const y = radioPlace(world, h, hint);
+      const y = radioPlace(world, h, hint, current);
       const behind = world && [world.ship, ...world.enemies, ...world.bullets]
         // Things on the field are placed in field pixels; the box is in text pixels.
         .some(o => o.x * W / C.width < x + w + 20 && o.y * H / C.height < y + h + 16 && o.y * H / C.height > y - 16);
       // The box thins out so the fight shows through; the words stay readable.
-      ctx.globalAlpha = behind ? 0.3 : 0.88;
+      // Against the bright sky of Solm it keeps a little more, so the words can be read.
+      ctx.globalAlpha = !behind ? 0.88 : world && SL.sun.active(world) ? 0.45 : 0.18;
       gfx.rect(ctx, x, y, w, h, R.night[1]);
       gfx.rect(ctx, x, y, w, 2, R.teal[3]);
       gfx.rect(ctx, x, y + h - 2, w, 2, R.teal[2]);
@@ -253,6 +318,16 @@
         for (let i = 0; i < 20; i++) gfx.rect(ctx, x + 4 + i * 16, y + 30, 12, 6 + (i * 7) % 12, R.hull[3]);
         for (let i = 0; i < 16; i++) gfx.rect(ctx, x + 6 + i * 20, y + 144 - (i * 29) % 34, 14, 2 + (i * 29) % 34, R.deep[3]);
         gfx.disc(ctx, x + 256, y + 92, 20, R.olive[3]);
+      } else if (kind === 'dunes') {
+        gfx.rect(ctx, x + 4, y + 4, 312, 142, R.blue[4]);
+        gfx.disc(ctx, x + 270, y + 30, 14, R.gold[6]);
+        for (let i = 0; i < 6; i++) gfx.disc(ctx, x + 40 + i * 48, y + 150 - (i * 17) % 22, 34, i % 2 ? R.hull[5] : R.hull[6]);
+        gfx.rect(ctx, x + 4, y + 132, 312, 14, R.hull[6]);
+        for (const [dx, tone] of [[70, R.red[4]], [96, R.teal[4]], [122, R.orange[5]]]) {
+          for (let k = 0; k < 18; k += 3) gfx.rect(ctx, x + dx - k / 2 - 3, y + 96 + k, k + 6, 3, tone);
+        }
+        gfx.rect(ctx, x + 252, y + 66, 14, 66, R.rust[3]);
+        gfx.disc(ctx, x + 259, y + 62, 11, R.gold[4]);
       } else if (kind === 'fleet') {
         for (let i = 0; i < 26; i++) gfx.disc(ctx, x + 70 + (i * 29) % 90, y + 14 + (i * 53) % 122, 2 + i % 4, R.rust[3 + i % 2]);
         for (const [dx, dy, w] of [[180, 30, 46], [196, 112, 58], [228, 56, 74]]) {
@@ -411,11 +486,33 @@
       }
     }
 
+    // Solm after noon: a gentle sun, cloth raised over every street and water carried.
+    function freedDunes(t) {
+      for (let i = 0; i < 16; i++) gfx.rect(ctx, 0, i * 26, W, 26, i < 4 ? R.violet[3 + (i >> 1)] : i < 9 ? R.blue[Math.min(5, i - 2)] : R.gold[4]);
+      gfx.glow(ctx, 720, 130 + Math.min(110, t / 5), 60, R.gold[5]);
+      gfx.disc(ctx, 720, 130 + Math.min(110, t / 5), 28, R.gold[6]);
+      for (let i = 0; i < 8; i++) gfx.disc(ctx, i * 140 + 30, 430 - (i * 31) % 40, 110, i % 2 ? R.hull[5] : R.hull[6]);
+      gfx.rect(ctx, 0, 350, W, 42, R.hull[6]);
+      const cloth = [R.red[4], R.teal[4], R.orange[5], R.violet[5]];
+      for (let i = 0; i < 12; i++) {
+        const x = 30 + i * 80 + (i * 37) % 30, h = 40 + (i * 23) % 36, up = Math.min(h, Math.max(0, (t - i * 14) / 2));
+        gfx.rect(ctx, x - 1, 356 - h, 3, h, R.rust[2]);
+        for (let k = 0; k < up; k += 4) gfx.rect(ctx, x - k * 0.8, 356 - h + k, k * 1.6 + 4, 4, cloth[i % 4]);
+      }
+      // People walking out into the open.
+      for (let i = 0; i < 14; i++) {
+        const x = (i * 71 + t * (0.3 + i % 3 * 0.1)) % W, y = 366 + i % 3 * 8;
+        gfx.rect(ctx, x, y - 14, 6, 14, R.night[1]);
+        gfx.disc(ctx, x + 3, y - 18, 4, R.night[1]);
+      }
+    }
+
     function victory(mission, t, lines, time, script) {
       const kind = SL.story.MISSIONS[mission].art;
       if (kind === 'orbit') freedOrbit(t);
       else if (kind === 'fleet') freedFleet(t);
       else if (kind === 'deep') freedSea(t);
+      else if (kind === 'dunes') freedDunes(t);
       else freedCamp(t);
       ctx.globalAlpha = 0.82;
       gfx.rect(ctx, 0, 392, W, H - 392, R.night[0]);

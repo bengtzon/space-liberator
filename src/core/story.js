@@ -8,7 +8,8 @@
     zhurr: { name: 'AUTARCH ZHURR', pitch: 150 },
     kest: { name: 'KEST', pitch: 430 },
     tavi: { name: 'TAVI ORRO', pitch: 540 },
-    sill: { name: 'MATRON SILL', pitch: 260 }
+    sill: { name: 'MATRON SILL', pitch: 260 },
+    vesk: { name: 'PROPRIETOR VESK', pitch: 340 }
   };
 
   // Radio lines: id -> list of [who, text]. Keep them short.
@@ -94,7 +95,35 @@
     m6_shelves: [['kest', 'Rows of empty jars. Where did they go?']],
     m6_cantor: [['mira', 'The conductor! Aim high, at the head.']],
     m6_clock: [['kest', 'Clockwork. I could sell this. I will not.']],
-    m6_nave: [['sill', 'Walk, do not run, in the nave, dear.']]
+    m6_nave: [['sill', 'Walk, do not run, in the nave, dear.']],
+    m7_ray: [['kest', 'Sand rays. See the sand boil? Then they jump.']],
+    m7_sun: [['mira', 'Sun and foes at once. Cool down between fights.']],
+    m7_town: [['vesk', 'Fine cloth, fair prices. No refunds at noon.']],
+    m7_sail: [['kest', 'Rolled sails. Shoot one and it opens. Free shade!']],
+    m7_parasol: [['mira', 'Parasol guards. Shade below them, until you shoot them.']],
+    m7_crawler: [['mira', 'A walking tent! Hit the lantern under the cloth.']],
+    m7_mirrors: [['kest', 'Mirror towers. A dotted line comes first. Move, or hide.']],
+    m7_cart: [['kest', 'Shade carts roll when you shoot them. Old trick.']],
+    m7_barge: [['mira', 'A cargo barge overhead. Ride its shadow.']],
+    m7_meter: [['mira', 'A shade meter, ticking. Break it open.']],
+    m7_meter_got: [['kest', 'Those hours go back to the tents. Good.']],
+    m7_meter_missed: [['kest', 'That one keeps on ticking.']],
+    m7_yard: [['vesk', 'The meter yard. Please take a number.']],
+    m8_turned: [['mira', 'The mirror is ours! Its beam goes for them.']],
+    m8_lens: [['kest', 'Lens flies pour the sun straight down. Get under cloth.']],
+    m8_roller: [['kest', 'Collectors. They roll up your shade. Stop them.']],
+    m8_barge: [['mira', 'A lens barge. Hit the glass at its bow.']],
+    m8_dunes: [['vesk', 'Kest! Still my best seller. I kept your old apron.']],
+    m8_ledger: [['mira', 'A debt book in an iron case. Turn a mirror on it.']],
+    m8_ledger_got: [['kest', 'Ash. Nobody owes that any more.']],
+    m8_ledger_missed: [['kest', 'That debt still stands. For now.']],
+    m8_well: [['vesk', 'The Sun Well. Admission by the second.']],
+    coach_heat_1: [['mira', 'You are overheating. Find shade to fire fast again.']],
+    coach_heat_2: [['kest', 'Hot ship, slow guns. Tuck under a cloth for a bit.']],
+    coach_meter_1: [['mira', 'That meter will break. Put your shots into it.']],
+    coach_meter_2: [['kest', 'Break the meter, then fly into what drops out.']],
+    coach_ledger_1: [['mira', 'Shoot the mirror, not the case. The beam burns it.']],
+    coach_ledger_2: [['kest', 'Turn a mirror near the debt book. It does the rest.']]
   };
 
   // Messages that stop the game: id -> list of [who, text]. A few per mission, each in
@@ -116,6 +145,10 @@
     m5_boss: [['sill', 'My roots are very old, dear. Wipe your feet.'], ['tavi', 'Buds first. Then the sacs. Then its heart.']],
     m6_start: [['mira', 'The vault is open. Listen for the beat.'], ['tavi', 'Whatever will shoot blinks one beat before.']],
     m6_boss: [['sill', 'Sit down. It is time for your lesson.'], ['mira', 'Pipes first. Leave the rows she marks.']],
+    m7_start: [['mira', 'See that big tent? Fly into its shade and cool off.'], ['mira', 'Your heat gauge is on the bottom row. Watch it.']],
+    m7_boss: [['vesk', 'My tally tower. It has counted every minute you owe.'], ['mira', 'Mirrors first. Rest under the cloths between shots.']],
+    m8_start: [['kest', 'Palewater. My street is under that dune.'], ['kest', 'Shoot the turning mirror. Make it work for us.']],
+    m8_boss: [['vesk', 'Sit in my shade? That is extra.'], ['kest', 'His spokes first. Then turn his own mirrors on him.']],
     mod_orbiter: [['mira', 'You have an ORBITER. It circles you, bites, and stops shots.'], ['mira', 'Press {module}: CLOSE protects you, WIDE reaches further.']],
     mod_aegis: [['mira', 'That is an AEGIS shield. It stops shots dead.'], ['mira', 'Press {module}: FRONT for what comes at you, REAR for raiders.']],
     mod_hunter: [['mira', 'A HUNTER. It flies off and shoots on its own.'], ['mira', 'Press {module}: HUNT sends it out, FOLLOW keeps it by you.']]
@@ -263,8 +296,58 @@
         ['mira', 'Half these shelves are empty. Shipped to Solm, as shade.'],
         ['kest', 'Solm. That bill she is holding has my name on it.']
       ],
-      ending: 'TO BE CONTINUED', nextTime: 'NEXT TIME: THE SANDS OF SOLM',
       winTitle: 'VEYRA SINGS', anthem: true
+    },
+    {
+      title: 'THE HOURLY SHADE',
+      place: 'SOLM, THE WHITE DUNES',
+      world: 'solm', art: 'dunes',
+      briefing: [
+        ['mira', 'Solm: one sun, no clouds. Here shade is sold by the hour.'],
+        ['vesk', 'Welcome! The first minute of shade is free. Just the first.'],
+        ['kest', 'He sent me a bill. I will frame it. Maybe pay it in jokes.']
+      ],
+      notes: [
+        ['mira', 'In the sun your ship heats up. In shade it cools fast.'],
+        ['mira', 'Too hot, and your guns slow down until you have cooled.']
+      ],
+      objective: 'CROSS THE TENT TOWNS AND TOPPLE THE TALLY TOWER',
+      bonus: 'BONUS: BREAK OPEN THE THREE SHADE METERS',
+      goal: 'meters', goalName: 'METERS BROKEN', goalTotal: 3,
+      outro: [
+        ['mira', 'The tower is down. People are walking out into the shade.'],
+        ['vesk', 'An old tent woman says she knows that voice. Free of charge.'],
+        ['mira', 'Kest? How does she know you?'],
+        ['kest', 'Because I was born here. Under that very cloth.']
+      ]
+    },
+    {
+      title: 'THE MIRROR DUNES',
+      place: 'SOLM, PALEWATER AND THE SUN WELL',
+      world: 'solm', art: 'dunes',
+      briefing: [
+        ['kest', 'No joke. As a boy I sold shade here for Vesk.'],
+        ['kest', 'Who could not pay, I rolled up their cloth. At noon.'],
+        ['kest', 'Now I fly in front. If you will still have me.']
+      ],
+      notes: [
+        ['kest', 'Shoot a turning mirror. For a while its beam is ours.'],
+        ['mira', 'Three debt books are locked away. Only a mirror burns them.']
+      ],
+      objective: 'REACH THE SUN WELL AND UNSEAT PROPRIETOR VESK',
+      bonus: 'BONUS: BURN THE THREE DEBT BOOKS',
+      goal: 'ledgers', goalName: 'DEBTS BURNED', goalTotal: 3,
+      outro: [
+        ['vesk', 'My chair! My umbrella! Name your price, anyone!'],
+        ['mira', 'The sun is fading. It was never this strong.'],
+        ['mira', 'The Crown had mirrors up there, feeding it.'],
+        ['kest', 'I am staying. Not for pay. Somebody has to carry water.'],
+        ['mira', 'His book is kept in hours, sent to Horol.'],
+        ['mira', 'Skylark is in it. Dated two years before the war.'],
+        ['mira', '...And I know that handwriting.']
+      ],
+      ending: 'TO BE CONTINUED', nextTime: 'NEXT TIME: THE CLOCKS OF HOROL',
+      winTitle: 'SOLM IS FREE', anthem: true
     }
   ];
 
@@ -274,7 +357,7 @@
   const WORLDS = [
     world('orune', 'ORUNE', 'AUTARCH ZHURR', ['blue', 'green'], [0, 1, 2]),
     world('veyra', 'VEYRA', 'MATRON SILL', ['cyan', 'teal'], [3, 4, 5]),
-    world('solm', 'SOLM', 'PROPRIETOR VESK', ['gold', 'rust'], [], ['THE HOURLY SHADE', 'THE MIRROR DUNES']),
+    world('solm', 'SOLM', 'PROPRIETOR VESK', ['gold', 'rust'], [6, 7]),
     world('horol', 'HOROL', 'DIRECTOR QUILL', ['orange', 'gun'], [], ['THE MINUTE MARKET', 'THE GREAT LEDGER']),
     world('cindra', 'CINDRA', 'BARON GRUDD', ['red', 'smoke'], [], ['THE GLOW MINES', 'THE CROWN FORGE']),
     world('windfall', 'WINDFALL', 'CHAIRMAN BELLOWS', ['hull', 'violet'], [], ['RENT DAY', 'THE LAST BREATH']),
@@ -388,6 +471,43 @@
     };
   }
 
+  // The hint at the bottom of the field. A new one waits until the one shown has had its
+  // time, and is dropped if it no longer applies when its turn comes.
+  // about: { foe: true } while a mid boss is unbeaten, { boss: phase } in that phase.
+  const HINT_GAP = 30, HINT_PATIENCE = 900;
+  function stale(about, world) {
+    if (!about || !world) return false;
+    if (about.foe) return !!world.midDown || !!world.boss;
+    return !!world.won || !!world.boss && (world.boss.phase !== about.boss || world.boss.dying > 0);
+  }
+  function createHints() {
+    let queue = [], current = null, free = 0;
+    return {
+      push(text, steps, clock, about) {
+        if (current && current.text === text && clock < current.until || queue.some(h => h.text === text)) return;
+        queue.push({ text, steps, about, asked: clock });
+      },
+      // Once per step. Returns the hint to show, or null.
+      step(clock, world) {
+        if (current && clock >= current.until) {
+          current = null;
+          free = clock + HINT_GAP;
+        }
+        while (!current && queue.length && clock >= free) {
+          const next = queue.shift();
+          if (clock - next.asked > HINT_PATIENCE || stale(next.about, world)) continue;
+          current = { text: next.text, until: clock + next.steps };
+        }
+        return current;
+      },
+      clear() {
+        queue = [];
+        current = null;
+        free = 0;
+      }
+    };
+  }
+
   // Names the keys in a text, so that a change of keys shows at once.
   const fill = (text, settings) => text.replace(/\{(\w+)\}/g, (m, action) => SL.keys.name(settings.keys[action]));
   const filled = (lines, settings) => lines.map(([who, text]) => [who, fill(text, settings)]);
@@ -400,5 +520,5 @@
     return m.kestSaved ? m.outro.concat([kestSaved ? m.kestSaved : m.kestAlone]) : m.outro;
   }
 
-  SL.story = { PEOPLE, RADIO, BRIEFS, MISSIONS, WORLDS, firstNumber, wrap, sentences, createRadio, fill, briefingLines, briefLines, outroLines };
+  SL.story = { PEOPLE, RADIO, BRIEFS, MISSIONS, WORLDS, firstNumber, wrap, sentences, createRadio, createHints, fill, briefingLines, briefLines, outroLines };
 })(globalThis.SL || (globalThis.SL = {}));

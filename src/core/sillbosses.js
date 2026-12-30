@@ -9,10 +9,12 @@
   const WARN = 60;
 
   // def: { id, name, lines, tips, radius, rewards, parts, place, attack }.
+  // def may also name a `speaker` and have `arena(world, b)`, run every step of the fight.
   function makeBoss(def) {
+    const speaker = def.speaker || 'sill';
     function say(world, key) {
       world.boss.taunt = { text: def.lines[key], until: world.time + 210 };
-      W().emit(world, 'speech', { who: 'sill', text: def.lines[key] });
+      W().emit(world, 'speech', { who: speaker, text: def.lines[key] });
     }
 
     function place(world) {
@@ -31,6 +33,7 @@
       const b = world.boss;
       if (b.parts.some(p => p.phase === b.phase && p.hp > 0)) return;
       W().compact(world.bullets, () => false);
+      if (world.beams) world.beams.length = 0;
       b.marks.length = 0;
       if (b.phase < 3) {
         b.phase++;
@@ -67,10 +70,14 @@
 
     function start(world, phase) {
       const gone = world.level.broken = world.level.broken || {};
-      const parts = def.parts.map(([id, w, h, hp, owner]) =>
-        ({ id, x: C.width + 300, y: CY, w, h, hp: gone[id] ? 0 : hp, maxHp: hp, flash: 0, phase: owner }));
+      // Some bosses go easier on a ship that has nothing but its basic gun.
+      const bare = !!def.bare && !world.weapon;
+      const parts = def.parts.map(([id, w, h, full, owner]) => {
+        const hp = bare ? Math.ceil(full * def.bare) : full;
+        return { id, x: C.width + 300, y: CY, w, h, hp: gone[id] ? 0 : hp, maxHp: hp, flash: 0, phase: owner };
+      });
       world.boss = {
-        impl: def.id, phase: phase || 1, t: 0, pause: 0, dying: 0, entering: true,
+        impl: def.id, bare, phase: phase || 1, t: 0, pause: 0, dying: 0, entering: true,
         x: C.width + 220, y: CY, limit: C.width, taunt: null, marks: [], parts
       };
       place(world);
@@ -82,6 +89,8 @@
     function update(world) {
       const b = world.boss;
       for (const p of b.parts) if (p.flash > 0) p.flash--;
+      // The shade of an arena is there for the whole fight, also while the boss enters.
+      if (def.arena && !b.dying) def.arena(world, b);
       if (b.dying) {
         b.dying++;
         if (b.dying % 8 === 0) {
@@ -171,7 +180,9 @@
     }
 
     const boss = {
-      NAME: def.name, SPEAKER: 'sill', LINES: def.lines, TIPS: def.tips, RADIUS: def.radius, WARN,
+      NAME: def.name, SPEAKER: speaker, LINES: def.lines, TIPS: def.tips, RADIUS: def.radius, WARN,
+      // A turned sunbeam on one of the parts.
+      burn: (world, p, amount) => hitPart(world, p, amount, p.x, p.y),
       start, update, targets, hitBy, bomb, contact, touches, threatens, info,
       tip: world => def.tips[world.boss.phase],
       broken: world => Object.keys(world.level.broken).length
@@ -180,6 +191,8 @@
     SL.bosses[def.id] = boss;
     return boss;
   }
+
+  SL.makeBoss = makeBoss;
 
   const clampY = y => W().clamp(y, C.play.top + 24, C.play.bottom - 24);
 
@@ -260,7 +273,7 @@
   // bellows send walls of notes with a way through. Phase 3: Matron Sill's pulpit.
   const BEAT = 48;
   SL.organ = makeBoss({
-    id: 'organ', name: 'THE IRON ORGAN', radius: 110,
+    id: 'organ', name: 'THE IRON ORGAN', radius: 110, bare: 0.72,
     rewards: [3000, 6000, 40000],
     lines: {
       1: 'SIT DOWN, DEAR. THE RECITAL IS MINE.',
@@ -289,26 +302,27 @@
     },
     attack(world, b, mark) {
       const ship = world.ship;
-      if (b.phase === 1 && b.t % (BEAT * 2) === BEAT) {
+      // Against the basic gun it plays one pipe at a time, and slower.
+      if (b.phase === 1 && b.t % (BEAT * (b.bare ? 3 : 2)) === BEAT) {
         const live = b.parts.filter(p => p.phase === 1 && p.hp > 0);
         if (!live.length) return;
         const nearest = live.reduce((a, p) => Math.abs(p.y - ship.y) < Math.abs(a.y - ship.y) ? p : a);
         const other = live[Math.floor(world.rng() * live.length)];
-        for (const p of nearest === other ? [nearest] : [nearest, other]) {
-          mark(world, p.x - 30, p.y, [0, 1, 2, 3].map(k => [p.x - 40 + k * 28, p.y, -3.8, 0]));
+        for (const p of b.bare || nearest === other ? [nearest] : [nearest, other]) {
+          mark(world, p.x - 30, p.y, (b.bare ? [0, 1, 2] : [0, 1, 2, 3]).map(k => [p.x - 40 + k * 28, p.y, b.bare ? -3.2 : -3.8, 0]));
         }
       }
-      if (b.phase === 2 && b.t % (BEAT * 4) === BEAT) {
+      if (b.phase === 2 && b.t % (BEAT * (b.bare ? 5 : 4)) === BEAT) {
         const gap = W().clamp(ship.y + (world.rng() < 0.5 ? -110 : 110), C.play.top + 90, C.play.bottom - 90);
         const x = b.x - 190, shots = [];
         for (let y = C.play.top + 20; y < C.play.bottom - 10; y += 46) {
-          if (Math.abs(y - gap) > 62) shots.push([x, y, -2.3, 0]);
+          if (Math.abs(y - gap) > (b.bare ? 74 : 62)) shots.push([x, y, b.bare ? -2 : -2.3, 0]);
         }
         mark(world, x, gap, shots);
       }
       if (b.phase === 3) {
         const p = b.parts[7];
-        if (b.t % (BEAT * 3) === BEAT) {
+        if (b.t % (BEAT * (b.bare ? 4 : 3)) === BEAT) {
           const x = p.x - 30, y = p.y, shots = [];
           const to = Math.atan2(ship.y - y, ship.x - x);
           const hole = to + (world.rng() < 0.5 ? 0.3 : -0.3);

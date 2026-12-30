@@ -159,10 +159,15 @@
       aimPoints(e) { return [{ x: e.x - 60, y: e.y }]; },
       blocks(e, source) {
         if (!source || source.kind === 'bomb') return false;
-        return source.y === undefined || Math.abs(source.y - e.y) > 30;
+        return source.y === undefined || Math.abs(source.y - e.y) > (e.bare ? 40 : 30);
       },
       update(world, e) {
-        if (e.mode === undefined) e.mode = 'enter';
+        // With nothing but the basic gun the machine is a gentler one.
+        if (e.mode === undefined) {
+          e.mode = 'enter';
+          e.bare = !world.weapon;
+          if (e.bare) e.hp = e.maxHp = Math.min(e.hp, 130);
+        }
         if (e.mode === 'enter') {
           e.x -= 2.4;
           if (e.x <= C.width - 150) {
@@ -177,7 +182,8 @@
         if (t === PRUNER.warn - 55) W().emit(world, 'telegraph', { x: e.x - 90, y: e.y });
         if (t === PRUNER.warn) W().emit(world, 'claw', { x: e.x, y: e.y });
         if ((t === 30 || t === 290) && E().mayShoot(world, e)) {
-          for (let i = -2; i <= 2; i++) W().aim(world, e.x - 70, e.y, 2.8, i * 0.25);
+          const side = e.bare ? 1 : 2;
+          for (let i = -side; i <= side; i++) W().aim(world, e.x - 70, e.y, e.bare ? 2.7 : 2.8, i * (e.bare ? 0.3 : 0.25));
           W().emit(world, 'enemyShot', { x: e.x, y: e.y });
         }
         if (world.ship.alive && this.threatens(world, e, world.ship.x, world.ship.y, 0)) W().hurtShip(world, 'pruner');
@@ -303,5 +309,5 @@
     }
   });
 
-  Object.assign(E(), { BEAT, CREEPER, PRUNER, METRONOME, CANTOR, blades, weight });
+  Object.assign(E(), { BEAT, CREEPER, PRUNER, METRONOME, CANTOR, blades, weight, cage, midDrops });
 })(globalThis.SL || (globalThis.SL = {}));

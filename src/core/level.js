@@ -120,7 +120,17 @@
       // A block that shakes, then falls. x is where it hangs, y its centre.
       fall: (s, t, y, w, h) => data.falls.push({ x: at(s, t) + C.width + 30, y: fitY(y), w: w || 64, h: h || 48 }),
       wind: (s, t, push, seconds) => event(s, t, w => SL.hazards.wind(w, push, seconds)),
-      lightning: (s, t, dx) => event(s, t, w => SL.hazards.lightning(w, dx))
+      lightning: (s, t, dx) => event(s, t, w => SL.hazards.lightning(w, dx)),
+      // Shade that stands on the ground and comes into view: a dune or a great tent.
+      // y is its top and h how far down it reaches.
+      // `ahead` brings it that far into view already, for the start of a mission.
+      shade: (s, t, kind, y, width, h, ahead) => {
+        const x = at(s, t) + C.width + 30 + width / 2 - (ahead || 0);
+        event(s, t, w => SL.sun.shade(w, { kind, y: fitY(y), w: width, h: h * STRETCH, worldX: x, x: x - w.scrollX }));
+      },
+      // A great ship passing overhead, with its shadow.
+      barge: (s, t, width) => event(s, t, w => SL.sun.shade(w,
+        { kind: 'barge', y: C.play.top + 44, w: width, h: C.play.bottom - C.play.top - 44, x: C.width + width / 2, vx: -1.1 }))
     };
   }
 
@@ -303,7 +313,7 @@
       if (!world.ship.alive) continue;
       e.fought = (e.fought || 0) + 1;
       // A long fight gets a word on what to shoot at, and again later.
-      if (e.fought >= NUDGE_AFTER && (e.fought - NUDGE_AFTER) % NUDGE_AGAIN === 0) SL.world.emit(world, 'tip', { text: def.tip });
+      if (e.fought >= NUDGE_AFTER && (e.fought - NUDGE_AFTER) % NUDGE_AGAIN === 0) SL.world.emit(world, 'tip', { text: def.tip, about: { foe: true } });
     }
     world.scrollX = Math.min(data.BOSS_X, world.scrollX + speed(world));
 

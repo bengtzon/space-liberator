@@ -31,7 +31,17 @@
       p.set(x, 1, ramp[7]);
       p.set(x, 2, ramp[5]);
     }
-    if (theme.city) {
+    if (theme.sand) {
+      // Soft ripples in pale sand.
+      for (let y = 12; y < DEPTH; y += 19) {
+        for (let x = 0; x < 32; x++) {
+          const wob = Math.round(Math.sin((x + variant * 11 + y) / 32 * Math.PI * 2) * 3);
+          p.set(x, y + wob, ramp[4]);
+          p.set(x, y + wob + 1, ramp[7]);
+        }
+        p.set(4 + (y * 7 + variant * 13) % 24, y + 9, R[theme.trim][5]);
+      }
+    } else if (theme.city) {
       // Buildings: rows of windows, some still lit.
       for (let y = 12; y < DEPTH - 16; y += 22) {
         for (let x = 4; x < 28; x += 12) {

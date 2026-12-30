@@ -32,8 +32,10 @@
     const reach = (speed + Math.abs(world.current) + 1) * far;
     return {
       bullets: world.bullets.filter(b => Math.abs(b.x - ship.x) <= Math.abs(b.vx) * far + reach + 13),
-      enemies: world.enemies.filter(e => e.type === 'vent' || e.type === 'eel' || e.type === 'dredger' || e.type === 'cannon' ||
-        e.type === 'foreman' || SL.enemies.types[e.type].threatens || Math.abs(e.x - ship.x) <= Math.abs(velocity(e).vx) * far + reach + e.w / 2 + 16)
+      // What only gives shade can be flown through.
+      enemies: world.enemies.filter(e => !SL.enemies.types[e.type].harmless && (e.type === 'vent' || e.type === 'eel' || e.type === 'dredger' ||
+        e.type === 'cannon' || e.type === 'foreman' || SL.enemies.types[e.type].threatens ||
+        Math.abs(e.x - ship.x) <= Math.abs(velocity(e).vx) * far + reach + e.w / 2 + 16))
     };
   }
 
@@ -77,6 +79,7 @@
       }
       if (world.boss && SL.world.bossOf(world).threatens(world, x, y, t)) total += weight * 2;
       if (world.hazards && SL.hazards.threatens(world, x, t)) total += weight * 3;
+      if (world.beams && world.beams.length && SL.sun.threatens(world, x, y, t)) total += weight * 2;
     }
     return total;
   }
@@ -114,6 +117,12 @@
       if (e.type === 'foreman') y = e.y + SL.enemies.FOREMAN.coreY;
       if (e.type === 'stormcaller') y = e.y + SL.enemies.ENGINES.y[ship.y < e.y ? 0 : 1];
       if (SL.enemies.types[e.type].ghost || e.type === 'clam' && !e.open) continue;
+      // A mirror that can be turned is worth a shot; other things of shade are not.
+      if (e.type === 'turnmirror') {
+        if (!e.turned && !e.rest) consider(e.x, e.y, 120);
+        continue;
+      }
+      if (SL.enemies.types[e.type].harmless || e.type === 'debtbook') continue;
       if (e.type === 'dredger') {
         consider(e.x - 50, e.y + SL.enemies.DREDGER.cabY, 240);
         continue;
@@ -136,6 +145,25 @@
     return best;
   }
 
+  function shadeSpot(world) {
+    const ship = world.ship, limit = SL.world.maxX(world);
+    let best = null, far = Infinity;
+    for (const s of world.shades || []) {
+      // Where the shade is widest within reach, a little ahead of its trailing edge.
+      const x = SL.world.clamp(s.x, C.ship.halfW + 30, limit);
+      if (Math.abs(x - s.x) > s.w / 2 - 20) continue;
+      // Well clear of the ground, which the shade reaches down to.
+      const low = Math.min(s.y + s.h - 40, C.play.bottom - 130);
+      const y = SL.world.clamp(ship.y, s.y + 24, Math.max(s.y + 24, low));
+      const d = Math.abs(x - ship.x) + Math.abs(y - ship.y);
+      if (d < far) {
+        far = d;
+        best = { x, y, item: true };
+      }
+    }
+    return best;
+  }
+
   // opts: reaction (steps between decisions), noise (chance of a wrong move),
   // aimOnly (never uses bomb or module).
   function createBot(opts) {
@@ -150,8 +178,17 @@
       } else {
         bot.wait = opts.reaction || 0;
         const speed = SL.world.shipSpeed(world);
-        const target = chooseTarget(world);
-        const wantY = target ? target.y : (world.level ? SL.level.freeY(world, ship.x + 120, ship.y) : MID + Math.sin(time / 60) * 100);
+        // A hot ship goes to the nearest shade and stays a while.
+        if (world.overheated || world.heat > 0.75) bot.cooling = true;
+        else if (!(world.heat > 0.2)) bot.cooling = false;
+        const target = bot.cooling && shadeSpot(world) || chooseTarget(world);
+        let wantY = target ? target.y : (world.level ? SL.level.freeY(world, ship.x + 120, ship.y) : MID + Math.sin(time / 60) * 100);
+        // Much on Solm stands on the ground: it is shot from above the dunes, not flown into.
+        if (SL.sun && SL.sun.active(world)) {
+          const at = ship.x + world.scrollX;
+          const rise = Math.max(...[0, 60, 130].map(d => SL.level.floorAt(at + d, world.level.data)));
+          wantY = Math.min(wantY, C.play.bottom - rise - 26);
+        }
         const wantX = target && target.item ? target.x : C.width * 0.19 + Math.sin(time / 110) * C.width * 0.06;
         let best = null, bestCost = Infinity;
         const around = near(world, speed);

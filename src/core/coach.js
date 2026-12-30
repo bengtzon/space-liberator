@@ -22,7 +22,11 @@
     transmitter: { at: [60 * 3, 60 * 12], done: w => w.goals.transmitters, when: w => enemy(w, 'transmitter') },
     clam: { at: [60 * 4, 60 * 16], done: w => w.goals.pearls, when: w => enemy(w, 'clam') },
     cage: { at: [60 * 4, 60 * 16], done: w => w.goals.songs, when: w => enemy(w, 'fishcage') },
-    jar: { at: [60 * 4, 60 * 16], done: w => w.goals.voices, when: w => enemy(w, 'voicejar') }
+    jar: { at: [60 * 4, 60 * 16], done: w => w.goals.voices, when: w => enemy(w, 'voicejar') },
+    meter: { at: [60 * 4, 60 * 16], done: w => w.goals.meters, when: w => enemy(w, 'shademeter') },
+    ledger: { at: [60 * 4, 60 * 16], done: w => w.goals.ledgers, when: w => enemy(w, 'debtbook') },
+    // Said while the guns are slow with heat, the first time at once.
+    heat: { at: [1, 60 * 12], when: w => !!w.overheated }
   };
 
   function say(world, tip) {

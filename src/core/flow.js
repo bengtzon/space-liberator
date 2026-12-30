@@ -38,8 +38,26 @@
     play({ mission: 4, section: 0, seconds: 16, weapon: 'laser', weaponLevel: 3, module: 'hunter' }),
     story(4),
     play({ mission: 5, section: 0, seconds: 18, weapon: 'missile', weaponLevel: 3, module: 'aegis' }),
-    story(5)
+    story(5),
+    play({ mission: 6, section: 0, seconds: 20, weapon: 'spread', weaponLevel: 3, module: 'orbiter' }),
+    story(6),
+    play({ mission: 7, section: 0, seconds: 30, weapon: 'laser', weaponLevel: 3, module: 'hunter' }),
+    story(7)
   ];
+
+  // The demo tells and shows no more than the player has come to: no briefing and no boss
+  // of a mission further on.
+  function hidden(flow, scene) {
+    const reached = flow.progress.reached;
+    if (scene.phase === 'story') return scene.mission > reached;
+    return scene.phase === 'play' && !!scene.opts.bossPhase && (scene.opts.mission || 0) > reached;
+  }
+
+  // In a mission not yet reached the demo leaves before a boss of any size comes in.
+  function tooFar(flow, world) {
+    return !!world && world.mission > flow.progress.reached &&
+      (!!world.boss || world.enemies.some(e => SL.enemies.types[e.type].title));
+  }
 
   function createFlow(seed, deps) {
     deps = deps || {};
@@ -230,9 +248,11 @@
       SL.world.step(demo.world, demo.bot.decide(demo.world));
       forward(flow, demo.world, true);
     }
-    if (demo.timer >= scene.steps || (demo.world && (demo.world.over || demo.world.won))) {
-      demo.index = (demo.index + 1) % DEMO.length;
-      if (demo.index === 0) demo.round++;
+    if (demo.timer >= scene.steps || (demo.world && (demo.world.over || demo.world.won)) || tooFar(flow, demo.world)) {
+      do {
+        demo.index = (demo.index + 1) % DEMO.length;
+        if (demo.index === 0) demo.round++;
+      } while (hidden(flow, DEMO[demo.index]));
       const next = DEMO[demo.index];
       demo.phase = next.phase;
       demo.timer = 0;

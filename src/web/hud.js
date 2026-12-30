@@ -60,27 +60,44 @@
       if (spare > 5) text(ctx, 'X' + spare, W - 40, 7, R.hull[7]);
     }
 
+    // Where things lie in the bottom row; in the sun it is packed closer to make room for
+    // the heat gauge.
+    const WIDE = { bar: 130, weapon: 232, weaponPips: 322, module: 376, speed: 544, speedPips: 610, auto: 682, shield: 828 };
+    const SUNNY = { bar: 80, weapon: 176, weaponPips: 266, module: 312, speed: 478, speedPips: 542, auto: 604, shield: 882 };
+    const HEAT_X = 664, HEAT_BAR = 140;
+
     function bottom(ctx, world, auto) {
+      const sun = SL.sun.active(world);
+      const at = sun ? SUNNY : WIDE;
       gfx.rect(ctx, 0, BOTTOM + 1, W, C.ui.height - BOTTOM - 1, R.night[1]);
       gfx.rect(ctx, 0, BOTTOM, W, 1, R.steel[3]);
       const y = BOTTOM + 9;
       const charge = world.ship.charge;
       text(ctx, 'CHARGE', 8, y, charge >= 1 ? R.cyan[7] : R.steel[5]);
-      bar(ctx, 82, y - 1, 130, charge, charge >= 1 ? 'hull' : 'cyan');
-      gfx.rect(ctx, 84 + Math.round(130 * C.charge.minRatio), y - 1, 2, 4, R.hull[7]);
+      bar(ctx, 82, y - 1, at.bar, charge, charge >= 1 ? 'hull' : 'cyan');
+      gfx.rect(ctx, 84 + Math.round(at.bar * C.charge.minRatio), y - 1, 2, 4, R.hull[7]);
       if (world.weapon) {
         const c = R[WEAPON_COLORS[world.weapon]];
-        text(ctx, world.weapon.toUpperCase(), 232, y, c[6]);
-        pips(ctx, 322, y, 3, world.weaponLevel, c);
-      } else text(ctx, 'NO WEAPON', 232, y, R.steel[3]);
+        text(ctx, world.weapon.toUpperCase(), at.weapon, y, c[6]);
+        pips(ctx, at.weaponPips, y, 3, world.weaponLevel, c);
+      } else text(ctx, 'NO WEAPON', at.weapon, y, R.steel[3]);
       if (world.module) {
         const mode = MODULE_MODES[world.module.type][world.module.mode];
-        text(ctx, world.module.type.toUpperCase() + ' ' + mode, 376, y, R.orange[6]);
-      } else text(ctx, 'NO MODULE', 376, y, R.steel[3]);
-      text(ctx, 'SPEED', 544, y, R.steel[5]);
-      pips(ctx, 610, y, C.ship.maxSpeedLevel, world.speedLevel, R.orange);
-      text(ctx, auto ? 'AUTO ON' : 'AUTO OFF', 682, y, auto ? R.green[6] : R.steel[4]);
-      if (world.shield) text(ctx, 'SHIELD', 828, y, R.cyan[6]);
+        text(ctx, world.module.type.toUpperCase() + ' ' + mode, at.module, y, R.orange[6]);
+      } else text(ctx, 'NO MODULE', at.module, y, R.steel[3]);
+      text(ctx, 'SPEED', at.speed, y, R.steel[5]);
+      pips(ctx, at.speedPips, y, C.ship.maxSpeedLevel, world.speedLevel, R.orange);
+      const label = sun ? 'AUTO' : auto ? 'AUTO ON' : 'AUTO OFF';
+      text(ctx, label, at.auto, y, auto ? R.green[6] : R.steel[4]);
+      if (sun) {
+        // Red and blinking while the guns are slow; cyan while the ship cools in shade.
+        const hot = world.overheated;
+        const color = hot || world.heat > 0.75 ? 'red' : world.shaded ? 'cyan' : 'orange';
+        text(ctx, hot ? 'HOT!' : 'HEAT', HEAT_X, y, hot && world.time % 20 < 10 ? R.gold[7] : R[color][6]);
+        bar(ctx, HEAT_X + 52, y - 1, HEAT_BAR, world.heat, color);
+        gfx.rect(ctx, HEAT_X + 54 + Math.round(HEAT_BAR * SL.sun.HEAT.ready), y - 1, 2, 4, R.hull[7]);
+      }
+      if (world.shield) text(ctx, 'SHIELD', at.shield, y, R.cyan[6]);
     }
 
     // The boss, or a mid boss on the field.
