@@ -140,6 +140,7 @@
       // Part 4: the silent city, in the dark.
       m.radio(3, 0.5, 'm4_city');
       m.carrier(3, 2, 'weapon', 200);
+      m.carrier(3, 20, 'shield', 270);
       shoal(3, 4, [140, 200, 260]);
       angler(3, 7, 160);
       urchin(3, 9, 250);

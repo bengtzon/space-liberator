@@ -130,7 +130,7 @@
       m.enemy(2, 16, 'walker', 200);
       m.fixed('silo', 2, 19, 1, 15);
       transmitter(2, 23, 'tx2');
-      m.carrier(2, 25, 'shield', 200);
+      m.carrier(2, 25, 'speed', 200);
       m.turret(2, 27, 1);
       bulwark(2, 28, 160);
       wedge(2, 29, 200);

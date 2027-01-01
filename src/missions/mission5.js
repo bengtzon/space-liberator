@@ -138,6 +138,7 @@
       swarm(3, 18, [200, 240, 280, 320, 360]);
       cage(3, 23, 'fish3');
       puffer(3, 25, 200);
+      m.carrier(3, 12, 'bomb', 270);
       creeper(3, 28, -1);
       creeper(3, 31, 1, 60);
       m.carrier(3, 33, 'shield', 270);

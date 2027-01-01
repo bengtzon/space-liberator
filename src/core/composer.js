@@ -207,7 +207,13 @@
     };
     const kicks = list => list.forEach(t => add(bar, 'kick', t, 0.2));
     const snares = list => list.forEach(t => add(bar, 'snare', t, 0.2));
-    if (style === 'ticks') {
+    if (style === 'forge') {
+      // Heavy drums, and a hammer that rings on iron off the beat.
+      kicks(index % 2 ? [0, 0.5, 2, 2.75] : [0, 0.75, 2, 2.5]);
+      snares([1, 3]);
+      hats(0.5, 0.35);
+      for (const t of index % 2 ? [1.5, 3.5] : [1.5, 3, 3.25]) add(bar, 'anvil', t, 0.3, 0, t === 3.25 ? 0.4 : 0.85);
+    } else if (style === 'ticks') {
       hats(1, 0.4);
       if (index % 2 === 0) kicks([0]);
     } else if (style === 'soft') {
@@ -392,6 +398,27 @@
   horol('boss10', 160, 40, 'phrygian', 'intro build rush peak drive rush break peak build rush peak calm build rush rush peak',
     { lead: 'brass', motif: 'lullaby', motifInst: 'voice' });
 
+  // Cindra: slow, low and heavy, with hammers on iron.
+  const forge = (name, bpm, root, scale, form, extra) => {
+    THEMES[name] = Object.assign({ bpm, root, scale, form: form.split(' '), loop: true, lead: 'brass', beat: 'forge' }, extra);
+  };
+  forge('stage49', 92, 38, 'minor', 'intro calm drive calm build drive peak');
+  forge('stage50', 100, 36, 'phrygian', 'drive break drive build peak calm drive', { lead: 'pluck' });
+  forge('stage51', 96, 41, 'harmonic', 'break drive build drive peak calm break peak', { lead: 'voice' });
+  forge('stage52', 108, 35, 'minor', 'intro build drive rush peak break rush peak');
+  forge('stage53', 66, 33, 'phrygian', 'intro calm build build', { lead: 'voice' });
+  forge('stage54', 104, 38, 'phrygian', 'intro drive break drive build peak drive');
+  forge('stage55', 112, 36, 'harmonic', 'drive calm build drive peak break drive peak', { lead: 'pluck' });
+  forge('stage56', 106, 43, 'dorian', 'build drive calm drive build peak rush peak');
+  forge('stage57', 116, 34, 'harmonic', 'intro drive build rush peak break rush peak');
+  forge('stage58', 64, 31, 'minor', 'intro calm build build', { lead: 'voice' });
+  forge('midboss11', 120, 37, 'harmonic', 'build drive rush break drive peak rush drive peak');
+  forge('midboss12', 126, 35, 'phrygian', 'rush build drive peak break rush drive rush peak');
+  forge('boss11', 132, 34, 'harmonic', 'intro build drive peak rush break drive peak build rush peak calm build rush peak',
+    { motif: 'fanfare', motifInst: 'brass' });
+  forge('boss12', 140, 32, 'phrygian', 'intro build rush peak drive rush break peak build rush peak calm build rush rush peak',
+    { motif: 'fanfare', motifInst: 'voice' });
+
   // Cuts a bar of four beats down to seven eighths, and lets every eighth tick.
   function inSeven(bar) {
     const cut = bar.filter(n => n.t < 3.5 && n.inst !== 'hat').map(n => Object.assign({}, n, { len: Math.min(n.len, 3.6 - n.t) }));
@@ -437,9 +464,9 @@
     const world = flow.world;
     if (!world.live) return null;
     // The hymn rises as soon as a boss falls.
-    if (world.boss) return world.boss.dying ? 'anthem' : ['boss', 'boss2', 'boss3', 'boss4', 'boss5', 'boss6', 'boss7', 'boss8', 'boss9', 'boss10'][world.mission] || 'boss';
+    if (world.boss) return world.boss.dying ? 'anthem' : ['boss', 'boss2', 'boss3', 'boss4', 'boss5', 'boss6', 'boss7', 'boss8', 'boss9', 'boss10', 'boss11', 'boss12'][world.mission] || 'boss';
     for (const [type, name] of [['foreman', 'midboss'], ['stormcaller', 'midboss2'], ['broadside', 'midboss3'], ['dredger', 'midboss4'],
-      ['pruner', 'midboss5'], ['cantor', 'midboss6'], ['crawler', 'midboss7'], ['lensbarge', 'midboss8'], ['timeclock', 'midboss9'], ['warden', 'midboss10']]) {
+      ['pruner', 'midboss5'], ['cantor', 'midboss6'], ['crawler', 'midboss7'], ['lensbarge', 'midboss8'], ['timeclock', 'midboss9'], ['warden', 'midboss10'], ['ladle', 'midboss11'], ['steamhammer', 'midboss12']]) {
       if (world.enemies.some(e => e.type === type)) return name;
     }
     return 'stage' + (world.level ? world.level.data.sections[world.level.section].look : 0);

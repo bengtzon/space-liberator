@@ -86,6 +86,9 @@
       events: []
     };
     if (SL.sun) SL.sun.reset(world);
+    // The lava of Cindra and the glow it gives the guns; a level sets them up.
+    world.lava = null;
+    world.glow = 0;
     const carry = opts.carry;
     if (carry) {
       for (const key of CARRIED) world[key] = carry[key];
@@ -456,7 +459,8 @@
     if (!ship.alive) return;
     // Walls push an invulnerable ship out and destroy any other.
     if (solid(world, ship.x, ship.y, C.ship.hitW, C.ship.hitH)) {
-      if (ship.invulnerable === 0 && !world.invincible) hurtShip(world, 'wall');
+      const lava = world.lava && SL.lava.covers(world, ship.y - C.ship.hitH / 2, ship.y + C.ship.hitH / 2);
+      if (ship.invulnerable === 0 && !world.invincible) hurtShip(world, lava ? 'lava' : 'wall');
       if (ship.alive) ship.y = SL.level.freeY(world, ship.x, ship.y);
     }
     if (!ship.alive || ship.invulnerable > 0) return;
@@ -472,7 +476,8 @@
       const def = SL.enemies.types[e.type];
       // Some things are harmless at the moment they appear.
       if (def.ghost || def.harmless || def.harmlessSteps && e.t < def.harmlessSteps) continue;
-      if (overlap(ship.x, ship.y, C.ship.hitW, C.ship.hitH, e.x, e.y, e.w * 0.8, e.h * 0.8)) {
+      // A fall of lava hurts over all of its height.
+      if (overlap(ship.x, ship.y, C.ship.hitW, C.ship.hitH, e.x, e.y, e.w * 0.8, e.h * (def.full ? 1 : 0.8))) {
         if (!def.sturdy && !world.invincible) destroy(world, e, false);
         hurtShip(world, e.type);
         return;
@@ -580,7 +585,9 @@
       if (ship.invulnerable > 0) ship.invulnerable--;
       moveShip(world, input);
       if (world.live) {
+        const fired = world.shots.length;
         handleFire(world, input);
+        if (world.glow > 0) SL.lava.heat(world, fired);
         handleButtons(world, input);
       } else {
         ship.prevFire = !!input.fire;

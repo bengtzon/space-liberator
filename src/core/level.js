@@ -141,6 +141,11 @@
       fall: (s, t, y, w, h) => data.falls.push({ x: at(s, t) + C.width + 30, y: fitY(y), w: w || 64, h: h || 48 }),
       wind: (s, t, push, seconds) => event(s, t, w => SL.hazards.wind(w, push, seconds)),
       lightning: (s, t, dx) => event(s, t, w => SL.hazards.lightning(w, dx)),
+      // The lava of Cindra goes to a new level: h from the bottom (side 1) or top (-1).
+      lava: (s, t, h, side) => {
+        data.surges.push({ x: at(s, t), h, side: side || 1 });
+        event(s, t, w => SL.lava.surge(w, side || 1, h));
+      },
       // Shade that stands on the ground and comes into view: a dune or a great tent.
       // y is its top and h how far down it reaches.
       // `ahead` brings it that far into view already, for the start of a mission.
@@ -157,7 +162,7 @@
   function compile(index) {
     if (compiled[index]) return compiled[index];
     const def = missions[index];
-    const data = { def, index, sections: [], script: [], talk: [], crates: [], gates: [], falls: [], presses: [], belts: [], swings: [] };
+    const data = { def, index, sections: [], script: [], talk: [], crates: [], gates: [], falls: [], presses: [], belts: [], swings: [], surges: [] };
     let total = 0;
     for (const s of def.sections) {
       const speed = s.speed * WIDEN;
@@ -170,6 +175,7 @@
     def.build(writer(data, data.terrain), data);
     data.script.sort((a, b) => a.x - b.x);
     data.talk.sort((a, b) => a.x - b.x);
+    data.surges.sort((a, b) => a.x - b.x);
     // The columns that a crate, a gate or a falling block ever covers.
     data.busy = [];
     const swung = data.swings.map(p => ({ x: p.x - p.len, w: p.len * 2 }));
@@ -248,6 +254,8 @@
       if ((f && bottom > C.play.bottom - f) || (c && top < C.play.top + c)) return true;
       if (data.busy[i]) busy = true;
     }
+    // The lava of Cindra is as hard as the ground.
+    if (data.def.lava && SL.lava.covers(world, top, bottom, ahead)) return true;
     // This is asked very often, and most columns have nothing that moves.
     if (!busy || groundOnly) return false;
     if (SL.clockwork.blocks(data, left, right, top, bottom, time)) return true;
@@ -326,6 +334,7 @@
     if (opts.bossPhase) world.level.section = data.sections.length - 1;
     if (opts.seconds) world.scrollX += opts.seconds * 60 * data.sections[section].speed;
     seek(world, world.scrollX);
+    if (SL.lava) SL.lava.reset(world);
   }
 
   // Back to the last checkpoint. Returns the height to restart at.
@@ -342,6 +351,7 @@
       world.scrollX = level.data.sections[level.section].start;
       seek(world, world.scrollX);
     }
+    if (SL.lava) SL.lava.reset(world);
     return freeY(world, C.ship.startX, C.ship.startY, 40);
   }
 
@@ -360,6 +370,7 @@
     }
     world.scrollX = Math.min(data.BOSS_X, world.scrollX + speed(world));
     SL.clockwork.tick(world);
+    if (SL.lava) SL.lava.tick(world);
 
     const section = sectionAt(world.scrollX, data);
     if (section !== level.section || world.playTime === 1) {

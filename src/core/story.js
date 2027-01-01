@@ -10,7 +10,8 @@
     tavi: { name: 'TAVI ORRO', pitch: 540 },
     sill: { name: 'MATRON SILL', pitch: 260 },
     vesk: { name: 'PROPRIETOR VESK', pitch: 340 },
-    quill: { name: 'DIRECTOR QUILL', pitch: 580 }
+    quill: { name: 'DIRECTOR QUILL', pitch: 580 },
+    grudd: { name: 'BARON GRUDD', pitch: 110 }
   };
 
   // Radio lines: id -> list of [who, text]. Keep them short.
@@ -142,6 +143,28 @@
     m10_sheet: [['mira', 'A filing cabinet. There are names inside. Open it.']],
     m10_sheet_got: [['mira', 'I have the page. Thank you.']],
     m10_sheet_missed: [['mira', 'We left that page behind.']],
+    m12_arm: [['mira', 'A hammer arm. It shakes and blinks before it strikes.'], ['tavi', 'Fly past right after it hits. Then it is slow.']],
+    m11_glow: [['tavi', 'Fly low over the lava, but do not touch it. Your guns will glow.']],
+    m11_glowing: [['tavi', 'Your guns are glowing! Your shots hit harder for a while.']],
+    m11_cart: [['mira', 'Mine carts. Shoot one and it falls. Into the lava is best.']],
+    m11_crawler: [['kest', 'Slag crawlers. They leave hot coals behind. Do not touch.']],
+    m11_bats: [['kest', 'Ash bats. Each one dives at you once.']],
+    m11_cage: [['mira', 'Miners are locked in that cage. Shoot it open.']],
+    m11_cage_got: [['tavi', 'Those miners are free. They are climbing out.']],
+    m11_cage_missed: [['mira', 'We passed a cage. Those miners are still locked in.']],
+    m11_lines: [['grudd', 'You are flying along my cart line. I laid it myself. Mostly.']],
+    m11_dark: [['mira', 'The people here have had no fire of their own for years.'], ['kest', 'Grudd owns everything that glows. Even their stoves.']],
+    m11_ladle: [['mira', 'A giant ladle. Shoot the round door on its front.']],
+    m11_seam: [['grudd', 'You are over my best floor now. Please admire the floor.']],
+    m12_halls: [['grudd', 'My hammers! Twelve strikes a minute. Nobody has better ones.']],
+    m12_tongs: [['kest', 'Flying tongs. They line up with you, then they charge.']],
+    m12_parts: [['mira', 'Look at that part. It has a joint. Guns do not have elbows.'], ['kest', 'So the Crown is not a person. It is a machine.']],
+    m12_hammer: [['mira', 'A steam hammer. Shoot the round gauge on its front.']],
+    m12_lifts: [['tavi', 'A machine can be broken. That is good news to me.'], ['kest', 'A machine does what it is told. Who is telling it?']],
+    m12_grudd: [['grudd', 'What are my parts for? Who cares! Somebody pays me in gold.']],
+    m12_plan: [['mira', 'A drawing chest. Shoot it open. I want that drawing.']],
+    m12_plan_got: [['mira', 'I have the drawing. Thank you.']],
+    m12_plan_missed: [['mira', 'We left a drawing behind.']],
 
     coach_clock_1: [['mira', 'See the white stop clock? Shoot it and the machines stop.']],
     coach_clock_2: [['kest', 'The white stop clock freezes the machines. Very handy. Shoot it.']],
@@ -184,6 +207,11 @@
     m9_boss: [['quill', 'You are entered in my book. Please hold still while I count.'], ['mira', 'This is his counting frame. Shoot the three rows of beads first.']],
     m10_start: [['mira', 'The Great Clock. My mother worked somewhere in there.'], ['kest', 'Then we go in politely. And break things.']],
     m10_boss: [['quill', 'Captain Vale. Your mother sat at the third desk.'], ['mira', 'Shoot the stop clock to hold the wheels. Then shoot what opens.']],
+    m11_start: [['mira', 'See the line on the wall? The lava will climb that high.'], ['tavi', 'Wait for the horn. Then fly up and away from it.']],
+    m11_boss: [['grudd', 'This is my Great Crusher. You may say it is wonderful.'], ['mira', 'Shoot the two big wheels first. And watch the lava.']],
+    m12_start: [['mira', 'We are inside the forge. The lava goes higher here.'], ['kest', 'Look at those hammers. Do not be the thing on the anvil.']],
+    m12_gate: [['tavi', 'A lava gate ahead. It drips before it pours.'], ['tavi', 'Shoot the wheel on the gate. That shuts it for good.']],
+    m12_boss: [['grudd', 'My walking furnace! I made the chair myself. Admire it.'], ['mira', 'Shoot the hammers first. The lava will open the rest.']],
     mod_orbiter: [['mira','You have an ORBITER. It circles you, bites, and stops shots.'], ['mira', 'Press {module}: CLOSE protects you, WIDE reaches further.']],
     mod_aegis: [['mira', 'That is an AEGIS shield. It stops shots dead.'], ['mira', 'Press {module}: FRONT for what comes at you, REAR for raiders.']],
     mod_hunter: [['mira', 'A HUNTER. It flies off and shoots on its own.'], ['mira', 'Press {module}: HUNT sends it out, FOLLOW keeps it by you.']]
@@ -433,8 +461,58 @@
         ['mira', 'One thing was sent on. A copy of the list, to the forges of Cindra.'],
         ['kest', 'Cindra. Where they make the Crown, one piece at a time.']
       ],
-      ending: 'TO BE CONTINUED', nextTime: 'NEXT TIME: THE FORGES OF CINDRA',
       winTitle: 'HOROL IS FREE', anthem: true
+    },
+    {
+      title: 'THE GLOW MINES',
+      place: 'CINDRA, THE MINES OF BARON GRUDD',
+      world: 'cindra', art: 'forge',
+      briefing: [
+        ['mira', 'This is Cindra. Here are the fire mines of Baron Grudd.'],
+        ['mira', 'The copy of the list was sent here. We must find out why.'],
+        ['grudd', 'Welcome to my mines! My rock. My fire. Take a good look.']
+      ],
+      notes: [
+        ['mira', 'Lava kills you, just like rock. A horn sounds before it rises.'],
+        ['tavi', 'Lines on the walls show how high the lava will come.']
+      ],
+      objective: 'CROSS THE MINES AND BREAK THE GREAT CRUSHER',
+      bonus: 'BONUS: FREE THE THREE GROUPS OF MINERS',
+      goal: 'miners', goalName: 'MINER CAGES OPENED', goalTotal: 3,
+      outro: [
+        ['tavi', 'The crusher is scrap. The miners are coming up.'],
+        ['kest', 'Look at this thing they made. It is taller than a house.'],
+        ['mira', 'That is not a part for a gun. It is a part of something huge.'],
+        ['mira', 'The parts are put together in the forge. We go there next.']
+      ]
+    },
+    {
+      title: 'THE CROWN FORGE',
+      place: 'CINDRA, THE GREAT FORGE',
+      world: 'cindra', art: 'forge',
+      briefing: [
+        ['mira', 'This is the great forge. The Crown is made here, part by part.'],
+        ['mira', 'We must stop the forge and beat Grudd. Then the fire is free.'],
+        ['grudd', 'My forge is the best in nine worlds. Do tell me you like it.']
+      ],
+      notes: [
+        ['mira', 'Three chests hold drawings of the Crown. I want those drawings.'],
+        ['tavi', 'Hammer arms shake before they strike. Wait, then fly past.']
+      ],
+      objective: 'CROSS THE FORGE AND BEAT GRUDD IN HIS WALKING FURNACE',
+      bonus: 'BONUS: SAVE THE THREE DRAWINGS',
+      goal: 'plans', goalName: 'DRAWINGS SAVED', goalTotal: 3,
+      outro: [
+        ['mira', 'The forge is quiet. Grudd is locked in his own cellar.'],
+        ['tavi', 'People are lighting their own stoves. The fire is theirs again.'],
+        ['mira', 'Now we know that the Crown is a machine. It is not a person.'],
+        ['kest', 'Someone pays for every part of it. I want to know who.'],
+        ['mira', 'The last load of parts left by air. It went to Windfall.'],
+        ['tavi', 'Windfall? The cities in the clouds, where air costs money?'],
+        ['mira', 'A message just came in. It is Zhurr. He says he knows the way.']
+      ],
+      ending: 'TO BE CONTINUED', nextTime: 'NEXT TIME: THE CITIES OF WINDFALL',
+      winTitle: 'CINDRA IS FREE', anthem: true
     }
   ];
 
@@ -446,7 +524,7 @@
     world('veyra', 'VEYRA', 'MATRON SILL', ['cyan', 'teal'], [3, 4, 5]),
     world('solm', 'SOLM', 'PROPRIETOR VESK', ['gold', 'rust'], [6, 7]),
     world('horol', 'HOROL', 'DIRECTOR QUILL', ['orange', 'gun'], [8, 9]),
-    world('cindra', 'CINDRA', 'BARON GRUDD', ['red', 'smoke'], [], ['THE GLOW MINES', 'THE CROWN FORGE']),
+    world('cindra', 'CINDRA', 'BARON GRUDD', ['red', 'smoke'], [10, 11]),
     world('windfall', 'WINDFALL', 'CHAIRMAN BELLOWS', ['hull', 'violet'], [], ['RENT DAY', 'THE LAST BREATH']),
     world('glassen', 'GLASSEN', 'LADY VAINE', ['violet', 'cyan'], [], ['HALL OF FACES', 'THE FAIREST SKY']),
     world('limbra', 'LIMBRA', 'ARCHIVIST NULL', ['deep', 'olive'], [], ['THE NIGHT SHELVES', 'THE TRUE PAGE']),

@@ -294,6 +294,21 @@
       overheat: v => notes('square', [330, 262, 196], 0.14, 0.13, 0.18 * v),
       cooled: v => notes('triangle', [523, 784], 0.1, 0.12, 0.16 * v),
       mirrorTurned: v => notes('triangle', [880, 1320, 1760], 0.07, 0.1, 0.18 * v),
+      // Cindra: a horn before the lava rises, its rumble, the guns taking heat, a splash,
+      // the hammer on the anvil and lava that pours.
+      lavaWarn: (v, e) => {
+        if (!e.rising) return;
+        for (let i = 0; i < 2; i++) {
+          tone('sawtooth', 196, 196, 0.5, 0.2 * v, i * 0.7);
+          tone('square', 147, 147, 0.5, 0.12 * v, i * 0.7);
+        }
+      },
+      lavaMove: v => { burst(300, 90, 1.1, 0.24 * v); tone('sine', 55, 40, 0.9, 0.2 * v); },
+      glowOn: v => notes('triangle', [440, 659, 880], 0.05, 0.14, 0.16 * v),
+      glowOff: v => tone('triangle', 520, 300, 0.18, 0.08 * v),
+      splash: v => { burst(1600, 200, 0.45, 0.26 * v, 0, 0, 'bandpass'); tone('sine', 220, 60, 0.3, 0.18 * v); },
+      anvil: v => { tone('square', 1240, 1200, 0.18, 0.08 * v); tone('square', 1870, 1840, 0.12, 0.05 * v); burst(3000, 800, 0.08, 0.2 * v); },
+      lavaPour: v => burst(700, 250, 0.8, 0.18 * v),
       // Horol: the machines stop, tick before they go, and start.
       timeStop: v => { tone('square', 900, 120, 0.5, 0.16 * v); notes('triangle', [1568, 1175, 784], 0.08, 0.1, 0.18 * v); },
       timeWarn: v => { tone('square', 1760, 1760, 0.04, 0.16 * v); tone('square', 1320, 1320, 0.04, 0.12 * v, 0.12); },

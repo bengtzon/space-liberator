@@ -99,6 +99,15 @@
       rim(at, n) {
         hiss(at, 0.04, 'bandpass', 2600, 0.3 * n.vel, -0.25);
       },
+      // A hammer on iron: two clashing tones that ring, and the knock of the blow.
+      anvil(at, n) {
+        for (const [pitch, level] of [[1240, 0.12], [1870, 0.08], [2930, 0.05]]) {
+          const g = env(at, 0.001, level * n.vel, 0.02, 0.3);
+          osc('square', pitch, at, at + 0.4, g);
+          out(g);
+        }
+        hiss(at, 0.03, 'highpass', 3000, 0.22 * n.vel, 0.1);
+      },
       hat(at, n) {
         hiss(at, 0.035, 'highpass', 7800, 0.16 * n.vel, 0.35);
       },

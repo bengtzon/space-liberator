@@ -9,7 +9,7 @@
   const W = C.ui.width, H = C.ui.height, CX = W / 2;
   const TOP = C.design.top;
 
-  const NAME_COLORS = { mira: R.teal[6], zhurr: R.red[6], kest: R.gold[6], tavi: R.green[6], sill: R.violet[6], vesk: R.orange[6], quill: R.hull[5] };
+  const NAME_COLORS = { mira: R.teal[6], zhurr: R.red[6], kest: R.gold[6], tavi: R.green[6], sill: R.violet[6], vesk: R.orange[6], quill: R.hull[5], grudd: R.rust[6] };
 
   // ---- portraits, 48 x 48, two mouth positions ----------------------------
 
@@ -173,7 +173,30 @@
     return p.img;
   }
 
-  const PAINTERS = { mira, zhurr, kest, tavi, sill, vesk, quill };
+  // A broad, ruddy head: a great dark beard, a smith's cap and a heavy gold chain.
+  function grudd(open) {
+    const p = art.painter(48, 48);
+    p.rect(0, 0, 48, 48, 'ember', 0.7, { bevel: 0 });
+    p.rect(0, 34, 48, 14, 'ember', 0.85, { bevel: 0 });
+    p.poly([[1, 48], [6, 37], [17, 32], [31, 32], [42, 37], [47, 48]], 'red', 0.46);
+    p.ellipse(24, 21, 14, 14, 'rust', 0.76, { bevel: 0.14 });
+    p.poly([[8, 14], [11, 4], [24, 1], [37, 4], [40, 14]], 'gun', 0.5);
+    p.rect(7, 12, 34, 4, 'gold', 0.5);
+    for (const x of [17, 31]) {
+      p.line(x - 4, 18, x + 3, 19, R.smoke[1]);
+      p.rect(x - 2, 21, 4, 3, 'night', 0.6, { bevel: 0 });
+      p.set(x - 1, 21, R.gold[7]);
+    }
+    p.sphere(24, 26, 4, 'rust', 0.72);
+    p.poly([[10, 25], [19, 29], [29, 29], [38, 25], [35, 39], [24, 46], [13, 39]], 'smoke', 0.36);
+    for (const x of [17, 21, 27, 31]) p.line(x, 34, x + (x < 24 ? -1 : 1), 41, R.smoke[4]);
+    if (open) p.rect(19, 30, 10, 5, 'night', 0.5, { bevel: 0 });
+    else p.line(20, 31, 28, 31, R.rust[2]);
+    for (let x = 10; x <= 38; x += 5) p.sphere(x, 44 - Math.abs(24 - x) / 4 + 2, 2, 'gold', 0.65);
+    return p.img;
+  }
+
+  const PAINTERS = { mira, zhurr, kest, tavi, sill, vesk, quill, grudd };
 
   function create(ctx, screens, sprites) {
     const faces = {};
@@ -347,6 +370,20 @@
         }
         gfx.rect(ctx, x + 252, y + 66, 14, 66, R.rust[3]);
         gfx.disc(ctx, x + 259, y + 62, 11, R.gold[4]);
+      } else if (kind === 'forge') {
+        gfx.rect(ctx, x + 4, y + 4, 312, 142, R.ember[3]);
+        for (let i = 0; i < 13; i++) {
+          const h = 24 + (i * 37) % 52;
+          gfx.rect(ctx, x + 6 + i * 24, y + 118 - h, 20, h + 10, R.smoke[1]);
+          gfx.rect(ctx, x + 6 + i * 24, y + 118 - h, 3, h + 10, R.smoke[3]);
+        }
+        gfx.rect(ctx, x + 4, y + 118, 312, 28, R.red[2]);
+        gfx.rect(ctx, x + 4, y + 118, 312, 3, R.gold[5]);
+        for (let i = 0; i < 9; i++) gfx.rect(ctx, x + 16 + i * 34, y + 128 + (i * 7) % 12, 18, 3, R.orange[4]);
+        gfx.rect(ctx, x + 236, y + 40, 44, 78, R.smoke[3]);
+        gfx.rect(ctx, x + 268, y + 16, 12, 24, R.smoke[3]);
+        gfx.rect(ctx, x + 246, y + 78, 24, 22, R.orange[5]);
+        for (let k = 0; k < 4; k++) gfx.rect(ctx, x + 248 + k * 6, y + 78, 2, 22, R.night[1]);
       } else if (kind === 'city') {
         for (let i = 0; i < 12; i++) {
           const h = 30 + (i * 41) % 60;
@@ -431,6 +468,60 @@
         for (let y = 390 - h + 10; y < 380; y += 22) {
           if (t > 260 + (i * 31 + y) % 200) gfx.rect(ctx, x + 12, y, 9, 10, R.gold[6]);
         }
+      }
+    }
+
+    // The mountain of Cindra: the great forge goes cold, and small fires are lit in the
+    // houses below, one after another.
+    function freedForge(t) {
+      gfx.rect(ctx, 0, 0, W, H, R.night[1]);
+      for (let y = 0; y < 200; y += 10) gfx.rect(ctx, 0, 190 + y, W, 10, R.ember[Math.min(5, Math.floor(y / 36))]);
+      for (let x = 0; x < W; x += 12) {
+        const h = Math.max(20, 210 - Math.abs(x - W / 2) * 0.55) + (x * 7) % 19;
+        gfx.rect(ctx, x, 390 - h, 12, h, R.smoke[1]);
+        gfx.rect(ctx, x, 390 - h, 12, 4, R.smoke[3]);
+        gfx.rect(ctx, x, 390 - h, 3, h, R.smoke[2]);
+      }
+      // The forge on the top, whose fire dies.
+      const cold = SL.world.clamp((t - 60) / 240, 0, 1);
+      // Smoke that thins out as the fire goes.
+      ctx.globalAlpha = 0.35 * (1 - cold) + 0.06;
+      for (let i = 0; i < 5; i++) {
+        const k = (t / 2 + i * 14) % 70;
+        gfx.disc(ctx, W / 2 + 40 + k * 0.6 + Math.sin(i * 3 + t / 40) * 5, 62 - k * 0.6, 7 + Math.round(k / 6), R.smoke[4]);
+      }
+      ctx.globalAlpha = 1;
+      gfx.blit(ctx, SL.kit.pic(gfx, 'greatforge', 150, 134, p => {
+        p.poly([[100, 6], [122, 6], [126, 70], [96, 70]], 'smoke', 0.46);
+        p.rect(96, 4, 30, 9, 'rust', 0.5);
+        p.rect(98, 36, 27, 6, 'rust', 0.46);
+        p.poly([[6, 74], [40, 40], [74, 60], [108, 46], [144, 74]], 'rust', 0.34);
+        p.rect(10, 72, 130, 60, 'smoke', 0.42);
+        p.rect(4, 70, 142, 8, 'rust', 0.5);
+        for (let k = 22; k < 130; k += 30) {
+          p.ellipse(k + 8, 94, 10, 10, 'gun', 0.3);
+          p.rect(k - 2, 94, 20, 32, 'gun', 0.3);
+        }
+        for (let k = 14; k < 140; k += 20) p.sphere(k, 80, 2.5, 'gold', 0.6);
+        for (const x of [10, 136]) p.rect(x, 78, 6, 54, 'smoke', 0.6);
+        SL.kit.wear(p, 150, 132, 'smoke', 61);
+      }), W / 2, 122);
+      // The four mouths of the forge go dark one by one.
+      for (let k = 0; k < 4; k++) {
+        const x = W / 2 - 75 + 22 + k * 30;
+        if (cold > (k + 1) / 5) continue;
+        gfx.disc(ctx, x + 8, 149, 7, R.orange[5]);
+        gfx.rect(ctx, x + 1, 149, 15, 30, R.orange[4]);
+        gfx.rect(ctx, x + 5, 156, 7, 23, R.gold[6]);
+      }
+      if (cold < 1) gfx.glow(ctx, W / 2, 160, 100, R.orange[3], 1 - cold);
+      for (let i = 0; i < 36; i++) {
+        const x = 30 + (i * 263) % (W - 60), y = 330 + (i * 53) % 56;
+        gfx.rect(ctx, x - 9, y - 12, 18, 14, R.gun[3]);
+        for (let k = 0; k < 8; k += 2) gfx.rect(ctx, x - 11 + k * 1.4, y - 14 - k, 22 - k * 2.8, 2, R.rust[3]);
+        if (t <= 200 + (i * 37) % 300) continue;
+        gfx.rect(ctx, x - 3, y - 8, 7, 8, R.gold[6]);
+        gfx.glow(ctx, x, y - 4, 14, R.gold[4], 0.6);
       }
     }
 
@@ -568,6 +659,7 @@
       else if (kind === 'deep') freedSea(t);
       else if (kind === 'dunes') freedDunes(t);
       else if (kind === 'city') freedCity(t);
+      else if (kind === 'forge') freedForge(t);
       else freedCamp(t);
       ctx.globalAlpha = 0.82;
       gfx.rect(ctx, 0, 392, W, H - 392, R.night[0]);

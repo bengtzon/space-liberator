@@ -161,7 +161,10 @@
           // One layer every few steps: the briefing stays smooth.
           const sections = SL.missions[flow.mission].sections;
           if (clock % 6 === 0) background.warm(sections[Math.floor(clock / 24) % sections.length].look);
+          if (clock % 6 === 3 && SL.missions[flow.mission].lava) SL.cindraArt.warm(gfx);
         }
+        // The same for the lava, should the briefing have been skipped.
+        if (world && world.lava && clock % 20 === 0) SL.cindraArt.warm(gfx);
         if (flow.settings.radio !== 'off') {
           const playing = flow.state === 'playing';
           // Nothing moves on behind a message that has stopped the game.
@@ -194,9 +197,12 @@
         if (world) {
           if (world.level) {
             if (world.level.data.def.machines) SL.horolArt.backdrop(ctx, world, clock);
+            if (world.lava) SL.cindraArt.backdrop(ctx, world, clock);
             SL.ambient.draw(ctx, world, clock);
             actors.behind(ctx, world, clock);
             terrain.draw(ctx, world, clock);
+            // The lava lies over the ground and under all that flies.
+            if (world.lava) SL.cindraArt.lava(ctx, world, clock);
           }
           // Shade lies on the land and under all that flies.
           const sunny = SL.sun.active(world);
@@ -207,6 +213,7 @@
             SL.solmArt.beams(gfx, ctx, world, clock);
           }
           actors.draw(ctx, world, clock);
+          if (world.lava) SL.cindraArt.heat(ctx, world, clock);
           if (sunny) SL.solmArt.heat(gfx, ctx, world, clock);
           if (world.level && world.level.data.def.machines) SL.horolArt.stopped(ctx, world, clock);
           const dark = darkness(world);

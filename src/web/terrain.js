@@ -49,6 +49,24 @@
         p.sphere(5 + (y * 7 + variant * 13) % 22, y + 9, 3 + (y + variant) % 3, 'rust', 0.42);
       }
       p.line(7 + variant * 8, 8, 11 + variant * 6, 30, ramp[0]);
+    } else if (theme.basalt) {
+      // Black rock in standing columns, with a pale, sharp edge that warm light catches.
+      for (let x = 0; x < 32; x++) {
+        p.set(x, 0, R.hull[7]);
+        p.set(x, 1, R.hull[5]);
+        p.set(x, 2, R.smoke[7]);
+        p.set(x, 3, R.orange[3]);
+        p.set(x, 4, art.BASE.outline);
+      }
+      for (let i = 0; i < 3; i++) {
+        const left = i * 11, top = 6 + (i * 7 + variant * 5) % 11;
+        p.rect(left, top, 10, DEPTH - top, theme.plate, theme.level - 0.04 * ((i + variant) % 3), { bevel: 0.16 });
+        for (let y = top + 19 + (i * 5) % 9; y < DEPTH - 4; y += 27) {
+          p.line(left + 1, y, left + 8, y + 2, art.BASE.outline);
+          p.line(left + 1, y + 1, left + 8, y + 3, ramp[4]);
+        }
+      }
+      p.line(10 + variant % 2, 34, 10 + variant % 2, 52, R.rust[4]);
     } else if (theme.city) {
       // Ruined buildings: ledges, windows lit, dark or broken, cracks and bare brick.
       for (let y = 12; y < DEPTH - 16; y += 22) {
@@ -104,6 +122,18 @@
       }
     }
     return p.img;
+  }
+
+  function bucket() {
+    const p = art.painter(66, 54);
+    for (const [x, y, r] of [[18, 13, 9], [33, 10, 11], [49, 13, 9]]) p.sphere(x, y, r, 'smoke', 0.36);
+    p.line(28, 8, 36, 14, R.orange[4]);
+    p.poly([[1, 14], [65, 14], [56, 52], [10, 52]], 'rust', 0.5);
+    p.rect(0, 13, 66, 8, 'smoke', 0.6);
+    p.rect(8, 34, 50, 6, 'gun', 0.5);
+    for (const x of [8, 22, 44, 58]) p.sphere(x, 17, 2.5, 'gold', 0.62);
+    for (const x of [24, 42]) p.seam(x, 22, x + (x < 33 ? 2 : -2), 50, 'rust');
+    return p.outline();
   }
 
   function crate() {
@@ -248,7 +278,8 @@
           SL.gfx.rect(ctx, x + Math.round(k.w / 2) + 2, C.play.top, 2, C.play.bottom - C.play.top, R.smoke[3]);
           ctx.globalAlpha = 1;
           SL.gfx.rect(ctx, x + Math.round(k.w / 2) - 7, at - 6, 15, 7, R.gun[5]);
-          ctx.drawImage(box(), x - 1, at - 1);
+          // On Cindra it is a bucket of ore that rides the chains.
+          ctx.drawImage(data.def.lava ? lazy('bucket', bucket) : box(), x - 1, at - 1);
         }
         data.falls.forEach((b, i) => {
           const x = Math.round(b.x - scroll);

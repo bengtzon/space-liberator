@@ -285,12 +285,14 @@
     for (const k of data.crates) {
       if (off(k.x, k.w)) continue;
       const x = k.x - scroll + k.w / 2, y = L.cratePlace(k, clock);
-      // The toothed rail it climbs.
+      // The toothed rail it climbs, bolted to the roof and to the ground.
       const rail = pic(gfx, 'rail', 14, 18, p => {
         p.rect(3, 0, 8, 18, 'gun', 0.4, { grad: 0 });
         p.rect(0, 5, 14, 6, 'gun', 0.55);
       }, true);
-      for (let d = -k.amp; d <= k.amp; d += 18) gfx.blit(ctx, rail, x, k.y + d);
+      const roof = C.play.top + L.ceilAt(k.x + k.w / 2, data), ground = C.play.bottom - L.floorAt(k.x + k.w / 2, data);
+      run(rail, x - 7, roof, ground - roof);
+      for (const at of [roof + 5, ground - 5]) gfx.blit(ctx, plate(gfx, 40, 10, 'gun', 0.4), x, at);
       cogwheel(gfx, ctx, x, y, 29, clock / 26, 'gold', 10);
       lamp(gfx, ctx, world, time, x, y);
     }
@@ -308,6 +310,16 @@
         q.rect(w - 8, 0, 4, 30, 'gun', 0.2, { bevel: 0, grad: 0 });
         q.rect(0, 24, w, 6, 'rust', 0.5);
       }, true);
+      // The socket it slams out of reaches on into the ground or the roof.
+      const base = p.side > 0 ? box.bottom : box.top;
+      const deep = p.side > 0 ? C.play.bottom - base : base - C.play.top;
+      if (deep > 0) {
+        gfx.rect(ctx, x + 12, p.side > 0 ? base : C.play.top, p.w - 24, deep, art.BASE.outline);
+        run(shaft, x + 22, p.side > 0 ? base : C.play.top, deep);
+        gfx.blit(ctx, plate(gfx, p.w - 16, 10, 'gun', 0.42), x + p.w / 2, base);
+      }
+      // With no roof above, it hangs from a beam of its own.
+      if (p.side < 0 && deep <= 0) gfx.blit(ctx, plate(gfx, p.w + 44, 14, 'gun', 0.46), x + p.w / 2, C.play.top + 7);
       gfx.rect(ctx, x + 20, box.top, p.w - 40, h, art.BASE.outline);
       run(shaft, x + 22, box.top, h);
       const hammer = pic(gfx, 'hammer' + p.w + p.side, p.w + 2, 26, (q, w) => {
@@ -332,9 +344,16 @@
       const x = b.x - scroll, under = b.y + T.PARCEL.h / 2;
       // Rollers that turn, the frame that holds them and the leather that runs over them.
       const turn = clock * b.speed / 9;
-      // It hangs from the roof on thin rods, dim behind the field.
-      ctx.globalAlpha = 0.6;
-      for (const at of [8, b.w / 2, b.w - 11]) gfx.rect(ctx, x + at, C.play.top, 3, under - C.play.top, R.gun[4]);
+      // It hangs from girders that are bolted to the roof, a little dim behind the field.
+      ctx.globalAlpha = 0.85;
+      for (const at of [10, b.w / 2, b.w - 10]) {
+        const roof = C.play.top + L.ceilAt(b.x + at, data), long = under - roof;
+        gfx.rect(ctx, x + at - 6, roof, 12, long, art.BASE.outline);
+        gfx.rect(ctx, x + at - 5, roof, 3, long, R.gun[4]);
+        gfx.rect(ctx, x + at + 2, roof, 3, long, R.gun[3]);
+        for (let y = roof + 18; y < under - 10; y += 48) gfx.rect(ctx, x + at - 2, y, 4, 4, R.gun[4]);
+        gfx.blit(ctx, plate(gfx, 34, 10, 'gun', 0.46), x + at, roof + 5);
+      }
       ctx.globalAlpha = 1;
       gfx.rect(ctx, x - 2, under, b.w + 4, 30, art.BASE.outline);
       gfx.rect(ctx, x, under + 9, b.w, 14, R.gun[2]);

@@ -37,7 +37,10 @@
     for (let i = 0; i < 3; i++) {
       const x = wrap(i * 560 + 200 - world.scrollX * 0.45, C.width + 560) - 100, y = C.play.bottom - 250 + i * 34;
       ctx.globalAlpha = 0.7;
-      gfx.rect(ctx, x, y, 4, C.play.bottom - y, R.gun[3]);
+      // Down past the lowest ground, with a foot where it stands.
+      gfx.rect(ctx, x, y, 4, C.height - y, R.gun[3]);
+      const ground = C.play.bottom - SL.level.floorAt(x + world.scrollX, world.level.data);
+      gfx.rect(ctx, x - 7, ground - 7, 18, 7, R.gun[2]);
       for (let k = 0; k < 11; k++) {
         const wave = Math.sin(time / 16 - k / 2 + i) * k * 0.7;
         gfx.rect(ctx, x + 4 + k * 5, y + 4 + wave, 5, 30 - (k > 7 ? (k % 2) * 12 : k), R[ramp][k % 4 < 2 ? 2 : 3]);
@@ -46,25 +49,32 @@
     ctx.globalAlpha = 1;
   }
 
-  // Sparks that fall from a broken wire now and then.
+  // Sparks that fall from a torn cable now and then. The cable hangs from a roof and moves
+  // with it; where there is no roof, as out in space, there are no sparks.
   function sparks(ctx, world, time) {
     const gfx = SL.gfx;
     for (let i = 0; i < 2; i++) {
-      const x = wrap(i * 700 + 300 - world.scrollX * 0.45, C.width + 500) - 100;
-      // The wire they come from hangs there all the time.
-      ctx.globalAlpha = 0.6;
-      gfx.rect(ctx, x, C.play.top, 3, 90, R.gun[3]);
+      const x = wrap(i * 700 + 300 - world.scrollX, C.width + 500) - 100;
+      const roof = SL.level.ceilAt(x + world.scrollX, world.level.data);
+      if (!roof) continue;
+      const end = C.play.top + roof + 30;
+      gfx.rect(ctx, x - 6, C.play.top + roof - 2, 15, 6, R.gun[5]);
+      gfx.rect(ctx, x, C.play.top + roof, 3, 30, R.gun[4]);
+      gfx.rect(ctx, x - 1, end - 3, 5, 4, R.rust[5]);
       const t = (time + i * 130) % 260;
       if (t > 36) continue;
-      for (let k = 0; k < 5; k++) gfx.rect(ctx, x + (k - 2) * t * 0.6, C.play.top + 90 + t * t / 14 + k * 3, 2, 5, R.orange[4]);
+      ctx.globalAlpha = 0.6;
+      for (let k = 0; k < 5; k++) gfx.rect(ctx, x + (k - 2) * t * 0.6, end + t * t / 14 + k * 3, 2, 5, R.orange[4]);
+      ctx.globalAlpha = 1;
     }
-    ctx.globalAlpha = 1;
   }
 
   function draw(ctx, world, time) {
     const def = world.level.data.def, look = world.level.data.sections[Math.max(0, world.level.section)].look;
     if (def.sun) drift(ctx, world, time, 'gold', 26, 1.6, 0.2, 9, 2, 0.3);
-    else if (def.machines) drift(ctx, world, time, 'rust', 16, 0.3, -0.3, 3, 3, 0.5);
+    // On Cindra, flakes of ash that sink: grey, long and faint, never like sparks or shots.
+    else if (def.lava) drift(ctx, world, time, 'smoke', 20, 0.4, 0.35, 6, 2, 0.35);
+    else if (def.machines)drift(ctx, world, time, 'rust', 16, 0.3, -0.3, 3, 3, 0.5);
     else if (world.mission >= 3) {
       shafts(ctx, world, time);
       // Bubbles that rise: rings, hollow and faint.

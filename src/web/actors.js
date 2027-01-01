@@ -153,6 +153,12 @@
       const x = Math.round(s.x), y = Math.round(s.y);
       const up = SHIFT[s.level || 1];
       if (bright) rim(ctx, s, x, y);
+      // A shot fired by glowing guns: a long gold tail and halo around it.
+      if (s.glow) {
+        const d = Math.hypot(s.vx, s.vy) || 1;
+        for (let i = 1; i <= 5; i++) gfx.rect(ctx, x - s.vx / d * i * 7 - 3, y - s.vy / d * i * 7 - 2, 7, 5 - Math.floor(i / 2), i < 3 ? R.gold[6] : R.orange[4]);
+        gfx.glow(ctx, x, y, 14, R.gold[4]);
+      }
       if (s.kind === 'basic') {
         gfx.glow(ctx, x, y, 10, R.cyan[3]);
         gfx.rect(ctx, x - 20, y, 10, 1, R.cyan[2]);
@@ -486,7 +492,8 @@
         gfx.rect(ctx, x + 17, y - 19, 5, 5, R[ITEM_COLORS[change.next]][5]);
       }
       // Field text is drawn a step larger, to be read on the larger field.
-      const label = name.toUpperCase();
+      // What the cages and chests of Cindra give is called by its own name.
+      const label = { miners: 'MINERS', plans: 'DRAWING' }[it.goal] || name.toUpperCase();
       SL.font.draw(ctx, label, Math.round(x - SL.font.width(label, 3) / 2), y + 24, color[7], 3, SL.art.BASE.outline);
     }
 

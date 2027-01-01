@@ -50,6 +50,8 @@
       const weight = 60 / (t + 4);
       // Walls only matter a short way ahead: a player stops before hitting one.
       if (world.level && t <= wallSight && SL.level.solid(world, x, y, 20, 18, t)) total += weight * 3;
+      // Lava is seen well ahead of time, and a player keeps a little way off it.
+      if (world.lava && t <= 6 && SL.lava.covers(world, y - 30, y + 30, t + 40)) total += weight * 1.5;
       for (const b of around.bullets) {
         const by = b.y + b.vy * t + b.ay * t * t / 2;
         if (Math.abs(b.x + b.vx * t - x) < 13 && Math.abs(by - y) < 12) total += weight;

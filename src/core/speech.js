@@ -7,7 +7,7 @@
     fire: 'the fire button', auto: 'the autofire button', bomb: 'the bomb button', module: 'the module button'
   };
   const NAMES = ['Kest', 'Skylark', 'Mira', 'Tavi', 'Lio', 'Sill', 'Vesk', 'Quill', 'Zhurr',
-    'Orune', 'Veyra', 'Solm', 'Horol', 'Lume', 'Jailer', 'Sovereign', 'Crown'];
+    'Orune', 'Veyra', 'Solm', 'Horol', 'Lume', 'Jailer', 'Sovereign', 'Crown', 'Cindra', 'Grudd', 'Windfall'];
 
   const capital = text => text.charAt(0).toUpperCase() + text.slice(1);
 
