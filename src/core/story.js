@@ -15,10 +15,10 @@
 
   // Radio lines: id -> list of [who, text]. Keep them short.
   const RADIO = {
-    m1_start: [['mira', 'Skylark, this is Mira. The blockade is yours to break.']],
-    m1_module: [['mira', 'Sending you an Orbiter. It bites. Be nice to it.']],
+    m1_start: [['mira', 'Skylark, this is Mira. You must break the blockade.']],
+    m1_module: [['mira', 'I am sending you an Orbiter. It circles you and bites enemies.']],
     m1_cargo: [['zhurr', 'My cargo hall! Do you know what crates COST?']],
-    m1_drop: [['mira', 'Emergency call! Prisoners are loose in capsules ahead.'], ['mira', 'Down their guards, then fly right into them.']],
+    m1_drop: [['mira', 'Emergency call! Prisoners are loose in capsules ahead.'], ['mira', 'Shoot their guards, then fly right into the capsules.']],
     m1_capsule: [['mira', 'Capsule in sight! Clear the guards around it.']],
     m1_saved: [['mira', 'Got them! Three cheers, quietly.']],
     m1_kest: [['kest', 'Kest here. I had almost picked the lock. Almost.'], ['kest', 'Thanks, Skylark. I owe you one.']],
@@ -28,31 +28,31 @@
     m1_reactor: [['zhurr', 'Turn back! The reactor is very... delicate. Mostly.']],
     m1_boss: [['zhurr', 'Enough. I will crush you myself. With a machine.']],
     m2_start: [['mira', 'You are under the clouds. Watch the lightning, Skylark.']],
-    m2_wind: [['mira', 'Gusts ahead. Lean into them.']],
-    m2_city: [['mira', 'This was Lume. My city. Mind the falling bits.']],
-    m2_zhurr: [['zhurr', 'Those ruins are a feature. I ORDERED them.']],
+    m2_wind: [['mira', 'Strong wind ahead. Steer against it.']],
+    m2_city: [['mira', 'This was Lume, my home city. Watch out for falling walls.']],
+    m2_zhurr: [['zhurr', 'Those ruins are there on purpose. I ORDERED them.']],
     m2_kest: [['kest', 'Told you I would catch up. I brought a slightly stolen fighter.']],
     m2_kest_leaves: [['kest', 'Low on fuel. Do not do anything heroic without me.']],
     m2_canyon: [['mira', 'The camp is past the canyon. Stay between the rocks.']],
-    m2_stormcaller: [['mira', 'Airship! Only the glowing ENGINES are soft.']],
+    m2_stormcaller: [['mira', 'An airship! You can only hurt its glowing ENGINES.']],
     m2_camp: [['mira', 'Refugee transports are lifting off. Keep them alive!']],
     m2_refugee: [['mira', 'Transport coming through from behind you. Cover it.']],
     m2_safe: [['mira', 'That one is clear. They are cheering. I can hear it.']],
-    m2_lost: [['mira', 'We lost a transport... Keep going. For the rest.']],
+    m2_lost: [['mira', 'We lost a transport... Keep going, for the others.']],
     m2_boss: [['zhurr', 'Meet my Jailer. It has never lost a prisoner.'], ['kest', 'It lost me.']],
     m3_hull: [['mira', 'That is one of his warships. Fly along it, low and careful.'], ['zhurr', 'Do not scratch the paint!']],
     m3_inside: [['mira', 'Straight through the hull. Watch the bulkhead doors.']],
     m3_kest: [['kest', 'Did someone order a slightly stolen fighter? Again?']],
     m3_kest_leaves: [['kest', 'I do not fit in there. Well, the ship does not. Go!']],
-    m3_broadside: [['mira', 'Gunship! Only the port that is OPEN can be hurt.']],
+    m3_broadside: [['mira', 'A gunship! Shoot the gun door that is OPEN.']],
     m3_tx: [['mira', 'A transmitter! Knock it out and the fleet goes deaf.']],
     m3_tx_down: [['mira', 'One voice less for Zhurr. Lovely.']],
     m3_tx_missed: [['mira', 'That transmitter got away. Leave it.']],
-    m4_pumps: [['tavi', 'Her pump works. The gates shut and the water drags.']],
-    m4_city: [['tavi', 'She switched the city off. Whatever glows can bite.']],
-    m4_current: [['tavi', 'Current! Do not fight it all the way. Lean.']],
-    m4_dredger: [['tavi', 'That digger stole my summer house. Hit the lit cab!']],
-    m4_clam: [['tavi', 'Big clam! Wait till it yawns, then let it have it.']],
+    m4_pumps: [['tavi', 'These are Sill\'s pumps. The gates close and the water pulls you.']],
+    m4_city: [['tavi', 'Sill turned off the city lights. What glows here can hurt you.']],
+    m4_current: [['tavi', 'The water is pulling you. Steer against it, but gently.']],
+    m4_dredger: [['tavi', 'That digger took my summer house. Shoot the lit cabin!']],
+    m4_clam: [['tavi', 'Big clam! Wait until it opens, then shoot.']],
     m4_pearl: [['tavi', 'Got one! Each pearl holds a song.']],
     m4_clam_missed: [['tavi', 'It kept its pearl. Stingy.']],
     m4_dark: [['sill', 'Lights out, dear. Little ones should be sleeping.']],
@@ -60,16 +60,16 @@
     // Said again, in other words, to who has not yet done it (see coach.js).
     coach_charge_1: [['mira', 'Your guns can do more. Keep the fire button down, then let go.']],
     coach_charge_2: [['mira', 'Armour in the way? A charged shot goes right through it.']],
-    coach_module_1: [['mira', 'That gadget of yours has two settings. Try its button.']],
+    coach_module_1: [['mira', 'Your module has two settings. Press the module button.']],
     coach_module_2: [['mira', 'Switch the module when the fight changes. It helps.']],
     coach_bomb_1: [['mira', 'You still carry bombs. They clear shots. Use one early.']],
-    coach_bomb_2: [['mira', 'A bomb saved is no use to a lost ship. Drop it!']],
+    coach_bomb_2: [['mira', 'Do not save your bombs for later. Drop one now!']],
     coach_capsule_1: [['mira', 'Those people cannot wait. Clear the guards and touch it.']],
     coach_capsule_2: [['mira', 'Guards first, then fly into the capsule. It will not bite.']],
-    coach_bulwark_1: [['mira', 'Nothing gets through that green bubble. Break its maker.']],
-    coach_bulwark_2: [['mira', 'The shield bearer is the one to shoot. The rest can wait.']],
-    coach_transmitter_1: [['mira', 'That antenna is how he shouts at his fleet. Silence it.']],
-    coach_transmitter_2: [['mira', 'Another relay. Put your fire on it before it slips past.']],
+    coach_bulwark_1: [['mira', 'Shots cannot pass the green shield. Shoot the ship that makes it.']],
+    coach_bulwark_2: [['mira', 'Shoot the ship with the shield first. The others can wait.']],
+    coach_transmitter_1: [['mira', 'Zhurr gives orders through that antenna. Destroy it.']],
+    coach_transmitter_2: [['mira', 'Another antenna. Shoot it before it gets away.']],
     coach_clam_1: [['tavi', 'Shells are too hard. Hit it when the mouth is open.']],
     coach_clam_2: [['tavi', 'Patience. It has to yawn some time. Then let fly.']],
     coach_cage_1: [['mira', 'That cage will break. Shoot it, then pick up what is inside.']],
@@ -78,112 +78,112 @@
     coach_jar_2: [['tavi', 'More voices in glass. Break it, please.']],
 
     // Mission 5.
-    m5_creeper: [['tavi', 'Vines! They shake first. Wait, or cut them down.']],
+    m5_creeper: [['tavi', 'Vines! They shake before they grow. Wait, or shoot them.']],
     m5_cage: [['mira', 'A songfish cage. Break it open.']],
     m5_fish: [['tavi', 'Swim! Go on. It is singing as it goes.']],
     m5_fish_missed: [['tavi', 'We passed that one by...']],
     m5_wave: [['tavi', 'Pressure wave. Let it push, then steer back.']],
-    m5_reeds: [['mira', 'Hush reeds. I can barely hear you in there.']],
-    m5_pruner: [['tavi', 'Her pruner! Hit the eye. Mind those blades.']],
-    m5_glass: [['mira', 'Glass houses. Every bed has a name plate.']],
+    m5_reeds: [['mira', 'These reeds eat sound. I can hardly hear you in there.']],
+    m5_pruner: [['tavi', 'Sill\'s cutting machine! Shoot its eye. Watch the blades.']],
+    m5_glass: [['mira', 'Glass houses. Each plant bed has a name on it.']],
     m5_roots: [['tavi', 'The roots all lead one way. Down.']],
 
     // Mission 6.
-    m6_beat: [['tavi', 'Hear that? All of it moves on the beat.']],
-    m6_jar: [['mira', 'A voice jar. Do not let it pass.']],
+    m6_beat: [['tavi', 'Hear that? Everything here moves with the beat.']],
+    m6_jar: [['mira', 'A jar with a voice in it. Break it, do not let it pass.']],
     m6_voice: [['tavi', 'It is out! Somebody just said hello.']],
     m6_voice_missed: [['tavi', 'That one stays shut. For now.']],
     m6_shelves: [['kest', 'Rows of empty jars. Where did they go?']],
     m6_cantor: [['mira', 'The conductor! Aim high, at the head.']],
     m6_clock: [['kest', 'Clockwork. I could sell this. I will not.']],
-    m6_nave: [['sill', 'Walk, do not run, in the nave, dear.']],
+    m6_nave: [['sill', 'Walk, do not run, in my great hall, dear.']],
     m7_ray: [['kest', 'Sand rays. See the sand boil? Then they jump.']],
-    m7_sun: [['mira', 'Sun and foes at once. Cool down between fights.']],
+    m7_sun: [['mira', 'Sun and enemies at once. Cool off in shade between fights.']],
     m7_town: [['vesk', 'Fine cloth, fair prices. No refunds at noon.']],
     m7_sail: [['kest', 'Rolled sails. Shoot one and it opens. Free shade!']],
-    m7_parasol: [['mira', 'Parasol guards. Shade below them, until you shoot them.']],
+    m7_parasol: [['mira', 'Guards with sunshades. Their shade is gone if you shoot them.']],
     m7_crawler: [['mira', 'A walking tent! Hit the lantern under the cloth.']],
     m7_mirrors: [['kest', 'Mirror towers. A dotted line comes first. Move, or hide.']],
     m7_cart: [['kest', 'Shade carts roll when you shoot them. Old trick.']],
-    m7_barge: [['mira', 'A cargo barge overhead. Ride its shadow.']],
-    m7_meter: [['mira', 'A shade meter, ticking. Break it open.']],
-    m7_meter_got: [['kest', 'Those hours go back to the tents. Good.']],
+    m7_barge: [['mira', 'A big cargo ship above. Stay in its shade.']],
+    m7_meter: [['mira', 'A shade meter. It makes people pay for shade. Break it.']],
+    m7_meter_got: [['kest', 'Those hours go back to the people. Good.']],
     m7_meter_missed: [['kest', 'That one keeps on ticking.']],
     m7_yard: [['vesk', 'The meter yard. Please take a number.']],
-    m8_turned: [['mira', 'The mirror is ours! Its beam goes for them.']],
-    m8_lens: [['kest', 'Lens flies pour the sun straight down. Get under cloth.']],
-    m8_roller: [['kest', 'Collectors. They roll up your shade. Stop them.']],
-    m8_barge: [['mira', 'A lens barge. Hit the glass at its bow.']],
+    m8_turned: [['mira', 'The mirror is ours! Its beam now burns the enemy.']],
+    m8_lens: [['kest', 'Lens flies shine the sun straight down. Get under a tent.']],
+    m8_roller: [['kest', 'Vesk\'s collectors. They roll away your shade. Shoot them.']],
+    m8_barge: [['mira', 'A ship with a big lens. Shoot the glass at its front.']],
     m8_dunes: [['vesk', 'Kest! Still my best seller. I kept your old apron.']],
-    m8_ledger: [['mira', 'A debt book in an iron case. Turn a mirror on it.']],
+    m8_ledger: [['mira', 'A debt book in an iron box. Only a mirror beam can burn it.']],
     m8_ledger_got: [['kest', 'Ash. Nobody owes that any more.']],
     m8_ledger_missed: [['kest', 'That debt still stands. For now.']],
     m8_well: [['vesk', 'The Sun Well. Admission by the second.']],
     // Mission 9.
-    m9_stopped: [['mira', 'Everything stopped! The machines only. Move while you can.']],
-    m9_courier: [['kest', 'Errand bots. They drop parcels. Do not sign for any.']],
-    m9_press: [['tavi', 'Presses. They twitch before they strike. Or stop them.']],
-    m9_belt: [['kest', 'A parcel line. Let it run and it flattens their own bots.']],
-    m9_timeclock: [['mira', 'A time clock. Aim for its face.']],
+    m9_stopped: [['mira', 'The machines have stopped! Only the machines. Move now!']],
+    m9_courier: [['kest', 'Delivery robots. They drop parcels. Do not sign for any.']],
+    m9_press: [['tavi', 'Presses. They jerk before they hit. Or you can stop them.']],
+    m9_belt: [['kest', 'A belt with parcels. While it runs, it crushes their own robots.']],
+    m9_timeclock: [['mira', 'A giant punch clock. Shoot the round dial on its front.']],
     m9_shaft: [['tavi', 'Gears and doors. Pick your moment.']],
     m9_house: [['quill', 'Visitors are allowed ninety seconds. Yours began some time ago.']],
-    m9_counter: [['mira', 'A counter. It holds stolen minutes. Break it.']],
+    m9_counter: [['mira', 'A minute box. It holds stolen minutes. Shoot it open.']],
     m9_counter_got: [['tavi', 'Those minutes are theirs again.']],
-    m9_counter_missed: [['mira', 'That one counts on.']],
+    m9_counter_missed: [['mira', 'That minute box is still counting.']],
 
     // Mission 10.
-    m10_street: [['quill', 'The archive closes at once. It has no visiting hours.']],
-    m10_winder: [['kest', 'Winding keys! They start the clocks early. Shoot them first.']],
-    m10_pendulum: [['tavi', 'Big weight on a rod. Go under it, or stop the clock.']],
-    m10_auditor: [['mira', 'Auditors. That ring only drops while time stands still.']],
-    m10_warden: [['mira', 'That warden swings a weight. The dial below holds it.']],
-    m10_works: [['quill', 'Each of you is entered. None of you is carried forward.']],
+    m10_street: [['quill', 'The archive is now closed. It has never been open to visitors.']],
+    m10_winder: [['kest', 'Flying keys! They restart stopped machines. Shoot them first.']],
+    m10_pendulum: [['tavi', 'A heavy swinging weight. Dodge it, or shoot a stop clock.']],
+    m10_auditor: [['mira', 'Auditors. Their ring blocks shots. Stop the machines and it drops.']],
+    m10_warden: [['mira', 'That warden swings a heavy weight. A stop clock holds it still.']],
+    m10_works: [['quill', 'You are all in my book. None of you will leave it.']],
     m10_heart: [['kest', 'Quiet in here. Just one very big tick.']],
     m10_sheet: [['mira', 'A filing cabinet. There are names inside. Open it.']],
     m10_sheet_got: [['mira', 'I have the page. Thank you.']],
     m10_sheet_missed: [['mira', 'We left that page behind.']],
 
-    coach_clock_1: [['mira', 'See the dial? Shoot it and the machines stand still.']],
-    coach_clock_2: [['kest', 'The white dial stops the clocks. Very handy. Shoot it.']],
-    coach_counter_1: [['mira', 'That counter will break. Put your shots into it.']],
-    coach_counter_2: [['tavi', 'Break the counter, then fly into what drops out.']],
+    coach_clock_1: [['mira', 'See the white stop clock? Shoot it and the machines stop.']],
+    coach_clock_2: [['kest', 'The white stop clock freezes the machines. Very handy. Shoot it.']],
+    coach_counter_1: [['mira', 'You can break that minute box. Keep shooting it.']],
+    coach_counter_2: [['tavi', 'Break the minute box, then fly into what falls out.']],
     coach_cabinet_1: [['mira', 'Open the cabinet. Shoot until it gives.']],
     coach_cabinet_2: [['tavi', 'Then fly into the page before it blows away.']],
     coach_heat_1: [['mira','You are overheating. Find shade to fire fast again.']],
     coach_heat_2: [['kest', 'Hot ship, slow guns. Tuck under a cloth for a bit.']],
-    coach_meter_1: [['mira', 'That meter will break. Put your shots into it.']],
+    coach_meter_1: [['mira', 'You can break that shade meter. Keep shooting it.']],
     coach_meter_2: [['kest', 'Break the meter, then fly into what drops out.']],
-    coach_ledger_1: [['mira', 'Shoot the mirror, not the case. The beam burns it.']],
+    coach_ledger_1: [['mira', 'Shoot the mirror, not the box. The mirror beam burns the book.']],
     coach_ledger_2: [['kest', 'Turn a mirror near the debt book. It does the rest.']]
   };
 
   // Messages that stop the game: id -> list of [who, text]. A few per mission, each in
   // a quiet moment, with several lines together.
   const BRIEFS = {
-    m1_start: [['mira', 'Skylark, this is Mira. The blockade is yours to break.'], ['mira', 'Press {auto} to switch autofire. Hold {fire} to charge a big shot, then let go.']],
+    m1_start: [['mira', 'Skylark, this is Mira. You must break the blockade.'], ['mira', 'Press {auto} to switch autofire. Hold {fire} to charge a big shot, then let go.']],
     m1_drop: [['mira', 'Emergency call! Prisoners are loose in capsules ahead.'], ['mira', 'Shoot their guards, then fly right into the capsules.']],
     m1_boss: [['zhurr', 'Enough. I will crush you myself. With a machine.'], ['mira', 'Big one ahead. Shoot the parts that glow.']],
-    m2_start: [['mira', 'You are under the clouds. Flashing lines mean lightning.'], ['mira', 'Gusts will push you. Lean into them.']],
+    m2_start: [['mira', 'You are under the clouds. Flashing lines mean lightning.'], ['mira', 'Strong wind will push you. Steer against it.']],
     m2_camp: [['mira', 'Refugee transports are lifting off behind you.'], ['mira', 'Keep them alive. Please.']],
     m2_boss: [['zhurr', 'Meet my Jailer. It has never lost a prisoner.'], ['kest', 'It lost me.']],
-    m3_start: [['mira', 'The asteroid belt. His fleet hides on the far side.'], ['mira', 'I left you an ARC up ahead. Its lightning leaps between foes.']],
-    m3_picket: [['mira', 'The picket line. Three transmitters tie the fleet together.'], ['mira', 'A ship with a green field SHIELDS its friends. Break it first.']],
-    m3_boss: [['zhurr', 'Welcome to the Sovereign. Admire it before it admires you.'], ['mira', 'Guns first, then the shields. Then him.']],
+    m3_start: [['mira', 'This is the asteroid belt. Zhurr\'s fleet hides behind it.'], ['mira', 'I left you an ARC up ahead. Its lightning leaps between foes.']],
+    m3_picket: [['mira', 'His guard line. Three antennas link the fleet together.'], ['mira', 'A ship with a green field SHIELDS its friends. Break it first.']],
+    m3_boss: [['zhurr', 'Welcome to the Sovereign. Admire it before it admires you.'], ['mira', 'Destroy its guns first, then its shields, then Zhurr.']],
     m4_start: [['tavi', 'Tavi Orro, diver and mechanic. I made your ship swim.'], ['sill', 'Quietly, please. On Veyra we do not shout, sing or splash.']],
-    m4_trench: [['tavi', 'The trench. Bubbles mean a vent is about to boil.'], ['tavi', 'A dashed line means an eel. Be somewhere else.']],
-    m4_boss: [['sill', 'My bell will tuck you in. Hush now.'], ['tavi', 'Each ring has a way through. Watch where it lights up!']],
+    m4_trench: [['tavi', 'The deep trench. Bubbles mean hot water is about to shoot up.'], ['tavi', 'A dashed line means an eel. Be somewhere else.']],
+    m4_boss: [['sill', 'My bell will put you to sleep. Hush now.'], ['tavi', 'Each ring has a way through. Watch where it lights up!']],
     m5_start: [['tavi', 'Gardens ahead. Vines grow out of the floor here.'], ['tavi', 'They shake before they grow. Shoot them down.']],
-    m5_boss: [['sill', 'My roots are very old, dear. Wipe your feet.'], ['tavi', 'Buds first. Then the sacs. Then its heart.']],
-    m6_start: [['mira', 'The vault is open. Listen for the beat.'], ['tavi', 'Whatever will shoot blinks one beat before.']],
-    m6_boss: [['sill', 'Sit down. It is time for your lesson.'], ['mira', 'Pipes first. Leave the rows she marks.']],
+    m5_boss: [['sill', 'My roots are very old, dear. Wipe your feet.'], ['tavi', 'Shoot the buds first, then the spore sacs, then the heart.']],
+    m6_start: [['mira', 'The vault is open. Listen for the beat.'], ['tavi', 'Anything about to shoot blinks first, one beat early.']],
+    m6_boss: [['sill', 'Sit down. It is time for your lesson.'], ['mira', 'Shoot the pipes first. Stay out of the rows she marks.']],
     m7_start: [['mira', 'See that big tent? Fly into its shade and cool off.'], ['mira', 'Your heat gauge is on the bottom row. Watch it.']],
-    m7_boss: [['vesk', 'My tally tower. It has counted every minute you owe.'], ['mira', 'Mirrors first. Rest under the cloths between shots.']],
-    m8_start: [['kest', 'Palewater. My street is under that dune.'], ['kest', 'Shoot the turning mirror. Make it work for us.']],
-    m8_boss: [['vesk', 'Sit in my shade? That is extra.'], ['kest', 'His spokes first. Then turn his own mirrors on him.']],
-    m9_start: [['mira', 'Horol. Everything here runs on a schedule. Even us, now.'], ['mira', 'See the white dial? Shoot it, and the machines stop.']],
-    m9_boss: [['quill', 'You are entered in my book. Please hold still while I count.'], ['mira', 'His counting frame. Rails first.']],
+    m7_boss: [['vesk', 'My tally tower. It has counted every minute you owe.'], ['mira', 'Shoot the mirrors first. Cool off under the cloths.']],
+    m8_start: [['kest', 'Palewater. My street is under that dune.'], ['kest', 'Shoot the mirror. It turns and burns our enemies for a while.']],
+    m8_boss: [['vesk', 'Sit in my shade? That is extra.'], ['kest', 'Break the tips of his parasol first. Then use his mirrors on him.']],
+    m9_start: [['mira', 'This is Horol, the machine city. Everything here runs on time.'], ['mira', 'That white dial is a stop clock. Shoot it, and machines stop.']],
+    m9_boss: [['quill', 'You are entered in my book. Please hold still while I count.'], ['mira', 'This is his counting frame. Shoot the three rows of beads first.']],
     m10_start: [['mira', 'The Great Clock. My mother worked somewhere in there.'], ['kest', 'Then we go in politely. And break things.']],
-    m10_boss: [['quill', 'Captain Vale. Your mother sat at the third desk.'], ['mira', 'Shoot the dial to hold the ring. Then open him up.']],
+    m10_boss: [['quill', 'Captain Vale. Your mother sat at the third desk.'], ['mira', 'Shoot the stop clock to hold the wheels. Then shoot what opens.']],
     mod_orbiter: [['mira','You have an ORBITER. It circles you, bites, and stops shots.'], ['mira', 'Press {module}: CLOSE protects you, WIDE reaches further.']],
     mod_aegis: [['mira', 'That is an AEGIS shield. It stops shots dead.'], ['mira', 'Press {module}: FRONT for what comes at you, REAR for raiders.']],
     mod_hunter: [['mira', 'A HUNTER. It flies off and shoots on its own.'], ['mira', 'Press {module}: HUNT sends it out, FOLLOW keeps it by you.']]
@@ -195,8 +195,8 @@
       place: 'ORBIT OF ORUNE',
       world: 'orune', art: 'orbit',
       briefing: [
-        ['mira', 'Autarch Zhurr has sealed Orune behind the Cinder Ring.'],
-        ['mira', 'Break through, and the planet can breathe again.'],
+        ['mira', 'This is Orune. Its ruler, Zhurr, has locked it inside a ring.'],
+        ['mira', 'Break the ring. That is the first step to free Orune.'],
         ['zhurr', 'One little ship? I have SHELVES bigger than that.']
       ],
       notes: [
@@ -209,18 +209,18 @@
       goal: 'capsules', goalName: 'CAPSULES RESCUED', goalTotal: 3,
       outro: [
         ['mira', 'The ring is broken! Look at it burn.'],
-        ['zhurr', 'A tactical descent! I am going DOWN on purpose!']
+        ['zhurr', 'This is not a crash! I am going DOWN on purpose!']
       ],
       // Said in the outro, depending on whether Kest was picked up.
-      kestSaved: ['kest', 'I know where he is running. Follow me down.'],
-      kestAlone: ['kest', 'Kest here, late as usual. He is heading for the surface.']
+      kestSaved: ['kest', 'I know where Zhurr is going. Follow me down to Orune.'],
+      kestAlone: ['kest', 'Kest here, late as usual. Zhurr is flying down to the planet.']
     },
     {
       title: 'SURFACE OF ORUNE',
       place: 'THE DROWNED CITY AND THE CAMP',
       world: 'orune', art: 'camp',
       briefing: [
-        ['mira', 'Zhurr fled to the prison camp beyond Lume.'],
+        ['mira', 'Zhurr ran to his prison camp, past the ruined city of Lume.'],
         ['kest', 'Storms, ruins, a canyon. Lovely. I will join you inside.'],
         ['zhurr', 'Come closer. My weather has been waiting.']
       ],
@@ -235,7 +235,8 @@
         ['mira', 'The camp is open. Everyone is walking out.'],
         ['zhurr', 'You do not understand! If I fail, he will come!'],
         ['zhurr', 'THE CROWN does not forgive. Not me. Not you.'],
-        ['kest', '...Who is the Crown?']
+        ['kest', '...Who is the Crown?'],
+        ['mira', 'Ask Zhurr. He is running to his fleet. We go after him.']
       ]
     },
     {
@@ -258,7 +259,7 @@
         ['zhurr', 'Very well. Arrest me. Gently. I bruise.'],
         ['mira', 'Orune is free. Listen. They are singing.'],
         ['kest', 'His papers say the Crown owns five more worlds.'],
-        ['mira', 'Then we have five more songs to bring back.']
+        ['mira', 'Then there are five more worlds to free. Veyra is next.']
       ],
       winTitle: 'ORUNE IS FREE', anthem: true
     },
@@ -267,8 +268,8 @@
       place: 'VEYRA, BENEATH THE ICE',
       world: 'veyra', art: 'deep',
       briefing: [
-        ['mira', 'Veyra: one great sea under ice. The next world of the Crown.'],
-        ['tavi', 'Matron Sill banned singing. Then talking. Then splashing.'],
+        ['mira', 'This is Veyra, a sea under ice. The Crown rules here too.'],
+        ['tavi', 'Our ruler, Matron Sill, banned singing. Then talking. Then splashing.'],
         ['sill', 'Such noise you made at Orune. That will not do here, dear.']
       ],
       notes: [
@@ -281,7 +282,7 @@
       outro: [
         ['tavi', 'Listen! Someone in the city is humming. Badly. Lovely.'],
         ['sill', 'You broke my bell. I have others, dear. Deeper down.'],
-        ['mira', 'Then we go deeper.'],
+        ['mira', 'Then we follow her down, into her gardens.'],
         ['kest', 'Do I have to learn to swim?']
       ],
     },
@@ -290,8 +291,8 @@
       place: 'VEYRA, THE DEEP BEDS',
       world: 'veyra', art: 'deep',
       briefing: [
-        ['tavi', 'Her gardens. The reeds here drink every sound.'],
-        ['tavi', 'My sister Lio sang louder than anyone. They took her down.'],
+        ['tavi', 'These are Sill\'s gardens. The plants here eat every sound.'],
+        ['tavi', 'My sister Lio sang loudest of all. Sill took her down here.'],
         ['sill', 'Such a pretty voice. It is perfectly safe with me, dear.']
       ],
       notes: [
@@ -305,7 +306,7 @@
         ['tavi', 'Look inside the root. It is hollow. It is a pipe.'],
         ['mira', 'It carries the songs down. She never silenced them.'],
         ['mira', 'She has been collecting them.'],
-        ['tavi', 'Then Lio is at the other end. Come on!']
+        ['tavi', 'Then Lio is at the other end, in the vault. Come on!']
       ]
     },
     {
@@ -313,7 +314,7 @@
       place: 'VEYRA, THE LOWEST DOOR',
       world: 'veyra', art: 'deep',
       briefing: [
-        ['mira', 'The vault. Every voice on Veyra, in jars.'],
+        ['mira', 'This is Sill\'s vault. She keeps Veyra\'s stolen voices here, in jars.'],
         ['kest', 'I have broken into worse. Not wetter. Worse.'],
         ['sill', 'Come in quietly, dears. The recital is about to begin.']
       ],
@@ -325,10 +326,10 @@
       bonus: 'BONUS: BREAK THE THREE VOICE JARS',
       goal: 'voices', goalName: 'VOICES FREED', goalTotal: 3,
       outro: [
-        ['sill', 'The Crown takes the loudest. I hid them by taking them first.'],
-        ['sill', 'I sent it the rest. I kept one. Her name is Lio.'],
+        ['sill', 'The Crown wants the loudest voices. I hid them by taking them first.'],
+        ['sill', 'I sent the others to the Crown. I kept one. Her name is Lio.'],
         ['tavi', 'Lio! Do not try to talk. No... talk. Please talk.'],
-        ['mira', 'Half these shelves are empty. Shipped to Solm, as shade.'],
+        ['mira', 'Many jars are gone. They were sent to Solm, to pay for shade.'],
         ['kest', 'Solm. That bill she is holding has my name on it.']
       ],
       winTitle: 'VEYRA SINGS', anthem: true
@@ -338,9 +339,9 @@
       place: 'SOLM, THE WHITE DUNES',
       world: 'solm', art: 'dunes',
       briefing: [
-        ['mira', 'Solm: one sun, no clouds. Here shade is sold by the hour.'],
+        ['mira', 'This is Solm, a desert. A man called Vesk sells shade by the hour.'],
         ['vesk', 'Welcome! The first minute of shade is free. Just the first.'],
-        ['kest', 'He sent me a bill. I will frame it. Maybe pay it in jokes.']
+        ['kest', 'Vesk sent me a bill. We are here to close his shop.']
       ],
       notes: [
         ['mira', 'In the sun your ship heats up. In shade it cools fast.'],
@@ -351,9 +352,9 @@
       goal: 'meters', goalName: 'METERS BROKEN', goalTotal: 3,
       outro: [
         ['mira', 'The tower is down. People are walking out into the shade.'],
-        ['vesk', 'An old tent woman says she knows that voice. Free of charge.'],
+        ['vesk', 'An old woman in the tents knows your pilot\'s voice. No charge.'],
         ['mira', 'Kest? How does she know you?'],
-        ['kest', 'Because I was born here. Under that very cloth.']
+        ['kest', 'Because I was born here. In that very tent.']
       ]
     },
     {
@@ -362,8 +363,8 @@
       world: 'solm', art: 'dunes',
       briefing: [
         ['kest', 'No joke. As a boy I sold shade here for Vesk.'],
-        ['kest', 'Who could not pay, I rolled up their cloth. At noon.'],
-        ['kest', 'Now I fly in front. If you will still have me.']
+        ['kest', 'If people could not pay, I took their tent cloth. At noon.'],
+        ['kest', 'Now I will lead us to Vesk and stop him. If you still want me.']
       ],
       notes: [
         ['kest', 'Shoot a turning mirror. For a while its beam is ours.'],
@@ -375,10 +376,10 @@
       outro: [
         ['vesk', 'My chair! My umbrella! Name your price, anyone!'],
         ['mira', 'The sun is fading. It was never this strong.'],
-        ['mira', 'The Crown had mirrors up there, feeding it.'],
+        ['mira', 'The Crown had mirrors in the sky that made it stronger.'],
         ['kest', 'I am staying. Not for pay. Somebody has to carry water.'],
-        ['mira', 'His book is kept in hours, sent to Horol.'],
-        ['mira', 'Skylark is in it. Dated two years before the war.'],
+        ['mira', 'In his book, people pay in hours. The hours go to Horol.'],
+        ['mira', 'Skylark, your name is in it. Written two years before the war.'],
         ['mira', '...And I know that handwriting.']
       ],
       winTitle: 'SOLM IS FREE', anthem: true
@@ -388,22 +389,23 @@
       place: 'HOROL, THE MACHINE CITY',
       world: 'horol', art: 'city',
       briefing: [
-        ['mira', 'Horol. Our name stood in a book here, before the war.'],
-        ['kest', 'Every soul down there has a number of minutes. Stamped.'],
-        ['quill', 'You are expected. You were expected some years ago.']
+        ['mira', 'This is Horol. We must learn why Skylark is in Vesk\'s book.'],
+        ['kest', 'Here every person gets a number of minutes. Not one more.'],
+        ['quill', 'This is Director Quill. I expected you some years ago.']
       ],
       notes: [
-        ['mira', 'Shoot a white dial and the machines stop for a while.'],
+        ['mira', 'Shoot a stop clock and the machines stop for a while.'],
         ['mira', 'Lamps blink red before they start again. Mind them.']
       ],
       objective: 'CROSS THE CITY AND BREAK THE ABACUS IN THE COUNTING HOUSE',
-      bonus: 'BONUS: SHUT OFF THE THREE COUNTERS',
-      goal: 'minutes', goalName: 'COUNTERS SHUT', goalTotal: 3,
+      bonus: 'BONUS: BREAK OPEN THE THREE MINUTE BOXES',
+      goal: 'minutes', goalName: 'MINUTE BOXES OPENED', goalTotal: 3,
       outro: [
         ['tavi', 'The counting stopped. People are just standing about.'],
         ['kest', 'They do not know what to do with a spare minute.'],
         ['mira', 'These account pages. Look at the sevens. The little hooks.'],
-        ['mira', 'That is how my mother writes. That is her handwriting.']
+        ['mira', 'That is how my mother writes. That is her handwriting.'],
+        ['mira', 'She worked in the Great Clock. We go there next.']
       ]
     },
     {
@@ -411,19 +413,19 @@
       place: 'HOROL, INSIDE THE GREAT CLOCK',
       world: 'horol', art: 'city',
       briefing: [
-        ['mira', 'My mother went away to do sums. She never said where.'],
-        ['tavi', 'Then we find her desk. All of us.'],
-        ['quill', 'The Great Clock admits no one. You have been refused in advance.']
+        ['mira', 'My mother went away to work with numbers. She never said where.'],
+        ['tavi', 'Then we find her desk in the Great Clock. All of us.'],
+        ['quill', 'Nobody may enter the Great Clock. I have already said no to you.']
       ],
       notes: [
-        ['kest', 'Keys fly about winding things up. Shoot them first.'],
+        ['kest', 'Flying keys restart stopped machines. Shoot them first.'],
         ['mira', 'Three cabinets hold pages of the old lists. I want them.']
       ],
       objective: 'ENTER THE GREAT CLOCK AND END THE COUNT OF DIRECTOR QUILL',
       bonus: 'BONUS: SAVE THE THREE PAGES',
       goal: 'sheets', goalName: 'PAGES SAVED', goalTotal: 3,
       outro: [
-        ['mira', 'His book. Line six. Elin Vale, counter. She wrote Skylark.'],
+        ['mira', 'His book, line six. Elin Vale, counter. My mother wrote Skylark.'],
         ['mira', 'She put us on a list. Before there was any war.'],
         ['kest', 'She wrote it neat. Look. She took her time over it.'],
         ['mira', 'I have missed her for years. I can be angry at her and still miss her.'],

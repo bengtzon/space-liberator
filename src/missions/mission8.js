@@ -3,7 +3,7 @@
   'use strict';
 
   SL.missions[7] = {
-    id: 'mirrors', name: 'THE MIRROR DUNES', seed: 8527, boss: 'parasol', pace: 1.94, sun: true,
+    id: 'mirrors', name: 'THE MIRROR DUNES', seed: 8527, boss: 'parasol', pace: 1.91, sun: true,
     sections: [
       { name: 'PALEWATER', seconds: 64, speed: 1.5, shape: { floor: [24, 64] }, look: 34 },
       { name: 'THE LENS FIELDS', seconds: 72, speed: 1.6, shape: { floor: [32, 72] }, look: 35 },
@@ -75,7 +75,7 @@
       awning(1, 17);
       roller(1, 20);
       drones(1, 22, 340, 5);
-      mirror(1, 25, 1);
+      mirror(1, 25, 1, true);
       lens(1, 27);
       m.carrier(1, 29, 'bomb', 270);
       sail(1, 31);
@@ -112,7 +112,7 @@
       tower(2, 25);
       roller(2, 27);
       drones(2, 29, 240, 7);
-      mirror(2, 31, 1);
+      mirror(2, 31, 1, true);
       lens(2, 32);
       m.turret(2, 34, 1);
       ray(2, 33);

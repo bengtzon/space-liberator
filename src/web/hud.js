@@ -64,7 +64,9 @@
     // the heat gauge.
     const WIDE = { bar: 130, weapon: 232, weaponPips: 322, module: 376, speed: 544, speedPips: 610, auto: 682, shield: 828 };
     const SUNNY = { bar: 80, weapon: 176, weaponPips: 266, module: 312, speed: 478, speedPips: 542, auto: 604, shield: 882 };
-    const HEAT_X = 664, HEAT_BAR = 140;
+    const HEAT_X = 664, HEAT_BAR = 112;
+    // The shield has its own colour and mark, and stands apart from the heat.
+    const MARK = ['#########', '#########', '##.###.##', '#########', '.#######.', '..#####..', '...###...', '....#....'];
 
     function bottom(ctx, world, auto) {
       const sun = SL.sun.active(world);
@@ -97,7 +99,15 @@
         bar(ctx, HEAT_X + 52, y - 1, HEAT_BAR, world.heat, color);
         gfx.rect(ctx, HEAT_X + 54 + Math.round(HEAT_BAR * SL.sun.HEAT.ready), y - 1, 2, 4, R.hull[7]);
       }
-      if (world.shield) text(ctx, 'SHIELD', at.shield, y, R.cyan[6]);
+      if (world.shield) {
+        gfx.rect(ctx, at.shield - 30, BOTTOM + 3, 2, C.ui.height - BOTTOM - 6, R.steel[3]);
+        MARK.forEach((line, j) => {
+          for (let i = 0; i < line.length; i++) {
+            if (line[i] === '#') gfx.rect(ctx, at.shield - 20 + i * 1.5, y - 1 + j * 1.5, 2, 2, R.hull[7]);
+          }
+        });
+        text(ctx, 'SHIELD', at.shield, y, R.hull[7]);
+      }
     }
 
     // The boss, or a mid boss on the field.

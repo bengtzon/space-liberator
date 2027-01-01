@@ -30,7 +30,7 @@
         if (e.worldX !== undefined) stand(world, e);
         if (e.hit) {
           e.hit = false;
-          if (T().stop(world)) {
+          if (!(e.rest > 0) && T().stop(world)) {
             e.holding = true;
             // Said the first time the machines stop for us.
             if (!world.done.stopped) {
@@ -39,7 +39,12 @@
             }
           }
         }
-        if (!world.freeze) e.holding = false;
+        if (e.rest > 0) e.rest--;
+        if (!world.freeze) {
+          // In the arena of the Great Clock it must rest after each stop (restFor).
+          if (e.holding && e.restFor) e.rest = e.restFor;
+          e.holding = false;
+        }
       }
     },
 
@@ -203,7 +208,7 @@
     // clockwork on the floor holds the swing still.
     warden: {
       w: 130, h: 100, hp: 180, points: 19000, sturdy: true, holds: true, title: 'THE PENDULUM WARDEN',
-      tip: 'SHOOT THE WARDEN - THE CLOCKWORK STOPS ITS WEIGHT',
+      tip: 'SHOOT THE WARDEN - THE STOP CLOCK HOLDS ITS WEIGHT',
       aimPoints(e) { return [{ x: e.x - 50, y: e.y }]; },
       update(world, e) {
         if (e.mode === undefined) {

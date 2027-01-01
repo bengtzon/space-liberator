@@ -3,7 +3,7 @@
   'use strict';
 
   SL.missions[4] = {
-    id: 'gardens', name: 'THE PRESSURE GARDENS', seed: 5209, boss: 'rootheart', pace: 1.6,
+    id: 'gardens', name: 'THE PRESSURE GARDENS', seed: 5209, boss: 'rootheart', pace: 1.66,
     sections: [
       { name: 'THE SEED BEDS', seconds: 60, speed: 1.6, shape: { floor: [40, 88] }, look: 19 },
       { name: 'THE HUSH REEDS', seconds: 70, speed: 1.6, shape: { floor: [40, 88], ceil: [32, 64] }, look: 20 },

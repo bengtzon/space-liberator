@@ -32,25 +32,43 @@
       p.set(x, 2, ramp[5]);
     }
     if (theme.sand) {
-      // Soft ripples in pale sand.
-      for (let y = 12; y < DEPTH; y += 19) {
+      // Sandstone: a dark contour, a lit edge, then strata, stones and cracks.
+      for (let x = 0; x < 32; x++) {
+        p.set(x, 0, art.BASE.outline);
+        p.set(x, 1, R.gold[7]);
+        p.set(x, 2, R.gold[6]);
+        p.set(x, 3, ramp[6]);
+        p.set(x, 4, ramp[1]);
+      }
+      for (let y = 14; y < DEPTH; y += 19) {
         for (let x = 0; x < 32; x++) {
           const wob = Math.round(Math.sin((x + variant * 11 + y) / 32 * Math.PI * 2) * 3);
-          p.set(x, y + wob, ramp[4]);
-          p.set(x, y + wob + 1, ramp[7]);
+          p.set(x, y + wob, ramp[1]);
+          p.set(x, y + wob + 1, ramp[4]);
         }
-        p.set(4 + (y * 7 + variant * 13) % 24, y + 9, R[theme.trim][5]);
+        p.sphere(5 + (y * 7 + variant * 13) % 22, y + 9, 3 + (y + variant) % 3, 'rust', 0.42);
       }
+      p.line(7 + variant * 8, 8, 11 + variant * 6, 30, ramp[0]);
     } else if (theme.city) {
-      // Buildings: rows of windows, some still lit.
+      // Ruined buildings: ledges, windows lit, dark or broken, cracks and bare brick.
       for (let y = 12; y < DEPTH - 16; y += 22) {
         for (let x = 4; x < 28; x += 12) {
-          const lit = (x * 7 + y * 3 + variant * 11) % 13 < 2;
-          p.rect(x, y, 8, 12, lit ? 'gold' : 'night', lit ? 0.7 : 0.4, { bevel: -0.15 });
+          const roll = (x * 7 + y * 3 + variant * 11) % 13;
+          p.rect(x, y, 8, 12, roll < 2 ? 'gold' : 'night', roll < 2 ? 0.7 : 0.4, { bevel: -0.15 });
+          p.line(x, y + 6, x + 7, y + 6, roll < 2 ? R.gold[3] : R.night[3]);
+          p.line(x - 1, y + 13, x + 8, y + 13, ramp[6]);
+          if (roll === 5 || roll === 9) p.poly([[x - 1, y - 1], [x + 6, y], [x + 2, y + 5], [x, y + 3]], theme.plate, 0.34);
         }
         p.line(0, y + 16, 31, y + 16, ramp[6]);
+        p.line(0, y + 17, 31, y + 17, ramp[2]);
+        if ((y + variant * 7) % 66 < 22) {
+          for (let k = 0; k < 4; k++) p.rect(3 + k * 7 + (k % 2), y + 17, 5, 4, 'rust', 0.4);
+        }
       }
       p.line(0, 0, 0, DEPTH, ramp[1]);
+      p.line(1, 0, 1, DEPTH, ramp[6]);
+      p.line(9 + variant * 7, 6, 15 + variant * 4, 34, ramp[1]);
+      p.line(15 + variant * 4, 34, 11 + variant * 6, 70, ramp[1]);
     } else if (theme.rock) {
       // Cliffs: uneven strata and cracks.
       for (let y = 10; y < DEPTH; y += 17) {
@@ -129,6 +147,54 @@
     return p.outline();
   }
 
+  // What a loose storey hangs in until it falls: by turns a broken high-rise and a crane.
+  // It stands behind the field, dim, for it cannot be flown into.
+  function holder(ctx, i, x, top, w, gone) {
+    const rect = (px, py, pw, ph, color) => SL.gfx.rect(ctx, px, py, pw, ph, color);
+    const up = C.play.top, tall = Math.max(0, top - up);
+    ctx.globalAlpha = 0.8;
+    if (i % 2) {
+      // The jib of a crane: two chords with a lattice, and two cables down.
+      rect(x - 30, up, w + 90, 5, R.gold[2]);
+      rect(x - 30, up + 18, w + 90, 4, R.gold[1]);
+      for (let k = -28; k < w + 56; k += 18) {
+        for (let d = 0; d < 14; d += 2) rect(x + k + d, up + 5 + d, 3, 3, R.gold[1]);
+      }
+      for (const px of [x + 8, x + w - 12]) {
+        const long = gone ? Math.round(tall * 0.55) : tall;
+        rect(px, up + 20, 3, Math.max(0, long - 20), R.smoke[4]);
+        if (!gone) rect(px - 4, top - 6, 11, 7, R.gold[3]);
+      }
+    } else {
+      // The frame of a high-rise that has lost its walls: posts, floors and bent iron.
+      for (const [px, long] of [[x - 8, tall + 18], [x + w + 1, tall + 6], [x + w / 2 - 3, tall - 1]]) {
+        const length = gone && px === x + w / 2 - 3 ? tall * 0.6 : long;
+        rect(px, up, 8, length, R.smoke[2]);
+        rect(px, up, 2, length, R.smoke[3]);
+        rect(px + 2, up + length, 2, 9, R.rust[3]);
+      }
+      for (let py = up + 6; py < top - 14; py += 34) {
+        rect(x - 14, py, w + 30, 6, R.smoke[2]);
+        for (let k = 4; k < w - 12; k += 22) rect(x + k, py + 12, 10, 14, R.night[2]);
+      }
+      // The clamps that give way.
+      if (!gone) for (const px of [x - 8, x + w - 6]) rect(px, top + 2, 15, 8, R.rust[4]);
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  // Cracks that spread while a storey shakes, and the grit that comes off it.
+  function cracks(ctx, x, top, w, h, k, time) {
+    for (let d = 0; d < h * Math.min(1, k * 1.4); d += 3) {
+      SL.gfx.rect(ctx, x + Math.round(w * 0.22 + Math.sin(d / 5) * 4), top + d, 3, 4, art.BASE.outline);
+      SL.gfx.rect(ctx, x + Math.round(w * 0.75 + Math.sin(d / 4) * 5), top + h - d, 3, 4, art.BASE.outline);
+    }
+    for (let n = 0; n < 6; n++) {
+      const fall = (time * 3 + n * 17) % 46;
+      SL.gfx.rect(ctx, x + (n * 29) % w, top + h + fall, 3, 3, R.smoke[5]);
+    }
+  }
+
   function create() {
     const cache = {};
     const lazy = (key, make) => cache[key] || (cache[key] = SL.gfx.sprite(make()));
@@ -175,7 +241,14 @@
         for (const k of machines ? [] : data.crates) {
           const x = Math.round(k.x - scroll);
           if (x > C.width || x + k.w < 0) continue;
-          ctx.drawImage(box(), x - 1, Math.round(L.cratePlace(k, clock) - k.h / 2) - 1);
+          // The rail it rides on, dim behind the field, and the trolley that carries it.
+          const at = Math.round(L.cratePlace(k, clock) - k.h / 2);
+          ctx.globalAlpha = 0.6;
+          SL.gfx.rect(ctx, x + Math.round(k.w / 2) - 3, C.play.top, 2, C.play.bottom - C.play.top, R.smoke[3]);
+          SL.gfx.rect(ctx, x + Math.round(k.w / 2) + 2, C.play.top, 2, C.play.bottom - C.play.top, R.smoke[3]);
+          ctx.globalAlpha = 1;
+          SL.gfx.rect(ctx, x + Math.round(k.w / 2) - 7, at - 6, 15, 7, R.gun[5]);
+          ctx.drawImage(box(), x - 1, at - 1);
         }
         data.falls.forEach((b, i) => {
           const x = Math.round(b.x - scroll);
@@ -185,13 +258,16 @@
           const y = L.fallPlace(world, b, age);
           const shaking = age !== undefined && age <= L.FALL.warn;
           const shake = shaking ? Math.round(Math.sin(time * 1.7) * 3) : 0;
+          holder(ctx, i, x, Math.round(b.y - b.h / 2), b.w, age !== undefined && age > L.FALL.warn);
           if (shaking && Math.floor(time / 8) % 2) {
             // Marks the way it will fall.
             for (let py = y + b.h / 2 + 8; py < C.play.bottom - 10; py += 26) {
               SL.gfx.rect(ctx, x + b.w / 2 - 2, py, 4, 10, R.gold[5]);
             }
           }
-          ctx.drawImage(lazy('b' + b.w + 'x' + b.h, () => block(b.w, b.h)), x + shake - 1, Math.round(y - b.h / 2) - 1);
+          const top = Math.round(y - b.h / 2);
+          ctx.drawImage(lazy('b' + b.w + 'x' + b.h, () => block(b.w, b.h)), x + shake - 1, top - 1);
+          if (shaking) cracks(ctx, x + shake, top, b.w, b.h, age / L.FALL.warn, time);
         });
         const first = Math.floor(scroll / L.COLUMN);
         for (let i = first; i < first + L.SCREEN_COLUMNS; i++) {
@@ -209,5 +285,6 @@
     };
   }
 
-  SL.terrain = { create };
+  const themeOf = look => THEMES[look] || SL.ground[look];
+  SL.terrain = { create, themeOf, column: (look, variant) => column(themeOf(look), variant) };
 })(globalThis.SL || (globalThis.SL = {}));

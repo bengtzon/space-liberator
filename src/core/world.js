@@ -596,7 +596,10 @@
       }
     }
 
-    if (!world.live) return world;
+    if (!world.live) {
+      if (world.module && ship.alive) SL.modules.follow(world);
+      return world;
+    }
     world.playTime++;
     SL.score.step(world.score);
     if (world.level) SL.level.update(world);

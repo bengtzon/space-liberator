@@ -22,12 +22,13 @@
   function soon(flow, radio, now, count) {
     const S = SL.story, out = [];
     const add = lines => { for (const line of lines) out.push(pair(line)); };
-    const m = flow.mission;
+    // On the map it is the chosen mission that comes next, not the last one played.
+    const m = flow.state === 'select' ? flow.choice : flow.mission;
     if (now.lines && now.lines.length) add(now.lines.slice(count));
     if (flow.state !== 'playing') {
-      // The briefing that comes next.
-      const next = flow.state === 'result' ? m + 1 : m;
-      if (flow.state !== 'briefing' && flow.state !== 'victory' && S.MISSIONS[next]) add(S.briefingLines(next, flow.settings));
+      // The briefing that comes next, already while the victory scene is up.
+      const next = flow.state === 'result' || flow.state === 'victory' ? m + 1 : m;
+      if (flow.state !== 'briefing' && S.MISSIONS[next]) add(S.briefingLines(next, flow.settings));
       return out;
     }
     const world = flow.world;
@@ -65,6 +66,9 @@
         timed = true;
         if (voice.speaking && count > 0) count--;
         sceneLine = null;
+      } else if (voice.speaking) {
+        // A radio line that was cut off is heard again, if it is still on when we go on.
+        heard = null;
       }
       voice.cancel();
     }
@@ -92,15 +96,24 @@
           timed = false;
           sceneLine = null;
           // A scene without a single recording is shown as it is without voices.
-          recorded = !!now.lines && now.lines.some(line => voice.has(...pair(line)));
+          recorded = !!now.lines && now.lines.some(line => voice.may(...pair(line)));
         }
         inScene = !!now.lines && now.lines.length > 0;
         const allowed = s.voices && s.voice > 0 && !muted() && focused && !flow.paused && !flow.menu;
         if (!allowed) silence();
         if (s.voices && s.voice > 0 && clock++ % PRELOAD_EVERY === 0) voice.preload(soon(flow, radio, now, count));
         scripted = allowed && !timed && inScene && recorded;
+        // A radio line whose text has left the screen before its file came is not said.
+        if (!now.lines && voiced && radio.current !== voiced && voice.speaking && !token.started) voice.cancel();
         if (allowed && inScene && recorded) {
           since++;
+          // A scene does not stand waiting for a file: it goes on in reading pace, and the
+          // file goes on loading.
+          if (voice.speaking && sceneLine && !sceneLine.token.started && since > Math.max(sceneLine.time, 90)) {
+            voice.cancel();
+            sceneLine = null;
+            wait = 1;
+          }
           if (!voice.speaking && count < now.lines.length && --wait <= 0) {
             // A line that could not be heard still gets the time it takes to read it.
             if (sceneLine && sceneLine.token.failed && since < sceneLine.time) wait = sceneLine.time - since;
@@ -130,8 +143,9 @@
         }
       },
       // Is this radio line being read just now, and was it read at all?
-      reading: line => !!line && line === voiced && !token.failed && voice.speaking,
-      voiced: line => !!line && line === voiced && !token.failed,
+      // While a file is late the radio goes on as without it, with beeps.
+      reading: line => !!line && line === voiced && !token.failed && voice.speaking && (token.started || !token.late),
+      voiced: line => !!line && line === voiced && !token.failed && (token.started || !token.late),
       // Is anybody talking? The music is lowered then, also for a radio line without voice.
       talking(flow, radio) {
         if (flow.paused || flow.menu) return false;

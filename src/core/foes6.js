@@ -10,7 +10,10 @@
 
   const RAY = Object.freeze({ boil: 70, leap: 170, speed: 2.1 });
   const TOWER = Object.freeze({ cycle: 340, at: 60 });
-  const TURNED = Object.freeze({ steps: 360, rest: 120 });
+  // atVesk: how long a mirror rests in Vesk's arena. Vesk turns back every second mirror:
+  // the warning comes `warn` steps after it was turned, the turning back at `back`.
+  const TURNED = Object.freeze({ steps: 360, rest: 120, atVesk: 360, warn: 150, back: 240, spin: 24 });
+  const atVesk = world => !!world.boss && world.boss.impl === 'parasol';
   const CRAWLER = Object.freeze({ cycle: 540, fold: 400, lantern: 24, band: 30 });
 
   const inside = e => e.x < C.width - 20 && e.x > 40;
@@ -177,7 +180,8 @@
       w: 46, h: 58, hp: 1, points: 0, sturdy: true, harmless: true,
       blocks(e, source) {
         // A sunbeam, which does not travel, leaves it be. The ship's own BEAM turns it.
-        if (!(source.kind === 'beam' && !source.vx) && !e.turned && !e.rest) e.hit = true;
+        const sunlight = source.kind === 'sunbeam' || source.kind === 'beam' && !source.vx;
+        if (!sunlight && !e.turned && !e.rest) e.hit = true;
         return true;
       },
       update(world, e) {
@@ -186,9 +190,23 @@
         if (e.rest > 0) e.rest--;
         const shine = (warn, on) => S().beam(world,
           { x: lens.x, y: lens.y, dy: -up * 24, owner: e.id, friendly: true, warn, on, half: 12, angle: -up * 0.6 });
+        if (e.spin > 0) e.spin--;
+        // Only one mirror at a time serves us against Vesk.
+        if (e.hit && atVesk(world) && world.enemies.some(o => o !== e && o.type === 'turnmirror' && !o.dead && o.turned > 0)) {
+          e.hit = false;
+          W().emit(world, 'clink', { x: e.x, y: e.y });
+        }
         if (e.hit) {
           e.hit = false;
           e.turned = TURNED.steps;
+          e.spin = TURNED.spin;
+          e.flash = 8;
+          e.warning = false;
+          e.recall = false;
+          if (atVesk(world)) {
+            e.recall = !!world.boss.recallNext;
+            world.boss.recallNext = !world.boss.recallNext;
+          }
           W().compact(world.beams, b => b.owner !== e.id);
           e.beam = shine(20, TURNED.steps - 20);
           W().emit(world, 'mirrorTurned', { x: e.x, y: e.y });
@@ -203,8 +221,19 @@
           if (!world.beams.includes(e.beam)) e.beam = shine(20, Math.max(1, e.turned - 20));
           const at = quarry(world, e);
           if (at && e.beam) e.beam.angle = Math.atan2(at.y - e.beam.y, at.x - e.beam.x);
+          e.aim = at ? { x: at.x, y: at.y } : null;
+          if (e.recall && atVesk(world) && e.turned === TURNED.steps - TURNED.warn) {
+            e.warning = true;
+            W().emit(world, 'telegraph', { x: e.x, y: e.y });
+          }
+          if (e.recall && atVesk(world) && e.turned === TURNED.steps - TURNED.back) {
+            e.turned = 1;
+            W().compact(world.beams, b => b.owner !== e.id);
+          }
           if (--e.turned === 0) {
-            e.rest = TURNED.rest;
+            e.warning = false;
+            e.aim = null;
+            e.rest = atVesk(world) ? TURNED.atVesk : TURNED.rest;
             e.beam = null;
           }
         } else if (!e.tame && (e.t + e.id * 61) % TOWER.cycle === TOWER.at * 3 && inside(e) && world.ship.alive && e.x > world.ship.x + 60) {
@@ -217,7 +246,7 @@
     debtbook: Object.assign(E().cage('ledgers', 'm8_ledger_got', 'm8_ledger_missed'), {
       hp: 8,
       sealed: true,
-      blocks(e, source) { return source.kind !== 'beam'; }
+      blocks(e, source) { return source.kind !== 'sunbeam'; }
     }),
 
     // The mid boss of the tent towns: a walking tent. Only the lantern under its cloth can
@@ -227,7 +256,7 @@
       tip: 'HIT THE LANTERN UNDER THE CLOTH',
       aimPoints(e) { return [{ x: e.x - 70, y: e.y + CRAWLER.lantern }]; },
       blocks(e, source) {
-        if (!source || source.kind === 'bomb' || source.kind === 'beam') return false;
+        if (!source || source.kind === 'bomb' || source.kind === 'sunbeam') return false;
         return source.y === undefined || Math.abs(source.y - e.y - CRAWLER.lantern) > (e.bare ? CRAWLER.band + 10 : CRAWLER.band);
       },
       update(world, e) {
@@ -271,7 +300,7 @@
       tip: 'HIT THE GLASS AT THE BOW - A TURNED MIRROR HELPS',
       aimPoints(e) { return [{ x: e.x - 80, y: e.y }]; },
       blocks(e, source) {
-        if (!source || source.kind === 'bomb' || source.kind === 'beam') return false;
+        if (!source || source.kind === 'bomb' || source.kind === 'sunbeam') return false;
         return source.y === undefined || Math.abs(source.y - e.y) > (e.bare ? 36 : 28);
       },
       update(world, e) {

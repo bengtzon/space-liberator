@@ -5,7 +5,7 @@
   const C = SL.CONFIG;
   const R = SL.art.RAMPS;
   const gfx = SL.gfx;
-  const ITEM_COLORS = { laser: 'blue', missile: 'green', spread: 'gold', beam: 'red', orbiter: 'orange', aegis: 'blue', hunter: 'green', speed: 'orange', shield: 'cyan', bomb: 'violet', arc: 'violet', pearl: 'hull' };
+  const ITEM_COLORS = { laser: 'blue', missile: 'green', spread: 'gold', beam: 'red', orbiter: 'orange', aegis: 'blue', hunter: 'green', speed: 'orange', shield: 'hull', bomb: 'violet', arc: 'violet', pearl: 'hull' };
   // Level 1, 2 and 3 of a weapon glow brighter and wider.
   const SHIFT = [0, 0, 1, 2];
 
@@ -44,6 +44,47 @@
       return set[(index * 2 + blink) % set.length];
     }
 
+    // The small things that move on the ship. None of it reaches outside its picture by
+    // much, and the part that can be hit is as before.
+    let flash = 0;
+    function alive(ctx, world, s, x, y, time) {
+      // Rudder and flaps follow the way the ship banks.
+      const lean = s.tilt < 0 ? -1 : s.tilt > 0 ? 1 : 0;
+      gfx.rect(ctx, x - 24, y - 7 + lean * 2, 7, 2, R.steel[6]);
+      gfx.rect(ctx, x - 24, y + 6 + lean * 2, 7, 2, R.steel[4]);
+      // The weapon's colour along the flank.
+      if (world.weapon) {
+        const ramp = R[ITEM_COLORS[world.weapon]];
+        gfx.rect(ctx, x - 9, y + 4, 13, 2, ramp[5]);
+        gfx.rect(ctx, x - 9, y + 4, 4 + (time / 8 | 0) % 3 * 3, 2, ramp[7]);
+      }
+      // Lamps that blink, and a gleam that now and then runs along the hull.
+      if (time % 50 < 8) gfx.rect(ctx, x - 17, y - 10, 3, 3, R.red[6]);
+      if ((time + 25) % 50 < 8) gfx.rect(ctx, x - 17, y + 9, 3, 3, R.green[6]);
+      const gleam = time % 170;
+      if (gleam < 24) {
+        gfx.rect(ctx, x - 20 + gleam * 2, y - 4, 3, 2, R.hull[7]);
+        gfx.rect(ctx, x - 22 + gleam * 2, y - 2, 3, 2, R.hull[6]);
+      }
+      // The engine breathes, and glows red when the ship runs hot.
+      const hot = world.heat > 0.7 || world.overheated;
+      gfx.glow(ctx, x - 24, y, 9 + Math.round(Math.sin(time / 7) * 3), hot ? R.red[5] : R.orange[5]);
+      if ((world.events || []).some(e => e.type === 'shot' || e.type === 'weapon')) flash = time + 4;
+      if (flash > time && flash - time <= 4) {
+        gfx.glow(ctx, x + 30, y, 12, R.cyan[5]);
+        gfx.rect(ctx, x + 27, y - 1, 6, 3, R.cyan[7]);
+      }
+      // The last ship smokes.
+      if (world.lives === 1) {
+        for (let i = 0; i < 4; i++) {
+          const k = (time + i * 11) % 44;
+          ctx.globalAlpha = 0.4 * (1 - k / 44);
+          gfx.disc(ctx, x - 14 - k * 1.6, y - 4 - k / 3, 2 + Math.round(k / 9), R.smoke[5]);
+        }
+        ctx.globalAlpha = 1;
+      }
+    }
+
     function ship(ctx, world, time) {
       const s = world.ship;
       if (!s.alive) return;
@@ -63,12 +104,13 @@
         gfx.rect(ctx, x - 26 - i, y - half, 1, half * 2 + 1, color);
       }
       ctx.drawImage(img, x - 28, y - 15);
+      alive(ctx, world, s, x, y, time);
       if (world.shield) {
         const phase = time / 14;
         for (let i = 0; i < 50; i++) {
           const a = i / 50 * Math.PI * 2 + phase;
           if (i % 5 === 4) continue;
-          gfx.rect(ctx, x + Math.cos(a) * 36, y + Math.sin(a) * 23, 2, 2, i % 5 ? R.cyan[4] : R.cyan[6]);
+          gfx.rect(ctx, x + Math.cos(a) * 36, y + Math.sin(a) * 23, 2, 2, i % 5 ? R.hull[5] : R.hull[7]);
         }
       }
       // The orb at the nose grows while charging and pulses when full.

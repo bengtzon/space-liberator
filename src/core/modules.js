@@ -70,6 +70,13 @@
     }
   }
 
+  // Before the start: the module keeps by the ship, fires nothing and harms nothing.
+  function follow(world) {
+    const m = world.module, ship = world.ship;
+    if (m.type === 'hunter') approach(m, ship.x - 40, ship.y - 34, 6);
+    else place(world, m);
+  }
+
   function update(world) {
     const m = world.module;
     if (m.type === 'hunter') moveHunter(world, m);
@@ -98,5 +105,5 @@
     }
   }
 
-  SL.modules = { TYPES, give, toggle, update };
+  SL.modules = { TYPES, give, toggle, follow, update };
 })(globalThis.SL || (globalThis.SL = {}));

@@ -18,6 +18,8 @@
   // opts: worldX (stands on the ground and scrolls with it) or vx (drifts by itself).
   function shade(world, props) {
     const s = Object.assign({ kind: 'tent', x: C.width, y: C.play.top, w: 160, h: 200 }, props);
+    // What stands on the ground casts its shade all the way down to it.
+    if (s.worldX !== undefined) s.h = Math.max(s.h, C.play.bottom - s.y);
     world.shades.push(s);
     return s;
   }
@@ -36,10 +38,14 @@
   }
 
   // opts: x, y, angle, warn, on, friendly (turned against the enemy), owner (an enemy's
-  // id), dx, dy (where on the owner it starts), track (follows the ship, then locks).
+  // id), dx, dy (where on the owner it starts), part (the id of a part of the boss that
+  // sends it), track (aims at the ship, then at the point where the ship was at the lock).
   function beam(world, opts) {
     const b = Object.assign({ t: 0, warn: BEAM.warn, on: BEAM.on, half: BEAM.half, angle: Math.PI, friendly: false }, opts);
-    if (b.track) b.angle = Math.atan2(world.ship.y - b.y, world.ship.x - b.x);
+    if (b.track) {
+      b.aim = { x: world.ship.x, y: world.ship.y };
+      b.angle = Math.atan2(b.aim.y - b.y, b.aim.x - b.x);
+    }
     world.beams.push(b);
     if (!b.friendly) W().emit(world, 'telegraph', { x: b.x, y: b.y });
     return b;
@@ -67,7 +73,7 @@
       if (e.dead || def.harmless || def.ghost || !W().onScreen(e)) continue;
       const spot = def.aimPoints && def.title ? def.aimPoints(e)[0] : e;
       if (off(b, spot.x, spot.y) < b.half + Math.min(e.w, e.h) / 2) {
-        W().damage(world, e, def.title ? 2 : 1, { kind: 'beam', x: spot.x, y: spot.y, vx: 0 });
+        W().damage(world, e, def.title ? 2 : 1, { kind: 'sunbeam', x: spot.x, y: spot.y, vx: 0 });
       }
     }
     if (world.boss) {
@@ -90,14 +96,24 @@
           b.gone = true;
           continue;
         }
-        // A line once locked stays put, also when what sent it moves on.
-        if (!(b.track && b.t >= b.warn - BEAM.lock)) {
-          b.x = e.x + (b.dx || 0);
-          b.y = e.y + (b.dy || 0);
-        }
+        b.x = e.x + (b.dx || 0);
+        b.y = e.y + (b.dy || 0);
       }
-      // It follows the ship for a moment and then holds still for a full second.
-      if (b.track && b.t < b.warn - BEAM.lock) b.angle = Math.atan2(world.ship.y - b.y, world.ship.x - b.x);
+      if (b.part !== undefined) {
+        const p = world.boss && world.boss.parts.find(o => o.id === b.part);
+        if (!p || p.hp <= 0) {
+          b.gone = true;
+          continue;
+        }
+        b.x = p.x;
+        b.y = p.y;
+      }
+      // It follows the ship for a moment; then the point it aims at holds still for a full
+      // second. The line still starts at the gun, wherever that goes.
+      if (b.track) {
+        if (b.t < b.warn - BEAM.lock) b.aim = { x: world.ship.x, y: world.ship.y };
+        b.angle = Math.atan2(b.aim.y - b.y, b.aim.x - b.x);
+      }
       if (b.t === b.warn && !b.friendly) W().emit(world, 'sunbeam', { x: b.x, y: b.y });
       if (!lit(b)) continue;
       if (b.friendly) {

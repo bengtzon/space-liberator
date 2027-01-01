@@ -17,7 +17,7 @@
   }
 
   // A beam from a part of the boss, aimed at the ship, marked well before it is lit.
-  const ray = (world, p, warn) => S().beam(world, { x: p.x, y: p.y, track: true, warn });
+  const ray = (world, p, warn) => S().beam(world, { x: p.x, y: p.y, part: p.id, track: true, warn });
 
   // A fan from (x, y) towards the ship, with room to stand in next to it.
   function fan(world, x, y, speed, spread, side, hole) {
@@ -49,14 +49,14 @@
     rewards: [3000, 6000, 42000],
     lines: {
       1: 'WELCOME! YOU ARE NUMBER NINE THOUSAND AND SIX.',
-      2: 'A LATE FEE, I THINK. PAID IN FULL, AT ONCE.',
-      3: 'DO NOT TOUCH THE DIAL. IT IS MY BEST CUSTOMER.',
+      2: 'YOU MUST PAY A LATE FEE. ALL OF IT, NOW.',
+      3: 'DO NOT TOUCH THE CLOCK FACE. IT EARNS ME MY MONEY.',
       end: 'CLOSED! THE OFFICE IS CLOSED! NO REFUNDS!'
     },
     tips: {
       1: 'SHOOT THE THREE MIRRORS - HIDE FROM THEIR BEAMS IN SHADE',
       2: 'BREAK BOTH COIN CHUTES - GO THROUGH THE GAP IN EACH WALL',
-      3: 'HIT THE DIAL WHEN IT STANDS OPEN'
+      3: 'HIT THE CLOCK FACE WHEN IT STANDS OPEN'
     },
     parts: [['mirror0', 48, 48, 26, 1], ['mirror1', 48, 48, 26, 1], ['mirror2', 48, 48, 26, 1],
       ['chute0', 64, 56, 58, 2], ['chute1', 64, 56, 58, 2], ['dial', 84, 84, 200, 3]],
@@ -64,11 +64,11 @@
     place(b, p) {
       for (let i = 0; i < 3; i++) {
         p[i].x = b.x - 130 - (i === 1 ? 70 : 0);
-        p[i].y = CY + (i - 1) * 190 + Math.sin(b.t / 60 + i * 2) * 30;
+        p[i].y = CY + (i - 1) * 190 + Math.sin(b.clock / 60 + i * 2) * 30;
       }
       for (let i = 0; i < 2; i++) {
         p[3 + i].x = b.x - 130;
-        p[3 + i].y = CY + (i ? 1 : -1) * 130 + Math.sin(b.t / 50 + i * 3) * 50;
+        p[3 + i].y = CY + (i ? 1 : -1) * 130 + Math.sin(b.clock / 50 + i * 3) * 50;
       }
       p[5].x = b.x - 90;
       p[5].y = b.y;
@@ -102,22 +102,24 @@
   function mirrors(world, b) {
     if (b.phase < 2 || world.enemies.some(e => e.type === 'turnmirror' && !e.dead)) return;
     for (const side of [1, -1]) {
-      W().spawn(world, 'turnmirror', { x: C.width * (side > 0 ? 0.46 : 0.55), y: side > 0 ? C.play.bottom - 40 : C.play.top + 40, side, tame: true });
+      // The upper one stands clear of the boss's name plate.
+      W().spawn(world, 'turnmirror', { x: C.width * (side > 0 ? 0.46 : 0.27), y: side > 0 ? C.play.bottom - 40 : C.play.top + 40, side, tame: true });
     }
   }
 
   SL.parasol = SL.makeBoss({
-    id: 'parasol', name: 'THE GILDED PARASOL', radius: 105, speaker: 'vesk', bare: 0.72,
+    // A turned mirror bites a third as hard here, or it would do the whole fight.
+    id: 'parasol', name: 'THE GILDED PARASOL', radius: 105, speaker: 'vesk', bare: 0.72, sunShare: 1 / 3,
     rewards: [3000, 7000, 48000],
     lines: {
       1: 'PLEASE, SIT. THE CHAIR IS EXTRA. SO IS SITTING.',
       2: 'MY LOVELY GLASSES! THE CROWN LENT ME THOSE.',
-      3: 'KEST, DEAR BOY. TAKE YOUR OLD PLACE. FULL PAY.',
+      3: 'KEST, DEAR BOY. COME BACK TO WORK. I WILL PAY YOU WELL.',
       end: 'NAME A PRICE! ANY PRICE! SOMEBODY!'
     },
     tips: {
       1: 'SHOOT THE FOUR SPOKES - SLIP OUT OF THE MARKED SHOTS',
-      2: 'TURN THE MIRRORS ON HIS TWO SUN GLASSES',
+      2: 'SHOOT A MIRROR - ITS BEAM BURNS THE TWO SUN GLASSES',
       3: 'HIT THE CHAIR - THE TURNED MIRRORS BURN IT TOO'
     },
     parts: [['spoke0', 44, 44, 26, 1], ['spoke1', 44, 44, 26, 1], ['spoke2', 44, 44, 26, 1], ['spoke3', 44, 44, 26, 1],
@@ -128,16 +130,16 @@
     },
     place(b, p) {
       for (let i = 0; i < 4; i++) {
-        const a = Math.PI * (0.62 + i * 0.25) + Math.sin(b.t / 90) * 0.12;
+        const a = Math.PI * (0.62 + i * 0.25) + Math.sin(b.clock / 90) * 0.12;
         p[i].x = b.x + Math.cos(a) * 190;
         p[i].y = CY + Math.sin(a) * 250;
       }
       for (let i = 0; i < 2; i++) {
         p[4 + i].x = b.x - 140;
-        p[4 + i].y = CY + (i ? 1 : -1) * 150 + Math.sin(b.t / 70 + i * 3) * 60;
+        p[4 + i].y = CY + (i ? 1 : -1) * 150 + Math.sin(b.clock / 70 + i * 3) * 60;
       }
       p[6].x = b.x - 120;
-      p[6].y = CY + Math.sin(b.t / 90) * 190;
+      p[6].y = CY + Math.sin(b.clock / 90) * 190;
     },
     attack(world, b, mark) {
       if (b.phase === 1 && b.t % (b.bare ? 120 : 85) === 30) {

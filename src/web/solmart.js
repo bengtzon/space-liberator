@@ -11,49 +11,77 @@
 
   // ---- the sky and the land ---------------------------------------------------
 
-  // Bands of sky from the top down, with a soft step between each.
-  const daySky = bands => function (ctx) {
-    const h = Math.ceil(H / bands.length);
-    bands.forEach((color, i) => {
-      ctx.fillStyle = color;
-      ctx.fillRect(0, i * h, TILE, h);
-      if (!i) return;
-      ctx.fillStyle = bands[i - 1];
-      for (let x = 0; x < TILE; x += 8) {
-        ctx.fillRect(x, i * h, 4, 4);
-        ctx.fillRect(x + 4, i * h + 4, 4, 4);
+  // The sky from the top down: each colour turns into the next through an ordered pattern
+  // of dots, so that no bands show.
+  const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+  const daySky = colors => function (ctx) {
+    const span = H / (colors.length - 1);
+    for (let y = 0; y < H; y += 4) {
+      const at = Math.min(colors.length - 1.001, y / span), i = Math.floor(at), mix = Math.floor((at - i) * 16);
+      ctx.fillStyle = colors[i];
+      ctx.fillRect(0, y, TILE, 4);
+      ctx.fillStyle = colors[i + 1];
+      for (let k = 0; k < 4; k++) if (BAYER[(y / 4 & 3) * 4 + k] < mix) {
+        for (let x = k * 4; x < TILE; x += 16) ctx.fillRect(x, y, 4, 4);
       }
-    });
+    }
   };
 
-  // A row of rounded dunes: lit on the sunny side, blue on the other.
-  const dunes = (base, height, width, lit, dark) => function (ctx, rng) {
+  // A row of rounded dunes: a bright crest, a lit face that pales into haze, a shaded
+  // side and the ripples the wind leaves. tones: [crest, face, haze, shaded].
+  const dunes = (base, height, width, tones) => function (ctx, rng) {
+    const [crest, face, haze, dark] = tones;
     for (let x = 0; x < TILE; x += width) {
       const w = width * (1.2 + rng() * 0.8), h = height * (0.45 + rng() * 0.55);
       wrap(x + rng() * 40, px => {
-        for (let k = 0; k < w; k += 8) {
-          const top = base - Math.sin(Math.PI * k / w) * h;
-          ctx.fillStyle = k < w * 0.55 ? lit : dark;
-          ctx.fillRect(Math.round(px + k), Math.round(top), 8, H - Math.round(top));
+        for (let k = 0; k < w; k += 4) {
+          const top = Math.round(base - Math.sin(Math.PI * k / w) * h), at = Math.round(px + k);
+          const shaded = k > w * 0.58;
+          ctx.fillStyle = shaded ? dark : face;
+          ctx.fillRect(at, top, 4, H - top);
+          ctx.fillStyle = crest;
+          ctx.fillRect(at, top, 4, shaded ? 3 : 7);
+          ctx.fillStyle = shaded ? face : haze;
+          for (let r = 1; r < 4; r++) ctx.fillRect(at, Math.round(top + r * 15 + Math.sin((k + r * 31) / 23) * 5), 4, 2);
+          ctx.fillStyle = haze;
+          if (k % 8) ctx.fillRect(at, top + 64, 4, 4);
+          ctx.fillRect(at, top + 72, 4, Math.max(0, H - top - 72));
         }
       });
     }
   };
 
+  // Tents far off: folds in the cloth, a hem that sags, ropes to the sand.
   const tents = (base, count, cloth) => function (ctx, rng) {
     for (let i = 0; i < count; i++) {
       const x = rng() * TILE, w = 60 + rng() * 90, h = 36 + rng() * 60, tone = cloth[i % cloth.length];
       wrap(x, px => {
         for (let k = 0; k < h; k += 4) {
-          const half = Math.round(w / 2 * (k / h));
+          const half = Math.round(w / 2 * Math.pow(k / h, 1.35));
+          const at = Math.round(px), y = Math.round(base - h + k);
           ctx.fillStyle = tone[0];
-          ctx.fillRect(Math.round(px - half), Math.round(base - h + k), half, 4);
+          ctx.fillRect(at - half, y, half, 4);
           ctx.fillStyle = tone[1];
-          ctx.fillRect(Math.round(px), Math.round(base - h + k), half, 4);
+          ctx.fillRect(at, y, half, 4);
+          ctx.fillStyle = R.hull[5];
+          for (const f of [-0.55, 0.3, 0.68]) ctx.fillRect(at + Math.round(half * f), y, 2, 4);
+          ctx.fillStyle = R.hull[6];
+          ctx.fillRect(at - half, y, 2, 4);
         }
-        ctx.fillStyle = R.rust[2];
+        ctx.fillStyle = R.rust[4];
         ctx.fillRect(Math.round(px - 1), Math.round(base - h - 12), 3, 14);
-        ctx.fillRect(Math.round(px - w / 2), Math.round(base), Math.round(w), H - Math.round(base));
+        ctx.fillStyle = tone[0];
+        ctx.fillRect(Math.round(px + 2), Math.round(base - h - 12), 11, 6);
+        ctx.fillStyle = R.rust[5];
+        for (let k = 0; k < 24; k += 4) {
+          ctx.fillRect(Math.round(px - w / 2 - k), Math.round(base - 24 + k), 2, 4);
+          ctx.fillRect(Math.round(px + w / 2 + k), Math.round(base - 24 + k), 2, 4);
+        }
+        // A dark doorway and the sand it stands on.
+        ctx.fillStyle = R.rust[3];
+        ctx.fillRect(Math.round(px - 6), Math.round(base - 16), 12, 16);
+        ctx.fillStyle = R.hull[5];
+        ctx.fillRect(Math.round(px - w / 2 - 20), Math.round(base), Math.round(w + 40), H - Math.round(base));
       });
     }
   };
@@ -64,12 +92,20 @@
       // Broad dull panes, nothing like the small bright shapes of shots.
       const x = rng() * TILE, y = base + 30 + rng() * 80, h = 40 + rng() * 40;
       wrap(x, px => {
+        // A frame, glass that pales upwards, a slanting sheen and a foot in the sand.
         for (let k = 0; k < h; k += 4) {
-          ctx.fillStyle = k > h - 12 ? R.hull[5] : R.hull[3];
-          ctx.fillRect(Math.round(px + k / 4), Math.round(y - k), 30, 4);
+          const at = Math.round(px + k / 4), top = Math.round(y - k);
+          ctx.fillStyle = R.rust[4];
+          ctx.fillRect(at, top, 34, 4);
+          ctx.fillStyle = k > h * 0.65 ? R.hull[5] : k > h * 0.3 ? R.hull[4] : R.hull[3];
+          ctx.fillRect(at + 3, top, 28, k > h - 5 ? 2 : 4);
+          ctx.fillStyle = R.hull[6];
+          ctx.fillRect(at + 5 + k % 22, top, 5, 4);
         }
-        ctx.fillStyle = R.rust[2];
-        ctx.fillRect(Math.round(px + 12), Math.round(y), 6, 14);
+        ctx.fillStyle = R.rust[3];
+        ctx.fillRect(Math.round(px + 14), Math.round(y), 6, 14);
+        ctx.fillStyle = R.hull[5];
+        ctx.fillRect(Math.round(px), Math.round(y + 12), 34, 5);
       });
     }
   };
@@ -78,22 +114,38 @@
   const posts = (base, step, tone) => function (ctx, rng) {
     for (let x = 0; x < TILE; x += step) {
       const h = 90 + rng() * 170, px = x + rng() * (step / 3);
-      ctx.fillStyle = R[tone][2];
-      ctx.fillRect(Math.round(px), Math.round(base - h), 14, H);
-      ctx.fillStyle = R[tone][4];
-      ctx.fillRect(Math.round(px - 10), Math.round(base - h - 26), 34, 26);
-      ctx.fillStyle = R[tone][1];
-      ctx.fillRect(Math.round(px + 5), Math.round(base - h - 22), 3, 12);
-      ctx.fillRect(Math.round(px + 5), Math.round(base - h - 13), 10, 3);
+      const left = Math.round(px), top = Math.round(base - h);
+      const fill = (dx, dy, w, high, level) => {
+        ctx.fillStyle = R[tone][level];
+        ctx.fillRect(left + dx, top + dy, w, high);
+      };
+      // A round post with bands, and a round meter with a pale face on it.
+      fill(0, 0, 14, H, 2);
+      fill(2, 0, 4, H, 3);
+      fill(11, 0, 3, H, 1);
+      for (let k = 30; k < h; k += 46) fill(-2, k, 18, 5, 4);
+      const disc = (r, level) => {
+        for (let dy = -r; dy <= r; dy += 3) {
+          const half = Math.round(Math.sqrt(r * r - dy * dy));
+          fill(7 - half, dy - 18, half * 2, 3, level);
+        }
+      };
+      disc(21, 2);
+      disc(18, 4);
+      disc(13, 6);
+      fill(6, -28, 3, 11, 1);
+      fill(6, -19, 9, 3, 1);
+      fill(-6, -42, 26, 4, 3);
     }
   };
 
   const NOON = () => [R.blue[3], R.blue[4], R.blue[4], R.blue[5], R.hull[4], R.hull[5]];
   const LATE = () => [R.violet[3], R.violet[4], R.blue[5], R.hull[5], R.gold[6], R.gold[6]];
   const WELL = () => [R.rust[3], R.rust[4], R.gold[4], R.gold[5], R.gold[6], R.hull[7]];
-  const far = () => dunes(H - 170, 110, 300, R.hull[5], R.hull[4]);
-  const near = () => dunes(H - 90, 100, 360, R.hull[6], R.hull[4]);
-  const CLOTHS = () => [[R.red[4], R.red[3]], [R.teal[4], R.teal[3]], [R.orange[5], R.orange[4]], [R.violet[5], R.violet[4]]];
+  // Pale and hazy, so that the dark ground in front of them is not mistaken for them.
+  const far = () => dunes(H - 170, 110, 300, [R.hull[6], R.hull[5], R.hull[5], R.hull[4]]);
+  const near = () => dunes(H - 90, 100, 360, [R.hull[7], R.hull[6], R.hull[5], R.hull[5]]);
+  const CLOTHS = () => [[R.red[6], R.red[5]], [R.teal[6], R.teal[5]], [R.orange[6], R.orange[5]], [R.violet[6], R.violet[5]]];
 
   SL.scenery = SL.scenery || [];
   // A scene of Solm paints its whole sky itself (`day`): no stars and no beacons under it.
@@ -115,7 +167,8 @@
   look(38, WELL, [[posts(H - 100, 320, 'gold'), 0.15], [tents(H - 80, 6, CLOTHS()), 0.3]]);
 
   SL.ground = SL.ground || [];
-  for (let n = 29; n <= 38; n++) SL.ground[n] = { plate: 'hull', trim: 'gold', level: n % 10 === 2 ? 0.66 : 0.76, sand: true };
+  // What can be flown into is dark red-brown sandstone, much darker than the dunes behind.
+  for (let n = 29; n <= 38; n++) SL.ground[n] = { plate: 'rust', trim: 'gold', level: n % 10 === 2 ? 0.36 : 0.42, sand: true };
 
   // ---- shade and light --------------------------------------------------------
 
@@ -138,9 +191,34 @@
     gfx.rect(ctx, x, y, w, h, color);
   }
 
+  // Where the ground is under a place on the screen.
+  function groundAt(world, x) {
+    const data = world.level && world.level.data;
+    return C.play.bottom - (data ? SL.level.floorAt(world.scrollX + x, data) : 0);
+  }
+
+  // Poles that carry a cloth, down to where they stand on the ground.
+  function poles(gfx, ctx, world, left, w, y) {
+    for (const px of [left + 6, left + w - 11]) {
+      const foot = groundAt(world, px + 2);
+      if (foot <= y) continue;
+      gfx.rect(ctx, px - 1, y, 7, foot - y, art.BASE.outline);
+      gfx.rect(ctx, px, y, 3, foot - y, R.rust[4]);
+      gfx.rect(ctx, px + 3, y, 2, foot - y, R.rust[2]);
+      for (let k = y + 34; k < foot - 8; k += 52) gfx.rect(ctx, px - 1, k, 7, 3, R.gold[3]);
+      gfx.rect(ctx, px - 6, foot - 5, 17, 5, art.BASE.outline);
+      gfx.rect(ctx, px - 4, foot - 4, 13, 3, R.rust[5]);
+    }
+  }
+
   // What casts each kind of shade, drawn along its top edge.
-  function caster(gfx, ctx, s, time) {
+  function caster(gfx, ctx, world, s, time) {
     const left = Math.round(s.x - s.w / 2), w = Math.round(s.w), y = Math.round(s.y);
+    // The high cloth of a boss arena hangs on ropes from above; its shade does not reach
+    // the ground.
+    if (s.key === 'arena0') {
+      for (const px of [left + 6, left + w - 9]) gfx.rect(ctx, px, C.play.top, 3, Math.max(0, y - 12 - C.play.top), R.rust[3]);
+    } else if (s.kind === 'tent' || s.kind === 'awning' || s.kind === 'sail' || s.kind === 'cart') poles(gfx, ctx, world, left, w, y);
     if (s.kind === 'barge') {
       edged(gfx, ctx, left, y - 40, w, 30, R.rust[3]);
       gfx.rect(ctx, left, y - 40, w, 6, R.rust[5]);
@@ -155,22 +233,26 @@
       return;
     }
     if (s.kind === 'dune') {
+      // A tall dune behind the field: pale and hazy, for it can be flown past.
       for (let k = 0; k < w; k += 8) {
         const rise = Math.round(Math.sin(Math.PI * (k + 4) / w) * 30);
-        gfx.rect(ctx, left + k, y - rise - 3, 8, 3, art.BASE.outline);
-        gfx.rect(ctx, left + k, y - rise, 8, rise + 4, k < w / 2 ? R.hull[7] : R.hull[5]);
+        const foot = groundAt(world, left + k + 4);
+        ctx.globalAlpha = 0.55;
+        gfx.rect(ctx, left + k, y - rise, 8, Math.max(4, foot - y + rise), k < w / 2 ? R.hull[6] : R.hull[4]);
+        ctx.globalAlpha = 1;
+        gfx.rect(ctx, left + k, y - rise - 3, 8, 3, R.hull[7]);
       }
       return;
     }
     // Cloth of a tent, an awning, a sail or a cart: broad stripes with a scalloped hem.
-    const two = s.kind === 'sail' ? [R.teal[4], R.hull[6]] : s.kind === 'cart' ? [R.violet[5], R.hull[6]] : [R.red[4], R.orange[5]];
-    gfx.rect(ctx, left - 2, y - 16, w + 4, 18, art.BASE.outline);
-    for (let k = 0; k < w; k += 22) {
-      const width = Math.min(22, w - k);
-      gfx.rect(ctx, left + k, y - 14, width, 14, two[(k / 22) % 2]);
-      gfx.rect(ctx, left + k + 6, y, Math.max(0, width - 12), 6 + Math.round(Math.sin(time / 14 + k) * 2), two[(k / 22) % 2]);
+    const two = s.kind === 'sail' ? ['teal', 'hull'] : s.kind === 'cart' ? ['violet', 'hull'] : ['red', 'orange'];
+    // It hangs in folds, and the wind lifts it a little.
+    const img = SL.kit.cloth(gfx, Math.max(8, w), 14, two[0], two[1], 22);
+    ctx.drawImage(img, left - 1, y - 16 + Math.round(Math.sin(time / 23 + s.w) * 1.5));
+    for (let k = 11; k < w; k += 22) {
+      gfx.rect(ctx, left + k + Math.round(Math.sin(time / 14 + k) * 2), y + 2, 3, 6, R.gold[4]);
     }
-    if (s.kind === 'tent' || s.kind === 'crawler') {
+    if (s.kind === 'crawler') {
       for (const px of [left + 4, left + w - 8]) gfx.rect(ctx, px, y, 4, Math.min(s.h, C.play.bottom - y), R.rust[2]);
     }
   }
@@ -188,7 +270,7 @@
       gfx.rect(ctx, left + w - 3, y, 3, h, R.violet[3]);
       for (let k = 0; k < w; k += 16) gfx.rect(ctx, left + k, y + h - 3, 9, 3, R.violet[3]);
       ctx.globalAlpha = 1;
-      caster(gfx, ctx, s, time);
+      caster(gfx, ctx, world, s, time);
     }
   }
 
@@ -244,145 +326,248 @@
   // ---- the figures ------------------------------------------------------------
 
   SL.actorPainters = SL.actorPainters || {};
-  const flashed = (t, color) => (t.e.flash > 2 && Math.floor(t.time / 3) % 2 ? R.hull[7] : color);
-  const box = (t, dx, dy, w, h, color) => edged(t.gfx, t.ctx, t.x + dx, t.y + dy, w, h, flashed(t, color));
-  const orb = (t, dx, dy, r, color) => {
-    spot(t.gfx, t.ctx, t.x + dx, t.y + dy, r + 2, art.BASE.outline);
-    spot(t.gfx, t.ctx, t.x + dx, t.y + dy, r, flashed(t, color));
+  const { pic, rivets, wear, plate, ball, cloth } = SL.kit;
+  const flashing = t => t.e.flash > 2 && Math.floor(t.time / 3) % 2;
+  // Lays down a painted piece at a place on the figure; a hit one blinks.
+  const put = (t, img, dx, dy) => {
+    if (flashing(t)) t.ctx.globalAlpha = 0.55;
+    t.gfx.blit(t.ctx, img, t.x + dx, t.y + dy);
+    t.ctx.globalAlpha = 1;
   };
-  const post = (t, dy, h) => t.gfx.rect(t.ctx, t.x - 4, t.y + dy, 8, h, R.rust[2]);
+  const box = (t, dx, dy, w, h, ramp, level) => put(t, plate(t.gfx, w, h, ramp, level), dx + w / 2, dy + h / 2);
+  const orb = (t, dx, dy, r, ramp, level) => put(t, ball(t.gfx, r, ramp, level), dx, dy);
   const ground = t => Math.max(0, C.play.bottom - t.y);
+  // A wooden pole with brass bands, from dy down (or up) over a length.
+  const post = (t, dy, h, dx) => {
+    const x = Math.round(t.x + (dx || 0)), y = Math.round(t.y + dy);
+    t.gfx.rect(t.ctx, x - 5, y, 11, h, art.BASE.outline);
+    t.gfx.rect(t.ctx, x - 4, y, 3, h, R.rust[5]);
+    t.gfx.rect(t.ctx, x - 1, y, 3, h, R.rust[4]);
+    t.gfx.rect(t.ctx, x + 2, y, 3, h, R.rust[2]);
+    for (let k = 18; k < h - 6; k += 34) t.gfx.rect(t.ctx, x - 5, y + k, 11, 3, R.gold[3]);
+  };
+  // A round mirror or glass in a brass frame, with a sheen across it.
+  const glass = (gfx, r, ramp) => pic(gfx, 'glass' + r + ramp, r * 2 + 11, r * 2 + 11, p => {
+    const m = r + 5.5;
+    p.sphere(m, m, r + 4, 'gold', 0.5);
+    p.ellipse(m, m, r, r, ramp, 0.58, { bevel: -0.2, grad: 0.55 });
+    p.line(m - r * 0.6, m + r * 0.1, m + r * 0.1, m - r * 0.6, R.hull[7]);
+    p.line(m - r * 0.45, m + r * 0.3, m + r * 0.3, m - r * 0.45, R[ramp][6]);
+    for (let i = 0; i < 8; i++) p.sphere(m + Math.cos(i * 0.785) * (r + 2), m + Math.sin(i * 0.785) * (r + 2), 1.5, 'gold', 0.8);
+  });
 
   Object.assign(SL.actorPainters, {
     sandray(t) {
       const e = t.e;
       if (e.t < SL.enemies.RAY.boil) {
         // Only the sand boiling shows where it is.
-        for (let i = 0; i < 5; i++) {
+        for (let i = 0; i < 7; i++) {
           const k = (t.time * 2 + i * 13) % 24;
-          box(t, -28 + i * 13, 2 - k, 7, 7, i % 2 ? R.rust[5] : R.gold[4]);
+          orb(t, -30 + i * 10, 4 - k, 3 + i % 3, i % 2 ? 'rust' : 'gold');
         }
         return;
       }
-      const flap = Math.round(Math.sin(t.time / 7 + e.id) * 8);
-      box(t, -18, -7, 38, 14, R.rust[4]);
-      box(t, -4, -15 - flap, 18, 9, R.rust[5]);
-      box(t, -4, 7 + flap, 18, 9, R.rust[3]);
-      box(t, 20, -2, 20, 3, R.rust[3]);
-      box(t, -26, -4, 8, 8, R.rust[5]);
-      t.gfx.rect(t.ctx, t.x - 22, t.y - 3, 4, 4, R.gold[7]);
+      const flap = Math.round(Math.sin(t.time / 7 + e.id) * 3) * 3;
+      for (const up of [-1, 1]) {
+        put(t, pic(t.gfx, 'wing' + up + flap, 44, 30, p => {
+          const y = v => (up < 0 ? v : 30 - v);
+          p.poly([[2, y(28)], [20, y(6 - flap * up * -0.6)], [30, y(4 - flap * up * -0.6)], [42, y(28)]], 'rust', 0.52);
+          p.line(14, y(24), 25, y(9), R.rust[2]);
+          p.line(24, y(25), 29, y(10), R.rust[2]);
+        }), 4, up * 14);
+      }
+      put(t, pic(t.gfx, 'raybody', 68, 20, p => {
+        p.ellipse(27, 10, 24, 8, 'rust', 0.55);
+        p.poly([[46, 8], [66, 10], [46, 12]], 'rust', 0.4);
+        for (let k = 18; k < 44; k += 6) p.sphere(k, 8, 2, 'gold', 0.5);
+        p.sphere(9, 8, 3, 'gold', 0.8);
+      }), 6, 0);
     },
     parasolguard(t) {
-      box(t, -12, -8, 26, 28, R.violet[4]);
-      orb(t, 0, -16, 9, R.rust[5]);
-      t.gfx.rect(t.ctx, t.x - 7, t.y - 18, 4, 4, R.gold[7]);
-      box(t, -28, -2, 18, 5, R.gun[4]);
-      box(t, -10, 22, 8, 6, R.gun[3]);
-      box(t, 6, 22, 8, 6, R.gun[3]);
-      // The pole of the parasol, whose cloth is drawn with its shade.
-      t.gfx.rect(t.ctx, t.x - 8, t.y + 4, 4, 24, art.BASE.outline);
+      post(t, -26, 50, -6);
+      put(t, pic(t.gfx, 'guard', 40, 46, p => {
+        p.poly([[11, 16], [29, 16], [36, 42], [5, 42]], 'violet', 0.5);
+        p.line(20, 20, 18, 42, R.violet[2]);
+        p.line(26, 22, 29, 42, R.violet[2]);
+        p.rect(9, 27, 23, 4, 'gold', 0.55);
+        p.sphere(20, 11, 9, 'rust', 0.55);
+        p.poly([[9, 8], [20, 1], [32, 8], [30, 12], [11, 12]], 'hull', 0.7);
+        p.sphere(15, 12, 2, 'gold', 0.9);
+        rivets(p, [[20, 3]], 'red');
+      }), 0, -2);
+      box(t, -30, -3, 20, 7, 'gun');
+      box(t, -12, 20, 10, 8, 'rust', 0.3);
+      box(t, 5, 20, 10, 8, 'rust', 0.3);
     },
     mirrortower(t) {
       const up = t.e.side || 1;
-      post(t, up > 0 ? -12 : -ground(t), up > 0 ? 50 : 50);
-      box(t, -18, 24, 36, 12, R.rust[3]);
-      orb(t, 0, -30, 18, R.cyan[5]);
-      orb(t, -4, -34, 7, R.hull[7]);
+      post(t, up > 0 ? -12 : -ground(t), up > 0 ? 50 : ground(t));
+      box(t, -20, 24, 40, 13, 'rust');
+      box(t, -12, 14, 24, 11, 'gold');
+      put(t, glass(t.gfx, 17, 'cyan'), 0, -30);
     },
     awning(t) {
       post(t, 8, ground(t));
-      // The bar of the cloth: it frays as it is shot.
-      const left = t.e.hp / t.e.maxHp;
-      box(t, -70, -6, Math.round(140 * (0.4 + 0.6 * left)), 8, R.rust[4]);
+      // The beam of the cloth: it frays as it is shot.
+      const left = t.e.hp / t.e.maxHp, wide = Math.round(14 * (0.4 + 0.6 * left)) * 10;
+      box(t, -70, -6, wide, 9, 'rust');
+      orb(t, -70, -2, 6, 'gold');
+      orb(t, -70 + wide, -2, 6, 'gold');
     },
     sail(t) {
-      t.gfx.rect(t.ctx, t.x - 2, C.play.top, 4, Math.max(0, t.y - C.play.top), R.rust[2]);
+      const up = Math.max(0, t.y - C.play.top);
+      post(t, -up, up);
       if (!t.e.open) {
-        box(t, -28, -12, 56, 24, R.teal[4]);
-        for (let k = -18; k <= 18; k += 18) box(t, k - 2, -12, 4, 24, R.gold[5]);
-      } else box(t, -8, -6, 16, 10, R.gold[5]);
+        put(t, cloth(t.gfx, 56, 18, 'teal', 'hull', 9), 0, 0);
+        for (const k of [-18, 18]) box(t, k - 3, -12, 6, 27, 'gold');
+      } else box(t, -9, -7, 18, 12, 'gold');
     },
     shadecart(t) {
       post(t, 8, Math.max(0, ground(t) - 24));
-      orb(t, -20, ground(t) - 14, 12, R.rust[4]);
-      orb(t, 20, ground(t) - 14, 12, R.rust[4]);
-      box(t, -34, -8, 68, 14, R.violet[4]);
-      t.gfx.rect(t.ctx, t.x + 10, t.y - 4, 18, 4, R.gold[6]);
+      for (const x of [-22, 22]) {
+        put(t, pic(t.gfx, 'wheel', 30, 30, p => {
+          p.sphere(15, 15, 13, 'rust', 0.45);
+          p.ellipse(15, 15, 8, 8, 'gun', 0.25, { bevel: -0.2 });
+          for (let i = 0; i < 6; i++) p.line(15, 15, 15 + Math.cos(i * 1.047) * 9, 15 + Math.sin(i * 1.047) * 9, R.rust[5]);
+          p.sphere(15, 15, 3, 'gold', 0.6);
+        }), x, ground(t) - 14);
+      }
+      box(t, -36, -9, 72, 17, 'violet');
+      box(t, -30, ground(t) - 34, 60, 9, 'rust');
+      box(t, 10, -5, 18, 8, 'gold', 0.6);
     },
     shademeter(t) {
       t.gfx.glow(t.ctx, t.x, t.y, 46, R.gold[4]);
       post(t, 20, Math.max(0, ground(t) - 20));
-      box(t, -24, -28, 48, 52, R.gold[3]);
-      orb(t, 0, -10, 15, R.hull[6]);
+      box(t, -24, -28, 48, 52, 'gold', 0.36);
+      put(t, plate(t.gfx, 56, 9, 'rust'), 0, -30);
+      orb(t, 0, -10, 15, 'hull', 0.6);
       const a = t.time / 14;
       for (let k = 3; k < 13; k += 3) t.gfx.rect(t.ctx, t.x + Math.cos(a) * k - 1, t.y - 10 + Math.sin(a) * k - 1, 3, 3, R.red[3]);
-      box(t, -14, 12, 28, 6, R.night[1]);
+      box(t, -14, 11, 28, 8, 'night', 0.5);
     },
     lensfly(t) {
       const flap = Math.floor(t.time / 4) % 2 * 7;
-      box(t, -28, -12 - flap, 20, 7, R.hull[5]);
-      box(t, 8, -12 - flap, 20, 7, R.hull[5]);
-      orb(t, 0, 0, 14, R.gold[4]);
-      orb(t, 0, 4, 8, R.cyan[6]);
+      for (const s of [-1, 1]) {
+        put(t, pic(t.gfx, 'lenswing' + s, 26, 14, p => {
+          p.ellipse(13, 7, 11, 5, 'hull', 0.72);
+          p.line(s < 0 ? 22 : 3, 9, s < 0 ? 6 : 19, 5, R.cyan[4]);
+        }), s * 18, -9 - flap);
+      }
+      orb(t, 0, -2, 14, 'gold');
+      put(t, glass(t.gfx, 6, 'cyan'), 0, 5);
+      for (const s of [-1, 1]) orb(t, s * 7, -9, 3, 'red', 0.6);
     },
     roller(t) {
-      box(t, -18, -14, 38, 28, R.olive[4]);
-      box(t, -26, -4, 10, 8, R.gun[5]);
-      t.gfx.rect(t.ctx, t.x - 12, t.y - 8, 6, 6, R.gold[7]);
-      // The roll of cloth it has on its back.
-      orb(t, 10, -18, 9, (t.time / 6 | 0) % 2 ? R.red[4] : R.orange[5]);
+      box(t, -18, -14, 38, 28, 'olive');
+      box(t, -28, -5, 12, 10, 'gun');
+      orb(t, -10, -5, 4, 'gold', 0.8);
+      orb(t, -6, 16, 6, 'gun');
+      orb(t, 14, 16, 6, 'gun');
+      // The roll of cloth it has on its back, turning.
+      const turn = (t.time / 6 | 0) % 2;
+      orb(t, 10, -18, 11, turn ? 'red' : 'orange');
+      orb(t, 10 + (turn ? 3 : -3), -18, 3, 'hull', 0.6);
     },
     turnmirror(t) {
       const up = t.e.side || 1;
       const serving = t.e.turned > 0;
       post(t, up > 0 ? 0 : -44, 44);
-      box(t, -22, up > 0 ? 28 : -40, 44, 12, serving ? R.cyan[4] : R.orange[4]);
-      orb(t, 0, -24 * up, 20, serving ? R.cyan[6] : t.e.rest ? R.gun[5] : R.gold[5]);
-      orb(t, -5, -24 * up - 5, 7, R.hull[7]);
-      // Arrows round a mirror that can be turned now.
-      if (!serving && !t.e.rest && Math.floor(t.time / 16) % 2) {
-        box(t, -34, -24 * up - 3, 8, 6, R.cyan[7]);
-        box(t, 26, -24 * up - 3, 8, 6, R.cyan[7]);
+      box(t, -22, up > 0 ? 28 : -40, 44, 13, serving ? 'cyan' : t.e.rest ? 'gun' : 'orange');
+      const my = -24 * up, x = t.x, y = t.y + my, gfx = t.gfx, ctx = t.ctx;
+      // Hit, it is seen to swing round, with a flash.
+      const face = glass(gfx, 19, serving ? 'cyan' : t.e.rest ? 'gun' : 'gold');
+      const wide = t.e.spin > 0 ? Math.max(0.12, Math.abs(Math.cos(t.e.spin / 24 * Math.PI * 2))) : 1;
+      if (t.e.flash > 2) gfx.glow(ctx, x, y, 44, R.hull[7]);
+      ctx.drawImage(face, Math.round(x - face.width * wide / 2), Math.round(y - face.height / 2), Math.max(1, Math.round(face.width * wide)), face.height);
+      const mark = (px, py, color, size) => {
+        gfx.rect(ctx, px - size / 2 - 2, py - size / 2 - 2, size + 4, size + 4, art.BASE.outline);
+        gfx.rect(ctx, px - size / 2, py - size / 2, size, size, color);
+      };
+      const ring = (share, color) => {
+        for (let i = 0; i < Math.ceil(share * 20); i++) {
+          const a = -Math.PI / 2 + i / 20 * Math.PI * 2;
+          mark(x + Math.cos(a) * 33, y + Math.sin(a) * 33, color, 4);
+        }
+      };
+      if (serving) {
+        // Helps you: a ring that runs out, and a mark on what it burns.
+        const warn = t.e.warning && Math.floor(t.time / 6) % 2;
+        ring(t.e.turned / 360, warn ? R.red[6] : R.cyan[6]);
+        if (t.e.aim) {
+          for (const [dx, dy] of [[-22, 0], [22, 0], [0, -22], [0, 22]]) mark(t.e.aim.x + dx, t.e.aim.y + dy, R.cyan[6], 6);
+        }
+        // Vesk is about to turn it back.
+        if (warn && t.world.boss) {
+          const boss = t.world.boss;
+          for (let k = 0.05; k < 0.95; k += 0.07) mark(x + (boss.x - x) * k, y + (boss.y - y) * k, R.red[6], 5);
+        }
+      } else if (t.e.rest > 0) {
+        // Rests: under a cloth, with a grey ring filling up.
+        put(t, cloth(gfx, 44, 14, 'violet', 'gun', 11), 0, my - 8);
+        ring(1 - t.e.rest / (t.world.boss ? 360 : 120), R.smoke[5]);
+      } else {
+        // Shoot me: arrows that close in from both sides.
+        const pull = Math.floor(t.time / 10) % 3 * 3;
+        for (const s of [-1, 1]) {
+          for (let i = 0; i < 3; i++) {
+            mark(x + s * (42 - pull + i * 5), y - i * 5, R.cyan[7], 5);
+            mark(x + s * (42 - pull + i * 5), y + i * 5, R.cyan[7], 5);
+          }
+        }
       }
     },
     debtbook(t) {
       t.gfx.glow(t.ctx, t.x, t.y, 46, R.red[4]);
-      box(t, -26, -28, 52, 56, R.gun[3]);
-      box(t, -16, -18, 32, 36, R.red[3]);
-      t.gfx.rect(t.ctx, t.x - 10, t.y - 10, 20, 4, R.gold[6]);
-      t.gfx.rect(t.ctx, t.x - 10, t.y, 20, 3, R.gold[6]);
-      for (let k = -18; k <= 18; k += 12) t.gfx.rect(t.ctx, t.x + k - 2, t.y - 28, 4, 56, R.gun[6]);
+      put(t, pic(t.gfx, 'debt', 56, 60, p => {
+        p.rect(2, 3, 52, 54, 'gun', 0.32);
+        p.rect(12, 10, 33, 40, 'red', 0.46);
+        p.rect(41, 12, 6, 36, 'hull', 0.66);
+        for (const y of [18, 26]) p.rect(17, y, 19, 4, 'gold', 0.7);
+        for (const x of [8, 20, 33, 47]) p.rect(x, 2, 3, 56, 'steel', 0.6);
+        rivets(p, [[5, 6], [51, 6], [5, 54], [51, 54]]);
+      }), 0, 0);
     },
     crawler(t) {
       const e = t.e, step = Math.floor(t.time / 10) % 2 * 6;
-      // Legs down to the ground, the body to the right and the lantern before it.
-      for (let i = 0; i < 4; i++) box(t, -30 + i * 34, 56, 10, Math.max(10, ground(t) - 58 - (i % 2 ? step : 6 - step)), R.rust[3]);
-      box(t, -48, -40, 150, 100, R.rust[4]);
-      box(t, -38, -30, 130, 20, R.teal[4]);
-      box(t, 30, 0, 50, 40, R.rust[3]);
-      t.gfx.rect(t.ctx, t.x - 92, t.y - 66, 6, 70, R.rust[2]);
-      box(t, -90, 14, 46, 6, R.gun[4]);
+      // Jointed legs down to the ground, the tent on its back and the lantern before it.
+      for (let i = 0; i < 4; i++) {
+        const x = -25 + i * 34, long = Math.max(14, ground(t) - 58 - (i % 2 ? step : 6 - step));
+        post(t, 56, long, x);
+        orb(t, x, 56 + long / 2, 8, 'gun');
+        box(t, x - 11, 50 + long, 22, 8, 'gun');
+      }
+      box(t, -48, -34, 150, 92, 'rust', 0.4);
+      put(t, cloth(t.gfx, 160, 46, 'teal', 'hull', 20), 28, -16);
+      box(t, -50, -48, 156, 10, 'gold');
+      box(t, 30, 16, 52, 36, 'rust', 0.34);
+      post(t, -66, 70, -89);
+      box(t, -90, 14, 46, 8, 'gun');
       t.gfx.glow(t.ctx, t.x - 70, t.y + SL.enemies.CRAWLER.lantern, 36, R.red[4]);
-      orb(t, -70, SL.enemies.CRAWLER.lantern, 22, R.gold[5]);
-      orb(t, -74, SL.enemies.CRAWLER.lantern - 4, 8, R.hull[7]);
-      if (e.folded) box(t, -96, -76, 60, 14, R.red[4]);
+      put(t, glass(t.gfx, 19, 'gold'), -70, SL.enemies.CRAWLER.lantern);
+      if (e.folded) put(t, cloth(t.gfx, 60, 14, 'red', 'orange', 10), -66, -70);
     },
     lensbarge(t) {
-      box(t, -100, -26, 200, 52, R.rust[4]);
-      box(t, -80, -44, 150, 18, R.rust[3]);
-      box(t, -40, 26, 120, 18, R.rust[3]);
-      for (let k = -40; k <= 70; k += 36) orb(t, k, 0, 9, R.gold[4]);
-      box(t, 100, -14, 24 + t.time % 3 * 5, 28, R.orange[5]);
+      put(t, pic(t.gfx, 'barge', 206, 96, p => {
+        p.rect(44, 4, 130, 20, 'rust', 0.36);
+        p.rect(60, 70, 110, 18, 'rust', 0.3);
+        p.poly([[2, 40], [30, 22], [190, 22], [204, 34], [196, 62], [170, 74], [34, 74]], 'rust', 0.52);
+        for (const y of [34, 48, 62]) p.seam(24, y, 196, y, 'rust');
+        p.rect(30, 20, 164, 6, 'gold', 0.5);
+        for (let k = 66; k < 190; k += 30) p.sphere(k, 48, 8, 'gold', 0.5);
+        for (let k = 56; k < 170; k += 18) p.rect(k, 9, 8, 9, 'gold', 0.72);
+        wear(p, 206, 96, 'rust', 9);
+      }), 2, 0);
+      for (let i = 0; i < 3; i++) orb(t, 108 + i * 9 + t.time % 3 * 3, 0, 11 - i * 3, i ? 'orange' : 'red', 0.6);
       t.gfx.glow(t.ctx, t.x - 80, t.y, 46, R.red[4]);
-      orb(t, -80, 0, 28, R.cyan[5]);
-      orb(t, -88, -8, 10, R.hull[7]);
+      put(t, glass(t.gfx, 26, 'cyan'), -80, 0);
     }
   });
 
   // ---- the bosses -------------------------------------------------------------
 
   // body(gfx, ctx, x, y, time) and part(gfx, ctx, p, time, flash).
-  const artist = (body, part) => function (gfx) {
+  const artist = (body, part, rig) => function (gfx) {
     return {
       draw(ctx, world, time) {
         const b = world.boss;
@@ -400,78 +585,151 @@
             }
           }
         }
-        for (const p of b.parts) {
-          if (p.phase !== b.phase || p.hp <= 0) continue;
-          if (!p.closed) gfx.glow(ctx, p.x, p.y, Math.round(p.w * 0.8), R.red[4]);
-          part(gfx, ctx, p, time, p.flash > 2 && Math.floor(time / 3) % 2);
-        }
+        SL.rig.parts(gfx, ctx, b, time, Object.assign({
+          draw: (p, flash) => part(gfx, ctx, p, time, flash)
+        }, rig));
       },
-      smoke(world, effects, clock) {
-        const b = world.boss;
-        if (clock % 9) return;
-        for (const p of b.parts) if (p.phase === b.phase && p.hp < p.maxHp / 2) effects.smoke(p.x + 8, p.y - 10, 1, p.w * 0.6);
-      }
+      smoke: (world, effects, clock) => SL.rig.smoke(world.boss, effects, clock)
     };
   };
 
-  function disc(gfx, ctx, x, y, r, color) {
-    spot(gfx, ctx, x, y, r + 3, art.BASE.outline);
-    spot(gfx, ctx, x, y, r, color);
-  }
+  const lay = (gfx, ctx, img, x, y, flash) => {
+    if (flash) ctx.globalAlpha = 0.55;
+    gfx.blit(ctx, img, x, y);
+    ctx.globalAlpha = 1;
+  };
+  const pointer = (gfx, ctx, x, y, angle, length, color) => {
+    for (let d = 0; d < length; d += 3) gfx.rect(ctx, x + Math.cos(angle) * d - 2, y + Math.sin(angle) * d - 2, d > length - 9 ? 3 : 5, d > length - 9 ? 3 : 5, color);
+  };
 
   SL.bossArtists = SL.bossArtists || {};
-  SL.bossArtists.tally = artist((gfx, ctx, x, y) => {
-    // A tower of counting houses with a dial on its face.
-    edged(gfx, ctx, x - 50, y - 250, 130, 500, R.rust[4]);
-    for (let k = -230; k < 240; k += 54) {
-      edged(gfx, ctx, x - 62, y + k, 154, 12, R.rust[3]);
-      edged(gfx, ctx, x - 26, y + k + 20, 24, 18, R.night[2]);
-      edged(gfx, ctx, x + 30, y + k + 20, 24, 18, R.night[2]);
+  SL.bossArtists.tally = artist((gfx, ctx, x, y, time) => {
+    // A tower of counting houses in red clay, with drums of figures and a turning dial.
+    const tower = pic(gfx, 'tower', 176, 540, p => {
+      p.rect(24, 26, 130, 488, 'rust', 0.5, { bevel: 0.12 });
+      for (let row = 42; row < 500; row += 14) {
+        p.line(26, row, 151, row, R.rust[3]);
+        for (let k = 30 + (row / 14 & 1) * 12; k < 150; k += 24) p.line(k, row - 13, k, row - 1, R.rust[3]);
+      }
+      for (let k = 40; k < 500; k += 54) {
+        p.rect(10, k, 156, 13, 'gold', 0.34);
+        rivets(p, [[20, k + 6], [88, k + 6], [156, k + 6]]);
+        for (const wx of [48, 104]) {
+          p.ellipse(wx + 12, k + 28, 12, 9, 'night', 0.5, { bevel: -0.2 });
+          p.rect(wx, k + 28, 24, 16, 'night', 0.5, { bevel: -0.2 });
+          p.rect(wx - 2, k + 44, 28, 4, 'hull', 0.55);
+        }
+      }
+      p.poly([[30, 28], [88, 2], [148, 28]], 'teal', 0.5);
+      p.sphere(88, 8, 7, 'gold', 0.6);
+      p.rect(14, 512, 150, 22, 'rust', 0.3);
+      wear(p, 176, 540, 'rust', 21);
+    });
+    gfx.blit(ctx, tower, x + 15, y);
+    // Drums of figures that roll over.
+    for (const dy of [-150, 150]) {
+      for (let i = 0; i < 4; i++) {
+        const roll = (Math.floor(time / 12 + i * 2.3) % 4) * 3;
+        gfx.blit(ctx, plate(gfx, 18, 30, 'hull', 0.62), x - 8 + i * 21, y + dy);
+        gfx.rect(ctx, x - 12 + i * 21, y + dy - 8 + roll, 8, 3, R.night[1]);
+        gfx.rect(ctx, x - 12 + i * 21, y + dy + 2 + roll % 6, 8, 3, R.night[2]);
+      }
     }
-    disc(gfx, ctx, x - 40, y, 70, R.gold[3]);
-    disc(gfx, ctx, x - 40, y, 56, R.hull[5]);
+    const dial = pic(gfx, 'towerdial', 147, 147, p => {
+      p.sphere(73.5, 73.5, 72, 'gold', 0.48);
+      p.ellipse(73.5, 73.5, 58, 58, 'hull', 0.68, { bevel: -0.14, grad: 0.3 });
+      for (let i = 0; i < 12; i++) {
+        const a = i / 12 * Math.PI * 2;
+        p.sphere(73.5 + Math.cos(a) * 48, 73.5 + Math.sin(a) * 48, 3.5, 'rust', 0.4);
+        p.sphere(73.5 + Math.cos(a + 0.26) * 65, 73.5 + Math.sin(a + 0.26) * 65, 3, 'gold', 0.75);
+      }
+    });
+    gfx.blit(ctx, dial, x - 40, y);
+    pointer(gfx, ctx, x - 40, y, time / 45, 48, R.rust[2]);
+    pointer(gfx, ctx, x - 40, y, time / 540, 32, R.rust[2]);
+    gfx.blit(ctx, ball(gfx, 8, 'gold'), x - 40, y);
   }, (gfx, ctx, p, time, flash) => {
     const kind = p.id.replace(/\d+$/, '');
-    if (kind === 'mirror') {
-      disc(gfx, ctx, p.x, p.y, 22, flash ? R.hull[7] : R.cyan[5]);
-      disc(gfx, ctx, p.x - 6, p.y - 6, 7, R.hull[7]);
-    } else if (kind === 'chute') {
-      edged(gfx, ctx, p.x - 30, p.y - 26, 60, 52, flash ? R.hull[7] : R.gold[4]);
-      edged(gfx, ctx, p.x - 30, p.y - 6, 40, 12, R.night[1]);
-      disc(gfx, ctx, p.x + 16, p.y - 14 + (time / 8 | 0) % 2 * 3, 7, R.gold[6]);
+    if (kind === 'mirror') lay(gfx, ctx, glass(gfx, 20, 'cyan'), p.x, p.y, flash);
+    else if (kind === 'chute') {
+      lay(gfx, ctx, pic(gfx, 'chute', 68, 60, q => {
+        q.poly([[20, 4], [64, 4], [64, 56], [20, 56], [4, 38], [4, 22]], 'gold', 0.46);
+        q.rect(6, 24, 38, 13, 'night', 0.45, { bevel: -0.2 });
+        for (const k of [30, 44]) q.seam(k, 6, k, 20, 'gold');
+        rivets(q, [[58, 10], [58, 50], [24, 10], [24, 50]]);
+      }), p.x, p.y, flash);
+      gfx.blit(ctx, ball(gfx, 7, 'gold', 0.65), p.x + 14, p.y - 14 + (time / 8 | 0) % 2 * 3);
+    } else if (p.closed) {
+      lay(gfx, ctx, pic(gfx, 'lid', 87, 87, q => {
+        q.sphere(43.5, 43.5, 42, 'gun', 0.45);
+        for (let k = 18; k < 66; k += 14) q.rect(12, k, 63, 8, 'rust', 0.46);
+        rivets(q, [[43, 7], [43, 80], [7, 43], [80, 43]]);
+      }), p.x, p.y, flash);
     } else {
-      disc(gfx, ctx, p.x, p.y, 40, flash ? R.hull[7] : p.closed ? R.gun[4] : R.red[4]);
-      if (p.closed) {
-        for (let k = -24; k <= 24; k += 16) edged(gfx, ctx, p.x - 30, p.y + k - 4, 60, 8, R.gun[5]);
-        return;
-      }
+      lay(gfx, ctx, glass(gfx, 34, 'red'), p.x, p.y, flash);
       const a = time / 30;
-      for (let k = 6; k < 34; k += 5) edged(gfx, ctx, p.x + Math.cos(a) * k - 3, p.y + Math.sin(a) * k - 3, 6, 6, R.gold[7]);
+      pointer(gfx, ctx, p.x, p.y, a, 32, R.gold[7]);
+      pointer(gfx, ctx, p.x, p.y, a * 5, 22, R.gold[6]);
+      gfx.blit(ctx, ball(gfx, 7, 'gold'), p.x, p.y);
     }
   });
 
   SL.bossArtists.parasol = artist((gfx, ctx, x, y, time) => {
-    // The great parasol, gilded, over Vesk's seat.
-    edged(gfx, ctx, x - 8, y - 230, 18, 460, R.gold[3]);
-    for (let k = -250; k <= 250; k += 20) {
-      const deep = Math.round(Math.cos(k / 260 * Math.PI / 2) * 130);
-      edged(gfx, ctx, x - deep + 40, y + k - 8, deep, 16, (k / 20 & 1) ? R.gold[5] : R.red[4]);
+    // The great parasol: gores of red and gilded silk in folds, ribs, tassels that sway.
+    const canopy = pic(gfx, 'canopy', 190, 540, p => {
+      const m = 270, edge = dy => Math.cos(dy / 262 * Math.PI / 2) * 138;
+      for (let dy = -258; dy <= 258; dy++) {
+        const gore = (dy + 258) / 64.5, ramp = Math.floor(gore) % 2 ? 'gold' : 'red';
+        const deep = Math.round(edge(dy) + Math.abs(Math.sin(gore * Math.PI)) * 12);
+        const fold = Math.sin(gore * Math.PI * 2) * 0.17 + Math.sin(gore * Math.PI * 6) * 0.06;
+        p.rect(168 - deep, m + dy, deep, 1, ramp, 0.5 + fold, { bevel: 0.14, grad: 0 });
+      }
+      for (let i = 0; i <= 8; i++) {
+        const dy = -258 + i * 64.5;
+        p.line(168, m, 168 - edge(dy), m + dy, R.gold[6]);
+        p.sphere(Math.max(5, 168 - edge(dy)), m + dy, 5, 'gold', 0.6);
+      }
+    });
+    gfx.blit(ctx, canopy, x - 35, y);
+    for (let i = 0; i <= 8; i++) {
+      const dy = -258 + i * 64.5, sway = Math.sin(time / 17 + i) * 4;
+      const tx = x + 38 - Math.cos(dy / 262 * Math.PI / 2) * 138;
+      for (let k = 6; k < 24; k += 5) gfx.blit(ctx, ball(gfx, 3, 'gold', 0.55), tx + sway * k / 22, y + dy + k);
     }
-    disc(gfx, ctx, x + 40, y, 36 + Math.round(Math.sin(time / 30) * 3), R.gold[4]);
+    for (let k = -230; k <= 230; k += 40) gfx.blit(ctx, plate(gfx, 18, 40, 'rust', 0.44), x + 48, y + k);
+    gfx.blit(ctx, ball(gfx, 38, 'gold'), x + 48, y);
+    for (let i = 0; i < 8; i++) {
+      const a = time / 45 + i / 8 * Math.PI * 2;
+      gfx.blit(ctx, ball(gfx, 6, i % 2 ? 'red' : 'teal', 0.6), x + 48 + Math.cos(a) * 26, y + Math.sin(a) * 26);
+    }
   }, (gfx, ctx, p, time, flash) => {
     const kind = p.id.replace(/\d+$/, '');
     if (kind === 'spoke') {
-      disc(gfx, ctx, p.x, p.y, 20, flash ? R.hull[7] : R.gold[5]);
-      disc(gfx, ctx, p.x, p.y, 8, R.red[4]);
+      lay(gfx, ctx, pic(gfx, 'spoke', 46, 46, q => {
+        q.sphere(23, 23, 20, 'gold', 0.5);
+        q.ellipse(23, 23, 12, 12, 'red', 0.45, { bevel: -0.2 });
+        for (let i = 0; i < 6; i++) q.line(23, 23, 23 + Math.cos(i * 1.047) * 18, 23 + Math.sin(i * 1.047) * 18, R.gold[2]);
+        q.sphere(23, 23, 7, 'red', 0.6);
+      }), p.x, p.y, flash);
     } else if (kind === 'glass') {
-      disc(gfx, ctx, p.x, p.y, 28, flash ? R.hull[7] : R.cyan[5]);
-      disc(gfx, ctx, p.x, p.y, 14, (time / 10 | 0) % 2 ? R.gold[7] : R.gold[5]);
+      lay(gfx, ctx, glass(gfx, 25, (time / 10 | 0) % 2 ? 'gold' : 'orange'), p.x, p.y, flash);
+      for (const s of [-1, 1]) gfx.blit(ctx, plate(gfx, 12, 8, 'gold'), p.x + s * 32, p.y);
     } else {
-      edged(gfx, ctx, p.x - 32, p.y - 36, 64, 72, flash ? R.hull[7] : R.gold[4]);
-      // Vesk sits in it.
-      edged(gfx, ctx, p.x - 16, p.y - 6, 34, 34, R.teal[4]);
-      disc(gfx, ctx, p.x, p.y - 16, 11, R.rust[6]);
-      edged(gfx, ctx, p.x - 16, p.y - 30, 32, 8, R.violet[4]);
+      // Vesk in his chair: turban, moustache and a teal coat.
+      lay(gfx, ctx, pic(gfx, 'chair', 70, 80, q => {
+        q.rect(8, 6, 54, 60, 'gold', 0.42);
+        q.rect(15, 13, 40, 46, 'red', 0.36, { bevel: -0.16 });
+        for (const k of [8, 62]) q.sphere(k, 8, 6, 'gold', 0.6);
+        q.poly([[24, 36], [46, 36], [54, 68], [16, 68]], 'teal', 0.5);
+        q.line(35, 40, 35, 66, R.gold[5]);
+        q.sphere(35, 28, 11, 'rust', 0.66);
+        q.ellipse(35, 17, 14, 8, 'hull', 0.68);
+        q.sphere(35, 14, 3, 'violet', 0.7);
+        q.poly([[26, 33], [35, 30], [44, 33], [35, 36]], 'rust', 0.2);
+        q.rect(4, 48, 14, 9, 'gold', 0.55);
+        q.rect(52, 48, 14, 9, 'gold', 0.55);
+        q.rect(10, 68, 50, 9, 'rust', 0.4);
+      }), p.x, p.y, flash);
     }
   });
 

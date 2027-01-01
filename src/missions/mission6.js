@@ -3,7 +3,7 @@
   'use strict';
 
   SL.missions[5] = {
-    id: 'vault', name: 'THE CHOIR VAULT', seed: 6343, boss: 'organ', pace: 1.68,
+    id: 'vault', name: 'THE CHOIR VAULT', seed: 6343, boss: 'organ', pace: 1.75,
     sections: [
       { name: 'THE LONG STAIR', seconds: 60, speed: 1.6, shape: { floor: [40, 80], ceil: [32, 56], blocky: true }, look: 24 },
       { name: 'THE JAR SHELVES', seconds: 70, speed: 1.6, shape: { floor: [40, 88], ceil: [40, 72], blocky: true }, look: 25 },

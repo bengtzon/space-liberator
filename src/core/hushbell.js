@@ -32,7 +32,7 @@
     const gone = world.level.broken = world.level.broken || {};
     const part = (id, w, h, hp, owner) => ({ id, x: C.width + 300, y: CY, w, h, hp: gone[id] ? 0 : hp, maxHp: hp, flash: 0, phase: owner });
     const boss = {
-      impl: 'hushbell', phase: phase || 1, t: 0, pause: 0, dying: 0, entering: true,
+      impl: 'hushbell', phase: phase || 1, t: 0, clock: 0, pause: 0, dying: 0, entering: true,
       x: C.width + 200, y: CY, limit: C.width, taunt: null, rings: [], next: null,
       parts: [part('valve0', 52, 52, VALVE_HP, 1), part('valve1', 52, 52, VALVE_HP, 1)]
         .concat([0, 1, 2].map(i => part('lamp' + i, 46, 46, LAMP_HP, 2)), [part('jar', 70, 80, JAR_HP, 3)])
@@ -51,7 +51,7 @@
     p[0].y = b.y - 70;
     p[1].y = b.y + 70;
     for (let i = 0; i < 3; i++) {
-      const a = b.t / 80 + i * Math.PI * 2 / 3;
+      const a = b.clock / 80 + i * Math.PI * 2 / 3;
       p[2 + i].x = b.x + Math.cos(a) * 165;
       p[2 + i].y = b.y + Math.sin(a) * 165;
     }
@@ -197,6 +197,7 @@
       if (b.dying > 250) W().win(world);
       return;
     }
+    b.clock++;
     if (b.entering) {
       b.x -= 1.8;
       if (b.x <= C.width - 190) {

@@ -193,6 +193,8 @@
         ctx.translate(sx, sy);
         if (world) {
           if (world.level) {
+            if (world.level.data.def.machines) SL.horolArt.backdrop(ctx, world, clock);
+            SL.ambient.draw(ctx, world, clock);
             actors.behind(ctx, world, clock);
             terrain.draw(ctx, world, clock);
           }

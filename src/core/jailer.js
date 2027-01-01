@@ -14,7 +14,7 @@
   const JAWS = Object.freeze({ closed: 170, opening: 30, open: 210, closing: 30 });
   const TIPS = {
     1: 'SHOOT THE GLOWING PODS ON ITS BACK',
-    2: 'LEAVE THE DASHED LINES WHEN THE HEAD CHARGES',
+    2: 'MOVE OFF THE DASHED LINES WHEN THE HEAD CHARGES',
     3: 'FIRE INTO ITS JAWS WHILE THEY ARE OPEN'
   };
 

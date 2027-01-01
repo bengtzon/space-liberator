@@ -311,7 +311,7 @@
   // ---- the bosses ------------------------------------------------------------
 
   // images: part id without its number -> animation frames. body: the large figure.
-  const artist = (body, images, offset, extra) => function (gfx) {
+  const artist = (body, images, offset, extra, link, hatch) => function (gfx) {
     const big = gfx.sprite(body);
     const parts = {};
     for (const [key, list] of Object.entries(images)) parts[key] = list.map(img => gfx.sprite(img));
@@ -334,32 +334,23 @@
             }
           }
         }
-        for (const p of b.parts) {
-          if (p.phase !== b.phase || p.hp <= 0) continue;
-          const list = parts[p.id.replace(/\d+$/, '')];
-          if (p.flash > 2) ctx.globalAlpha = 0.6;
-          if (!p.closed) gfx.glow(ctx, p.x, p.y, Math.round(p.w * 0.8), R.red[4]);
-          gfx.blit(ctx, list[p.closed ? list.length - 1 : Math.floor(time / 10) % 2], p.x, p.y);
-          ctx.globalAlpha = 1;
-        }
+        SL.rig.parts(gfx, ctx, b, time, {
+          link, hatch,
+          draw(p, flash) {
+            const list = parts[p.id.replace(/\d+$/, '')];
+            if (flash) ctx.globalAlpha = 0.6;
+            gfx.blit(ctx, list[p.closed ? list.length - 1 : Math.floor(time / 10) % 2], p.x, p.y);
+            ctx.globalAlpha = 1;
+          }
+        });
       },
-      smoke(world, effects, clock) {
-        const b = world.boss;
-        if (clock % 9) return;
-        for (const p of b.parts) if (p.phase === b.phase && p.hp < p.maxHp / 2) effects.smoke(p.x + 8, p.y - 10, 1, p.w * 0.6);
-      }
+      smoke: (world, effects, clock) => SL.rig.smoke(world.boss, effects, clock)
     };
   };
 
   SL.bossArtists = SL.bossArtists || {};
-  SL.bossArtists.rootheart = artist(rootBody, { bud, sac, heart }, 30, (gfx, ctx, b) => {
-    // The long roots the buds sit on.
-    for (const p of b.parts) {
-      if (p.phase !== 1 || b.phase !== 1) continue;
-      for (let k = 0.05; k < 1; k += 0.07) gfx.disc(ctx, p.x + (b.x - p.x) * k, p.y + (b.y - p.y) * k, 7, R.rust[3]);
-    }
-  });
-  SL.bossArtists.organ = artist(organBody, { pipe: mouth, lung, pulpit }, 30);
+  SL.bossArtists.rootheart = artist(rootBody, { bud, sac, heart }, 30, null, 'root', 'olive');
+  SL.bossArtists.organ = artist(organBody, { pipe: mouth, lung, pulpit }, 30, null, 'pipe', 'rust');
 
   // ---- scenery: looks 19 to 28 ----------------------------------------------
 

@@ -78,7 +78,7 @@
         return { id, x: C.width + 300, y: CY, w, h, hp: gone[id] ? 0 : hp, maxHp: hp, flash: 0, phase: owner };
       });
       world.boss = {
-        impl: def.id, bare, phase: phase || 1, t: 0, pause: 0, dying: 0, entering: true,
+        impl: def.id, bare, phase: phase || 1, t: 0, clock: 0, pause: 0, dying: 0, entering: true,
         x: C.width + 220, y: CY, limit: C.width, taunt: null, marks: [], parts
       };
       place(world);
@@ -90,6 +90,9 @@
     function update(world) {
       const b = world.boss;
       for (const p of b.parts) if (p.flash > 0) p.flash--;
+      // Places are reckoned from a clock that never starts over, so nothing jumps when a
+      // new phase sets b.t back for the attacks.
+      if (!b.dying) b.clock++;
       // The shade of an arena is there for the whole fight, also while the boss enters.
       if (def.arena && !b.dying) def.arena(world, b);
       if (b.dying) {
@@ -183,7 +186,7 @@
     const boss = {
       NAME: def.name, SPEAKER: speaker, LINES: def.lines, TIPS: def.tips, RADIUS: def.radius, WARN,
       // A turned sunbeam on one of the parts.
-      burn: (world, p, amount) => hitPart(world, p, amount, p.x, p.y),
+      burn: (world, p, amount) => hitPart(world, p, amount * (def.sunShare || 1), p.x, p.y),
       start, update, targets, hitBy, bomb, contact, touches, threatens, info,
       tip: world => def.tips[world.boss.phase],
       broken: world => Object.keys(world.level.broken).length
@@ -206,7 +209,7 @@
     lines: {
       1: 'MIND THE FLOWERS, DEAR. THEY TOOK YEARS.',
       2: 'PRUNING IS MY WORK. NOT YOURS.',
-      3: 'THAT ROOT CARRIES EVERY LAST NOTE. LEAVE IT.',
+      3: 'THAT ROOT CARRIES ALL THE SONGS. LEAVE IT.',
       end: 'THE VAULT... YOU MUST NOT WAKE THE VAULT...'
     },
     tips: {
@@ -219,12 +222,12 @@
     place(b, p) {
       const reach = [-230, -90, 90, 230];
       for (let i = 0; i < 4; i++) {
-        p[i].x = b.x - 190 - (i % 2 ? 0 : 60) + Math.sin(b.t / 50 + i * 2) * 14;
-        p[i].y = CY + reach[i] + Math.sin(b.t / 70 + i) * 24;
+        p[i].x = b.x - 190 - (i % 2 ? 0 : 60) + Math.sin(b.clock / 50 + i * 2) * 14;
+        p[i].y = CY + reach[i] + Math.sin(b.clock / 70 + i) * 24;
       }
       for (let i = 0; i < 3; i++) {
         p[4 + i].x = b.x - 140 - (i === 1 ? 80 : 0);
-        p[4 + i].y = CY + (i - 1) * 180 + Math.sin(b.t / 60 + i * 2) * 50;
+        p[4 + i].y = CY + (i - 1) * 180 + Math.sin(b.clock / 60 + i * 2) * 50;
       }
       p[7].x = b.x - 80;
       p[7].y = b.y;
@@ -283,7 +286,7 @@
       end: 'I KEPT ONE... JUST ONE... TAKE CARE OF HER.'
     },
     tips: {
-      1: 'SHOOT THE FIVE PIPES - LEAVE THE MARKED ROWS',
+      1: 'SHOOT THE FIVE PIPES - STAY OUT OF THE MARKED ROWS',
       2: 'BREAK BOTH BELLOWS - GO THROUGH THE GAP IN EACH WALL',
       3: 'HIT THE PULPIT WHERE MATRON SILL STANDS'
     },
@@ -296,10 +299,10 @@
       }
       for (let i = 0; i < 2; i++) {
         p[5 + i].x = b.x - 120;
-        p[5 + i].y = CY + (i ? 1 : -1) * 190 + Math.sin(b.t / 45 + i * 3) * 45;
+        p[5 + i].y = CY + (i ? 1 : -1) * 190 + Math.sin(b.clock / 45 + i * 3) * 45;
       }
       p[7].x = b.x - 140;
-      p[7].y = CY + Math.sin(b.t / 100) * 210;
+      p[7].y = CY + Math.sin(b.clock / 100) * 210;
     },
     attack(world, b, mark) {
       const ship = world.ship;

@@ -96,7 +96,7 @@
       w: 36, h: 36, hp: 8, points: 800, sturdy: true,
       blocks(e, source) {
         if (!source) return false;
-        if (source.kind === 'bomb' || source.kind === 'beam' || source.bounced) return false;
+        if (source.kind === 'bomb' || source.kind === 'beam' || source.kind === 'sunbeam' || source.bounced) return false;
         if (source.kind === 'charge' && source.pierce) return false;
         // From behind.
         if (source.vx < 0 || source.x > e.x + 6) return false;

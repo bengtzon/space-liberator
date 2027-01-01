@@ -31,7 +31,7 @@
       // Part 1: the Minute Square. A dial, one great cog, and all the time in the world.
       m.brief(0, 0.1, 'm9_start');
       clock(0, 3.5);
-      m.hint(0, 3.5, 'SHOOT THE CLOCKWORK TO STOP THE MACHINES');
+      m.hint(0, 3.5, 'SHOOT THE STOP CLOCK TO STOP THE MACHINES');
       gear(0, 6, 270, 170);
       m.carrier(0, 10, 'weapon', 270);
       // Then a light foe at a time.
