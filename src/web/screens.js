@@ -33,7 +33,9 @@
       gfx.rect(ctx, x, y, 3, h, R.steel[3]);
       gfx.rect(ctx, x + w - 3, y, 3, h, R.steel[1]);
     }
-    const key = (settings, action) => SL.keys.name(settings.keys[action]);
+    const key = (settings, action) => SL.keys.label(settings, action);
+    // The joystick button to name, or null when the keyboard was last used.
+    const pad = settings => settings.padShown;
     const digits = n => String(n).padStart(7, '0');
 
     function logo(y) {
@@ -53,6 +55,11 @@
       return { x: -50 + (t / total) * (W + 100), y: 372 + Math.sin(t / 30) * 12 };
     }
 
+    // The browser may not start the sound for a joystick. The game does not wait.
+    function needSound(flow, y) {
+      if (flow.needSound) center('PRESS ANY KEY FOR SOUND', y, R.orange[6]);
+    }
+
     // Lies on top of every demo scene.
     function demoOverlay(flow, time) {
       const phase = (time % 100) / 100;
@@ -61,8 +68,10 @@
       ctx.globalAlpha = 0.8;
       gfx.rect(ctx, CX - 260, H - 108, 520, 70, R.night[0]);
       ctx.globalAlpha = 1;
-      center('INSERT [C]OIN TO PLAY', H - 100, color, 3);
-      center('[I] INSTRUCTIONS & SETTINGS', H - 60, R.steel[5]);
+      const stick = pad(flow.settings);
+      center(stick ? 'PRESS ' + stick.fire + ' TO PLAY' : 'INSERT [C]OIN TO PLAY', H - 100, color, 3);
+      center(stick ? 'SETTINGS: HOLD ' + stick.auto + ' IN A GAME, THEN ' + stick.module : '[I] INSTRUCTIONS & SETTINGS', H - 60, R.steel[5]);
+      if (flow.demo.phase === 'title') needSound(flow, H - 130);
     }
 
     function coin(flow) {
@@ -161,7 +170,8 @@
         y += 26;
       });
       center(flow.choice === 0 ? 'THIS RUN COUNTS FOR THE TOP TEN' : 'PRACTICE - NOT ON THE TOP TEN', 448, flow.choice === 0 ? R.green[6] : R.orange[6]);
-      center('ARROWS CHOOSE   ' + key(flow.settings, 'fire') + ' OR ENTER START', 478, R.steel[5]);
+      center(pad(flow.settings) ? 'STICK CHOOSES   ' + key(flow.settings, 'fire') + ' STARTS'
+        : 'ARROWS CHOOSE   ' + key(flow.settings, 'fire') + ' OR ENTER START', 478, R.steel[5]);
       center(String(Math.max(0, Math.ceil((C.flow.selectSteps - flow.timer) / 60))), 508, R.steel[3]);
     }
 
@@ -172,13 +182,15 @@
       center(String(n), pop ? 148 : 158, WARM, pop ? 19 : 16);
       center('GET READY', 300, R.cyan[6], 4);
       const k = a => key(settings, a);
-      center('FIRE ' + k('fire') + '   MODULE ' + k('module') + '   BOMB ' + k('bomb') + '   [I] HELP', 350, R.steel[5]);
+      const help = pad(settings) ? 'HOLD ' + k('auto') + ' PAUSE' : '[I] HELP';
+      center('FIRE ' + k('fire') + '   MODULE ' + k('module') + '   BOMB ' + k('bomb') + '   ' + help, 350, R.steel[5]);
     }
 
-    function paused() {
-      box(CX - 200, 210, 400, 110);
+    function paused(settings) {
+      const stick = pad(settings);
+      box(CX - 230, 210, 460, 110);
       center('PAUSED', 232, R.hull[7], 5);
-      center('[P] RESUME   [I] SETTINGS', 286, R.steel[5]);
+      center(stick ? stick.fire + ' RESUME   ' + stick.module + ' SETTINGS' : '[P] RESUME   [I] SETTINGS', 286, R.steel[5]);
     }
 
     function table(list, y, highlight) {
@@ -199,7 +211,7 @@
       if (flow.startMission > 0) center('PRACTICE RUN - NOT ON THE TOP TEN', 124, R.orange[6]);
       center('TOP TEN', 154, R.orange[5], 3);
       table(flow.scores, 188, flow.rank);
-      center('PRESS [C] TO PLAY AGAIN', 456, Math.floor(time / 30) % 2 ? R.orange[5] : R.gold[7], 3);
+      center('PRESS ' + (pad(flow.settings) ? key(flow.settings, 'fire') : '[C]') + ' TO PLAY AGAIN', 456, Math.floor(time / 30) % 2 ? R.orange[5] : R.gold[7], 3);
       center(String(SL.flow.gameOverSeconds(flow)), 500, R.steel[3]);
     }
 
@@ -222,7 +234,8 @@
         text(letter === ' ' ? '_' : letter, x + 12, 280, on ? R.gold[7] : R.hull[6], 7);
         if (on && Math.floor(time / 15) % 2) gfx.rect(ctx, x + 9, 352, 42, 5, R.gold[6]);
       }
-      center('UP/DOWN LETTER   LEFT/RIGHT MOVE   ' + key(flow.settings, 'fire') + ' OR ENTER OK', 392, R.steel[5]);
+      center(pad(flow.settings) ? 'STICK UP/DOWN LETTER   LEFT/RIGHT MOVE   ' + key(flow.settings, 'fire') + ' OK'
+        : 'UP/DOWN LETTER   LEFT/RIGHT MOVE   ' + key(flow.settings, 'fire') + ' OR ENTER OK', 392, R.steel[5]);
       center(String(Math.max(0, Math.ceil((C.flow.entrySteps - flow.timer) / 60))), 450, R.steel[3], 3);
     }
 
@@ -240,8 +253,45 @@
       else if (m.page === 1) howTo(settings, time);
       else if (m.page === 2) arsenal(time);
       else if (m.page === 3) enemies(time);
-      else farEnemies(time);
-      center('UP/DOWN SELECT  LEFT/RIGHT CHANGE  ENTER CHOOSE  [I]/ESC CLOSE', H - 34, R.steel[4]);
+      else if (m.page === 4) farEnemies(time);
+      else joystickPage(m, settings, current);
+      const stick = pad(settings);
+      center(stick ? 'STICK SELECT AND CHANGE   ' + stick.fire + ' CHOOSE   ' + stick.module + ' CLOSE'
+        : 'UP/DOWN SELECT  LEFT/RIGHT CHANGE  ENTER CHOOSE  [I]/ESC CLOSE', H - 34, R.steel[4]);
+    }
+
+    function joystickPage(m, settings, current) {
+      const info = settings.padInfo;
+      const id = info ? String(info.id).replace(/\s*\(.*$/, '').toUpperCase().slice(0, 40) : '';
+      center(info ? 'CONNECTED: ' + id : 'NOT CONNECTED - PLUG IN AND PRESS A BUTTON', 70,
+        info ? R.green[6] : R.orange[6]);
+      text('ACTION', 140, 102, R.steel[5]);
+      text('FIRST', 480, 102, R.steel[5]);
+      text('SECOND', 660, 102, R.steel[5]);
+      const map = SL.pad.mapFor(info, settings.pad);
+      const down = settings.padDown || [];
+      let y = 128;
+      for (const a of SL.keys.ACTIONS) {
+        const on = current === 'pad:' + a;
+        if (on) gfx.rect(ctx, 126, y - 3, W - 252, 21, R.blue[1]);
+        text(SL.keys.ACTION_NAMES[a], 140, y, on ? R.gold[7] : R.hull[5]);
+        map[a].forEach((code, i) => {
+          const x = 480 + i * 180, chosen = on && m.slot === i;
+          if (chosen) gfx.rect(ctx, x - 8, y - 3, 160, 21, R.blue[3]);
+          const name = chosen && m.waiting ? '- PRESS -' : SL.pad.codeName(code);
+          // Lit while it is pushed, to try the joystick out.
+          text(name, x, y, code && down.includes(code) ? R.green[7] : chosen ? R.gold[7] : R.cyan[6]);
+        });
+        y += 24;
+      }
+      for (const [row, label] of [['padReset', 'RESET JOYSTICK TO DEFAULTS'], ['close', 'CLOSE']]) {
+        y += 4;
+        if (current === row) gfx.rect(ctx, 126, y - 3, W - 252, 21, R.blue[1]);
+        text(label, 140, y, current === row ? R.gold[7] : R.hull[5]);
+        y += 22;
+      }
+      center('LEFT/RIGHT PICKS FIRST OR SECOND. BUTTONS LIGHT UP WHEN PUSHED.', y + 14, R.steel[5]);
+      if (m.message) center(m.message, H - 58, R.orange[6]);
     }
 
     function settingsPage(m, settings, current) {
@@ -277,12 +327,12 @@
     function howTo(settings, time) {
       const k = a => key(settings, a);
       const lines = [
-        ['MOVE', k('up') + ' ' + k('left') + ' ' + k('down') + ' ' + k('right')],
+        ['MOVE', pad(settings) ? 'THE STICK' : k('up') + ' ' + k('left') + ' ' + k('down') + ' ' + k('right')],
         ['AUTOFIRE', k('auto') + ' SWITCHES IT ON AND OFF.'],
         ['CHARGE', 'HOLD ' + k('fire') + ' 1.2 S, LET GO. AUTOFIRE OFF: TAP TO SHOOT.'],
         ['MODULE', k('module') + ' CHANGES HOW YOUR MODULE BEHAVES.'],
         ['NOVA BOMB', k('bomb') + ' CLEARS SHOTS AND HURTS ALL.'],
-        ['SYSTEM', '[C] COIN  [P]/ESC PAUSE  [M] SOUND'],
+        ['SYSTEM', pad(settings) ? 'HOLD ' + k('auto') + ' TO PAUSE. ' + k('fire') + ' RESUMES.' : '[C] COIN  [P]/ESC PAUSE  [M] SOUND'],
         ['SCREEN', 'FULL SCREEN: F11']
       ];
       lines.forEach(([a, b], i) => {
@@ -379,7 +429,7 @@
       });
     }
 
-    return { STORY, text, center, box, title, demoOverlay, coin, select, countdown, paused, gameOver, scores, entry, menu };
+    return { STORY, text, center, box, title, needSound, demoOverlay, coin, select, countdown, paused, gameOver, scores, entry, menu };
   }
 
   SL.screens = { create };

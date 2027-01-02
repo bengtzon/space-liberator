@@ -79,6 +79,7 @@
       module: null,
       shots: [], enemies: [], bullets: [], items: [], spawnQueue: [], warnings: [],
       allies: [], hazards: null, wind: 0, current: 0,
+      streams: [],         // the wind of Windfall
       scrollX: 0,
       nextWaveIn: 40, waveCount: 0, nextId: 1,
       midDown: false, bossDeaths: {}, goals: {}, rescued: {},
@@ -166,6 +167,12 @@
     if (e.dead) return false;
     const def = SL.enemies.types[e.type];
     const at = { x: source.x, y: source.y === undefined ? e.y : source.y };
+    // A nozzle takes no harm, but answers to being hit.
+    if (def.struck) {
+      def.struck(world, e, source);
+      emit(world, 'clink', at);
+      return false;
+    }
     const shielded = source.kind !== 'bomb' && SL.enemies.shielded && SL.enemies.shielded(world, e);
     if (shielded || def.blocks && def.blocks(e, source)) {
       emit(world, 'clink', at);
@@ -206,6 +213,7 @@
     const speed = shipSpeed(world);
     ship.x = clamp(ship.x + dx * speed + (world.live ? world.current : 0), C.ship.halfW, maxX(world));
     ship.y = clamp(ship.y + dy * speed + (world.live ? world.wind : 0), C.play.top + C.ship.halfH, C.play.bottom - C.ship.halfH);
+    if (world.live && SL.wind) SL.wind.carryShip(world, maxX(world));
   }
 
   function fireShot(world) {
@@ -376,8 +384,10 @@
       b.x += b.vx;
       b.y += b.vy;
       b.age++;
+      if (world.streams.length) SL.wind.carryBullet(world, b);
       if (solid(world, b.x, b.y, 3, 3)) b.dead = true;
     }
+    if (world.streams.length || world.level && world.level.data.def.wind) SL.wind.strike(world);
     // Lobbed shells may leave through the top and come down again.
     compact(world.bullets, b => !b.dead && b.x > -10 && b.x < C.width + 10 &&
       b.y > (b.ay ? -300 : C.play.top - 6) && b.y < C.play.bottom + 6);
@@ -465,7 +475,7 @@
     }
     if (!ship.alive || ship.invulnerable > 0) return;
     for (const b of world.bullets) {
-      if (overlap(ship.x, ship.y, C.ship.hitW, C.ship.hitH, b.x, b.y, 5, 5)) {
+      if (!b.turned && overlap(ship.x, ship.y, C.ship.hitW, C.ship.hitH, b.x, b.y, 5, 5)) {
         b.dead = true;
         hurtShip(world, 'bullet');
         return;
@@ -507,6 +517,7 @@
     world.hazards = null;
     world.wind = 0;
     world.current = 0;
+    world.streams.length = 0;
     if (SL.sun) SL.sun.reset(world);
     world.freeze = 0;
     world.nextWaveIn = 60;
@@ -613,6 +624,7 @@
     else if (world.ship.alive) SL.enemies.waves(world);
     moveEnemies(world);
     if (world.boss) bossOf(world).update(world);
+    if (SL.wind) SL.wind.tick(world);
     if (world.module && SL.modules) SL.modules.update(world);
     if (SL.hazards) SL.hazards.update(world);
     if (SL.sun) SL.sun.update(world);

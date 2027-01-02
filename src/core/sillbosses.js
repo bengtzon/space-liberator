@@ -55,7 +55,8 @@
     }
 
     function hitPart(world, p, amount, x, y) {
-      p.hp -= amount;
+      // Some bosses take more while the fight has been turned against them.
+      p.hp -= amount * (def.boost ? def.boost(world) : 1);
       p.flash = 5;
       if (p.hp > 0) {
         W().emit(world, 'hit', { x, y, kind: 'boss' });

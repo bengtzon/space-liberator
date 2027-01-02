@@ -491,13 +491,19 @@
         gfx.rect(ctx, x + 15, y - 21, 9, 9, R.gun[0]);
         gfx.rect(ctx, x + 17, y - 19, 5, 5, R[ITEM_COLORS[change.next]][5]);
       }
+      // A rescued family comes under a little balloon of its own.
+      if (it.goal === 'families') SL.windArt.family(gfx, ctx, x, y);
       // Field text is drawn a step larger, to be read on the larger field.
       // What the cages and chests of Cindra give is called by its own name.
-      const label = { miners: 'MINERS', plans: 'DRAWING' }[it.goal] || name.toUpperCase();
+      const label = { miners: 'MINERS', plans: 'DRAWING', families: 'FAMILY' }[it.goal] || name.toUpperCase();
       SL.font.draw(ctx, label, Math.round(x - SL.font.width(label, 3) / 2), y + 24, color[7], 3, SL.art.BASE.outline);
     }
 
     function bullet(ctx, b, time) {
+      if (b.turned) {
+        SL.windArt.turnedShot(gfx, ctx, b, time);
+        return;
+      }
       gfx.blit(ctx, sprites.bullet[Math.floor((time + b.age) / 6) % 2], b.x, b.y);
     }
 
@@ -538,11 +544,14 @@
         for (const e of world.enemies) if (e.type !== 'borer' || e.mode === 'dig') enemy(ctx, world, e, time);
         for (const a of world.allies) ally(ctx, a, time);
         const brass = world.level && world.level.data.def.machines;
+        const airy = SL.wind.active(world);
         for (const it of world.items) {
           if (brass) SL.horolArt.behind(gfx, ctx, it);
+          // Against the clouds an item lies on a dark round of its own.
+          if (airy) SL.windArt.backing(gfx, ctx, it.x, it.y);
           item(ctx, it, time);
         }
-        const bright = SL.sun.active(world);
+        const bright = SL.sun.active(world) || airy;
         for (const s of world.shots) shot(ctx, s, time, bright);
         module(ctx, world, time);
         ship(ctx, world, time);

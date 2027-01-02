@@ -104,7 +104,13 @@
     emit(flow, 'coinStart');
   }
 
-  const confirms = (flow, code) => code === flow.settings.keys.fire || code === 'Enter' || code === 'Space';
+  const confirms = (flow, code) => code === flow.settings.keys.fire || code === 'Enter' || code === 'Space' ||
+    code === 'PadFire';
+  const has = (input, code) => (input.codes || []).includes(code);
+  const PAD_DIRECTIONS = { PadUp: 'up', PadDown: 'down', PadLeft: 'left', PadRight: 'right' };
+  // In the [I] screen the joystick stands in for these keys.
+  const PAD_MENU = { PadUp: 'ArrowUp', PadDown: 'ArrowDown', PadLeft: 'ArrowLeft', PadRight: 'ArrowRight',
+    PadFire: 'Enter', PadModule: 'Escape' };
 
   function showBriefing(flow, mission) {
     flow.mission = mission;
@@ -130,6 +136,8 @@
     enter(flow, 'playing');
     flow.dialog = null;
     flow.resume = 0;
+    flow.swallowFire = false;
+    flow.swallowModule = false;
     flow.world = SL.world.create(seed, opts);
     SL.replay.startRun(flow.recording, seed, opts);
     emit(flow, 'sceneReset');
@@ -192,6 +200,7 @@
 
   // An arrow always means its own direction, also when bound to something else.
   function direction(flow, code) {
+    if (PAD_DIRECTIONS[code]) return PAD_DIRECTIONS[code];
     const keys = flow.settings.keys, own = !code.startsWith('Arrow');
     for (const [dir, arrow] of [['up', 'ArrowUp'], ['down', 'ArrowDown'], ['left', 'ArrowLeft'], ['right', 'ArrowRight']]) {
       if (code === arrow || own && code === keys[dir]) return dir;
@@ -279,7 +288,7 @@
     const dialog = flow.dialog;
     dialog.t++;
     if (dialog.t <= F.dialogGuard) return;
-    const pressed = (input.codes || []).some(code => code === flow.settings.keys.fire || code === 'Enter');
+    const pressed = (input.codes || []).some(code => code === flow.settings.keys.fire || code === 'Enter' || code === 'PadFire');
     if (!pressed && dialog.t < F.dialogSteps) return;
     flow.dialog = null;
     flow.resume = F.resumeSteps;
@@ -289,7 +298,7 @@
 
   // Autofire is a setting: it lasts until it is switched again, also into new games.
   function handleAutofire(flow, input) {
-    if (!(input.codes || []).includes(flow.settings.keys.auto)) return;
+    if (!has(input, flow.settings.keys.auto) && !has(input, 'PadAuto')) return;
     flow.settings.autofire = !flow.settings.autofire;
     if (flow.store) flow.store.save('settings', flow.settings);
     emit(flow, 'autofire', { on: flow.settings.autofire });
@@ -303,6 +312,15 @@
       return;
     }
     const keys = Object.assign({}, input, { auto: flow.settings.autofire });
+    // The joystick press that resumed the game does not also shoot or switch the module.
+    if (flow.swallowFire) {
+      if (input.padFire) keys.fire = !!input.keyFire;
+      else flow.swallowFire = false;
+    }
+    if (flow.swallowModule) {
+      if (input.padModule) keys.module = !!input.keyModule;
+      else flow.swallowModule = false;
+    }
     if (flow.dropCharge) {
       keys.cancel = true;
       flow.dropCharge = false;
@@ -345,7 +363,22 @@
   }
 
   function stepMenu(flow, input) {
-    for (const code of input.codes || []) {
+    // Set when a raw press has been taken for a binding: that press does nothing more.
+    let taken = false;
+    for (let code of input.codes || []) {
+      const waiting = flow.menu.waiting;
+      const binding = !!waiting && waiting.startsWith('pad:');
+      if (code.startsWith('Pad')) {
+        if (taken) continue;
+        if (code.startsWith('Pad:')) {
+          if (!binding) continue;
+          taken = true;
+        } else {
+          // While waiting for a key, the joystick can only cancel.
+          if (binding || !PAD_MENU[code] || waiting && code !== 'PadModule') continue;
+          code = PAD_MENU[code];
+        }
+      }
       const result = SL.menu.press(flow.menu, code, flow.settings);
       if (result.sound) emit(flow, result.sound);
       if (result.changed) {
@@ -358,16 +391,47 @@
       }
       if (result.close) {
         flow.menu = null;
-        if (flow.menuPaused) setPaused(flow, false, input);
+        if (flow.menuPaused) resumeFromPad(flow, input);
         return;
       }
     }
+    // A joystick binding that nobody answers is given up.
+    if (flow.menu.waiting && flow.menu.waiting.startsWith('pad:') && ++flow.menu.waited > F.bindSteps) {
+      flow.menu.waiting = null;
+      flow.menu.message = 'CANCELLED';
+    }
+  }
+
+  // Resumes the game without letting a held joystick button act in it.
+  function resumeFromPad(flow, input) {
+    if (input.padFire) flow.swallowFire = true;
+    if (input.padModule) flow.swallowModule = true;
+    setPaused(flow, false, input.padFire ? { fire: input.keyFire } : input);
+  }
+
+  // Whether the joystick was last used, for the texts on the screen.
+  function device(flow, input) {
+    if (input.device) flow.device = input.device;
+    const pad = input.pad;
+    if (input.pad !== undefined) flow.padInfo = pad;
+    const hidden = (name, value) => Object.defineProperty(flow.settings, name,
+      { value, writable: true, configurable: true, enumerable: false });
+    // Never saved: they only serve the screen.
+    hidden('padShown', flow.device === 'pad' && flow.padInfo ? SL.pad.labels(flow.padInfo.map) : null);
+    hidden('padInfo', flow.padInfo || null);
+    hidden('padDown', input.padDown || []);
   }
 
   function step(flow, input) {
     input = input || {};
     flow.events.length = 0;
     flow.time++;
+    device(flow, input);
+    // A pulled plug pauses the game, also under the [I] screen.
+    if (input.padLost && flow.state === 'playing') {
+      if (flow.menu) flow.menuPaused = false;
+      else if (!flow.paused) setPaused(flow, true, input);
+    }
 
     if (flow.menu) {
       stepMenu(flow, input);
@@ -377,13 +441,25 @@
       openMenu(flow, input);
       return flow;
     }
-    if (input.pause && flow.state === 'playing') setPaused(flow, !flow.paused, input);
+    if (flow.state === 'playing') {
+      // From the pause the joystick resumes with fire and opens the [I] screen with module.
+      if (flow.paused && has(input, 'PadFire')) {
+        resumeFromPad(flow, input);
+        return flow;
+      }
+      if (flow.paused && has(input, 'PadModule')) {
+        openMenu(flow, input);
+        return flow;
+      }
+      if (input.pause) setPaused(flow, !flow.paused, input);
+      else if (!flow.paused && has(input, 'PadHold')) setPaused(flow, true, input);
+    }
     if (flow.paused) return flow;
     flow.timer++;
 
     switch (flow.state) {
       case 'demo':
-        if (input.coin) insertCoin(flow);
+        if (input.coin || has(input, 'PadFire')) insertCoin(flow);
         else stepDemo(flow);
         break;
 
@@ -434,7 +510,8 @@
         break;
 
       case 'gameover':
-        if (input.coin) insertCoin(flow);
+        // Fire is often still being hammered when the scores come up.
+        if (input.coin || flow.timer > 60 && has(input, 'PadFire')) insertCoin(flow);
         else if (flow.timer >= F.gameOverSteps) {
           enter(flow, 'demo');
           flow.world = null;

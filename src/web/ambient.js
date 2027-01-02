@@ -75,6 +75,8 @@
     // On Cindra, flakes of ash that sink: grey, long and faint, never like sparks or shots.
     else if (def.lava) drift(ctx, world, time, 'smoke', 20, 0.4, 0.35, 6, 2, 0.35);
     else if (def.machines)drift(ctx, world, time, 'rust', 16, 0.3, -0.3, 3, 3, 0.5);
+    // Windfall has its wind to show the air, and nothing else drifts there.
+    else if (def.wind) return;
     else if (world.mission >= 3) {
       shafts(ctx, world, time);
       // Bubbles that rise: rings, hollow and faint.

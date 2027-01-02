@@ -207,6 +207,7 @@
           // Shade lies on the land and under all that flies.
           const sunny = SL.sun.active(world);
           if (sunny) SL.solmArt.shades(gfx, ctx, world, clock);
+          if (SL.wind.active(world)) SL.windArt.wind(gfx, ctx, world, clock);
           if (world.boss) bossArt(world).draw(ctx, world, clock);
           if (sunny) {
             SL.solmArt.backing(gfx, ctx, world);
@@ -223,7 +224,7 @@
             actors.lights(ctx, world, clock);
           }
         }
-        effects.draw(ctx, !!world && SL.sun.active(world));
+        effects.draw(ctx, !!world && (SL.sun.active(world) || SL.wind.active(world)));
         ctx.restore();
 
         if (flow.state === 'playing') {
@@ -238,7 +239,7 @@
             storyArt.pause(SL.story.briefLines(flow.dialog.id, flow.settings), flow.dialog.t, flow.settings, flow.time);
           } else storyArt.radio(radio.current, world, clock, hinting());
           if (flow.resume) screens.center(flow.resume > 30 ? 'READY' : 'GO', 230, R.gold[7], 7);
-          if (flow.paused) screens.paused();
+          if (flow.paused) screens.paused(flow.settings);
         } else if (flow.state === 'demo') {
           const phase = flow.demo.phase;
           if (phase === 'play') {
@@ -261,6 +262,8 @@
         } else if (flow.state === 'result') storyArt.result(flow.mission, flow.world, flow.timer, flow.settings, clock);
         else if (flow.state === 'gameover') screens.gameOver(flow, clock);
         else screens.entry(flow, clock);
+        // Fire leaves the title at once, so the screens that follow say it too.
+        if (flow.state === 'coin' || flow.state === 'select' || flow.state === 'briefing') screens.needSound(flow, 4);
       }
     };
   }

@@ -31,7 +31,45 @@
       p.set(x, 1, ramp[7]);
       p.set(x, 2, ramp[5]);
     }
-    if (theme.sand) {
+    if (theme.deck) {
+      // A deck of dark boards with a pale edge, hung in a net of rope.
+      for (let x = 0; x < 32; x++) {
+        p.set(x, 0, art.BASE.outline);
+        p.set(x, 1, R.gold[7]);
+        p.set(x, 2, R.gold[5]);
+        p.set(x, 3, ramp[6]);
+        p.set(x, 4, art.BASE.outline);
+      }
+      for (let y = 16; y < DEPTH; y += 14) {
+        p.line(0, y, 31, y, ramp[0]);
+        p.line(0, y + 1, 31, y + 1, ramp[4]);
+        p.set((y * 5 + variant * 11) % 30, y - 5, R.gold[4]);
+      }
+      p.line((variant * 11) % 32, 5, (variant * 11) % 32, DEPTH, ramp[0]);
+      p.line(0, 22, 31, 53, R.gold[3]);
+      p.line(31, 22, 0, 53, R.gold[3]);
+    } else if (theme.balloon) {
+      // The belly of a great balloon: gores of cloth, sewn, with a banded edge.
+      // Three columns side by side make one round balloon.
+      for (let x = 0; x < 32; x++) {
+        const u = (variant * 32 + x + 0.5) / 96, round = Math.sin(u * Math.PI);
+        // It hangs lowest in the middle; towards the seams the edge draws up a little.
+        const lift = Math.round((1 - Math.sqrt(round)) * 12);
+        for (let y = lift; y < DEPTH; y++) {
+          const light = 1 + round * 4 - Math.max(0, y - 30) / 40 + (u < 0.4 ? 0.8 : 0) + ((x + y) % 2) * 0.4;
+          p.set(x, y, ramp[Math.max(0, Math.min(6, Math.round(light)))]);
+        }
+        p.set(x, lift, art.BASE.outline);
+        p.set(x, lift + 1, art.BASE.outline);
+        p.set(x, lift + 2, R.gold[6]);
+        p.set(x, lift + 3, R.gold[4]);
+        p.set(x, lift + 4, art.BASE.outline);
+        // Gores sewn into the cloth, curving with the belly, and a rope round it.
+        if ((variant * 32 + x) % 24 === 12) p.line(x, lift + 5, x, DEPTH, ramp[1]);
+        p.set(x, 34 + lift, R.gold[3]);
+        p.set(x, 35 + lift, ramp[0]);
+      }
+    } else if (theme.sand) {
       // Sandstone: a dark contour, a lit edge, then strata, stones and cracks.
       for (let x = 0; x < 32; x++) {
         p.set(x, 0, art.BASE.outline);
@@ -230,7 +268,7 @@
     const lazy = (key, make) => cache[key] || (cache[key] = SL.gfx.sprite(make()));
     const themeOf = look => THEMES[look] || SL.ground[look];
     const floorImg = (look, v) => lazy('f' + look + v, () => column(themeOf(look), v));
-    const ceilImg = (look, v) => lazy('c' + look + v, () => art.flipV(column(themeOf(look), v)));
+    const ceilImg = (look, v) => lazy('c' + look + v, () => art.flipV(column(themeOf(look).roof || themeOf(look), v)));
     const box = () => lazy('crate', crate);
     const gateTop = () => lazy('gt', bar);
     const gateBottom = () => lazy('gb', () => art.flipV(bar()));

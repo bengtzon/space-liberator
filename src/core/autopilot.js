@@ -31,7 +31,7 @@
     const ship = world.ship, far = LOOK[LOOK.length - 1];
     const reach = (speed + Math.abs(world.current) + 1) * far;
     return {
-      bullets: world.bullets.filter(b => Math.abs(b.x - ship.x) <= Math.abs(b.vx) * far + reach + 13),
+      bullets: world.bullets.filter(b => !b.turned && Math.abs(b.x - ship.x) <= Math.abs(b.vx) * far + reach + 13),
       // What only gives shade can be flown through.
       enemies: world.enemies.filter(e => !SL.enemies.types[e.type].harmless && (e.type === 'vent' || e.type === 'eel' || e.type === 'dredger' ||
         e.type === 'cannon' || e.type === 'foreman' || SL.enemies.types[e.type].threatens ||
@@ -43,10 +43,12 @@
     const ship = world.ship;
     const limit = SL.world.maxX(world);
     let total = 0;
+    // The wind where the ship is, and in the shots round it.
+    const blown = world.streams.length ? SL.wind.at(world, ship.x, ship.y) : { x: 0, y: 0 };
     for (let k = 0; k < LOOK.length; k++) {
       const t = LOOK[k];
-      const x = SL.world.clamp(ship.x + (dx * speed + world.current) * t, C.ship.halfW, limit);
-      const y = SL.world.clamp(ship.y + (dy * speed + world.wind) * t, C.play.top + C.ship.halfH, C.play.bottom - C.ship.halfH);
+      const x = SL.world.clamp(ship.x + (dx * speed + world.current + blown.x) * t, C.ship.halfW, limit);
+      const y = SL.world.clamp(ship.y + (dy * speed + world.wind + blown.y) * t, C.play.top + C.ship.halfH, C.play.bottom - C.ship.halfH);
       const weight = 60 / (t + 4);
       // Walls only matter a short way ahead: a player stops before hitting one.
       if (world.level && t <= wallSight && SL.level.solid(world, x, y, 20, 18, t)) total += weight * 3;

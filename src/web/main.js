@@ -17,7 +17,8 @@
   // silent from file://.
   const narrator = SL.narrator.create(SL.voice.create(window.Audio, SL.voiceClips, SL.VERSION), () => audio.muted);
   const renderer = SL.render.create(picture.getContext('2d'), overlay.getContext('2d'), narrator);
-  const input = SL.input.create(window, () => flow.settings.keys, () => audio.unlock());
+  // A joystick press tries to start the sound too; the browser may refuse it.
+  const input = SL.input.create(window, () => flow.settings.keys, () => audio.unlock(), () => flow.settings.pad);
   audio.configure(flow.settings);
 
   // Each layer is drawn to the screen once. By a whole factor the pixels are copied as
@@ -98,6 +99,7 @@
   function frame(now) {
     if (last !== null) pending += Math.min(100, now - last);
     last = now;
+    input.poll();
     // Half a millisecond of slack avoids stutter on screens running at 60 Hz.
     while (pending >= STEP - 0.5) {
       pending -= STEP;
@@ -108,6 +110,7 @@
         lostFocus = false;
       }
       SL.flow.step(flow, keys);
+      flow.needSound = !!flow.settings.padShown && !audio.running;
       renderer.update(flow);
       narrator.update(flow, renderer.radio);
       audio.handle(flow.events, flow, narrator.talking(flow, renderer.radio));

@@ -307,6 +307,13 @@
       glowOn: v => notes('triangle', [440, 659, 880], 0.05, 0.14, 0.16 * v),
       glowOff: v => tone('triangle', 520, 300, 0.18, 0.08 * v),
       splash: v => { burst(1600, 200, 0.45, 0.26 * v, 0, 0, 'bandpass'); tone('sine', 220, 60, 0.3, 0.18 * v); },
+      // Windfall: a bellows drawing breath, its gust, a stream turned round, a shot blown
+      // back and a thing taken.
+      intake: v => burst(200, 1400, 1.4, 0.2 * v, 0, 0, 'bandpass'),
+      gust: v => burst(1800, 300, 1.2, 0.24 * v, 0, 0, 'bandpass'),
+      reverse: v => { notes('triangle', [392, 587, 784], 0.08, 0.14, 0.2 * v); burst(400, 2400, 0.4, 0.18 * v, 0, 0, 'bandpass'); },
+      turned: v => tone('sine', 700, 1400, 0.1, 0.12 * v),
+      stolen: v => notes('square', [784, 523], 0.09, 0.1, 0.16 * v),
       anvil: v => { tone('square', 1240, 1200, 0.18, 0.08 * v); tone('square', 1870, 1840, 0.12, 0.05 * v); burst(3000, 800, 0.08, 0.2 * v); },
       lavaPour: v => burst(700, 250, 0.8, 0.18 * v),
       // Horol: the machines stop, tick before they go, and start.
@@ -359,6 +366,7 @@
     return {
       unlock,
       get muted() { return muted; },
+      get running() { return !!ctx && ctx.state !== 'suspended'; },
       toggleMute() {
         muted = !muted;
         volumes();
@@ -369,7 +377,8 @@
       },
       // talking: is a line being read or shown on the radio just now.
       handle(events, flow, talking) {
-        if (!ctx) return;
+        // A context that a joystick could not start would play everything at once later.
+        if (!ctx || ctx.state === 'suspended') return;
         talk(!!talking);
         for (const e of events) {
           if (e.demo) {

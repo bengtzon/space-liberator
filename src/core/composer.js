@@ -207,7 +207,13 @@
     };
     const kicks = list => list.forEach(t => add(bar, 'kick', t, 0.2));
     const snares = list => list.forEach(t => add(bar, 'snare', t, 0.2));
-    if (style === 'forge') {
+    if (style === 'breeze') {
+      // Light and onward: brushed time, a skipping kick and a wooden tick.
+      kicks(index % 2 ? [0, 1.75, 2.5] : [0, 2, 3.5]);
+      snares([1, 3]);
+      hats(0.25, 0.22);
+      for (const t of index % 2 ? [0.75, 2.75] : [1.5, 2.25]) add(bar, 'rim', t, 0.1, 0, 0.6);
+    } else if (style === 'forge') {
       // Heavy drums, and a hammer that rings on iron off the beat.
       kicks(index % 2 ? [0, 0.5, 2, 2.75] : [0, 0.75, 2, 2.5]);
       snares([1, 3]);
@@ -345,7 +351,8 @@
       }
       if (i === 0 && feelName !== 'intro' && feelName !== 'calm') add(bar, 'crash', 0, 1.5);
       bass(bar, feel.bass, theme, chord, next, rng);
-      for (const step of [0, 2, 4]) add(bar, 'pad', 0, 3.9, note(theme.root, theme.scale, chord + step), feel.pad);
+      // Open chords leave the third out: root, fifth and the ninth above.
+      for (const step of theme.open ? [0, 4, 8] : [0, 2, 4]) add(bar, 'pad', 0, 3.9, note(theme.root, theme.scale, chord + step), feel.pad);
       if (feel.arp) {
         const speed = feelName === 'intro' || feelName === 'break' ? 0.5 : 0.25;
         for (let k = 0; k * speed < 4; k++) {
@@ -419,6 +426,27 @@
   forge('boss12', 140, 32, 'phrygian', 'intro build rush peak drive rush break peak build rush peak calm build rush rush peak',
     { motif: 'fanfare', motifInst: 'voice' });
 
+  // Windfall: woodwind and open chords, light and floating, with more drive in a fight.
+  const air = (name, bpm, root, scale, form, extra) => {
+    THEMES[name] = Object.assign({ bpm, root, scale, form: form.split(' '), loop: true, lead: 'reed', beat: 'breeze', open: true }, extra);
+  };
+  air('stage59', 96, 50, 'dorian', 'intro calm calm drive calm build drive calm');
+  air('stage60', 104, 52, 'dorian', 'calm drive calm build drive break calm drive peak');
+  air('stage61', 112, 55, 'dorian', 'drive calm build drive peak calm drive break');
+  air('stage62', 116, 48, 'minor', 'intro calm drive build rush peak break drive peak');
+  air('stage63', 76, 45, 'minor', 'intro calm build build', { lead: 'voice' });
+  air('stage64', 100, 47, 'minor', 'intro calm drive calm build drive break peak');
+  air('stage65', 110, 54, 'dorian', 'calm drive build calm drive peak break drive');
+  air('stage66', 118, 45, 'minor', 'intro drive build rush peak break drive peak');
+  air('stage67', 124, 50, 'harmonic', 'build drive rush break drive peak rush peak');
+  air('stage68', 72, 43, 'harmonic', 'intro calm build build', { lead: 'voice' });
+  air('midboss13', 130, 50, 'dorian', 'build drive rush break drive peak rush drive peak');
+  air('midboss14', 136, 47, 'minor', 'rush build drive peak break rush drive rush peak');
+  air('boss13', 144, 45, 'minor', 'intro build drive peak rush break drive peak build rush peak calm build rush peak',
+    { motif: 'fanfare', motifInst: 'reed' });
+  air('boss14', 152, 43, 'harmonic', 'intro build rush peak drive rush break peak build rush peak calm build rush rush peak',
+    { motif: 'fanfare', motifInst: 'brass' });
+
   // Cuts a bar of four beats down to seven eighths, and lets every eighth tick.
   function inSeven(bar) {
     const cut = bar.filter(n => n.t < 3.5 && n.inst !== 'hat').map(n => Object.assign({}, n, { len: Math.min(n.len, 3.6 - n.t) }));
@@ -464,9 +492,9 @@
     const world = flow.world;
     if (!world.live) return null;
     // The hymn rises as soon as a boss falls.
-    if (world.boss) return world.boss.dying ? 'anthem' : ['boss', 'boss2', 'boss3', 'boss4', 'boss5', 'boss6', 'boss7', 'boss8', 'boss9', 'boss10', 'boss11', 'boss12'][world.mission] || 'boss';
+    if (world.boss) return world.boss.dying ? 'anthem' : ['boss', 'boss2', 'boss3', 'boss4', 'boss5', 'boss6', 'boss7', 'boss8', 'boss9', 'boss10', 'boss11', 'boss12', 'boss13', 'boss14'][world.mission] || 'boss';
     for (const [type, name] of [['foreman', 'midboss'], ['stormcaller', 'midboss2'], ['broadside', 'midboss3'], ['dredger', 'midboss4'],
-      ['pruner', 'midboss5'], ['cantor', 'midboss6'], ['crawler', 'midboss7'], ['lensbarge', 'midboss8'], ['timeclock', 'midboss9'], ['warden', 'midboss10'], ['ladle', 'midboss11'], ['steamhammer', 'midboss12']]) {
+      ['pruner', 'midboss5'], ['cantor', 'midboss6'], ['crawler', 'midboss7'], ['lensbarge', 'midboss8'], ['timeclock', 'midboss9'], ['warden', 'midboss10'], ['ladle', 'midboss11'], ['steamhammer', 'midboss12'], ['airmeter', 'midboss13'], ['winch', 'midboss14']]) {
       if (world.enemies.some(e => e.type === type)) return name;
     }
     return 'stage' + (world.level ? world.level.data.sections[world.level.section].look : 0);

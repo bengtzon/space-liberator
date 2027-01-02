@@ -2,16 +2,19 @@
 (function (SL) {
   'use strict';
   const K = SL.keys;
-  const PAGES = Object.freeze(['SETTINGS', 'HOW TO PLAY', 'ARSENAL', 'ENEMIES', 'FAR ENEMIES']);
+  const PAGES = Object.freeze(['SETTINGS', 'HOW TO PLAY', 'ARSENAL', 'ENEMIES', 'FAR ENEMIES', 'JOYSTICK']);
+  const JOYSTICK = PAGES.indexOf('JOYSTICK');
 
   function rows(page) {
+    if (page === JOYSTICK) return ['page'].concat(K.ACTIONS.map(a => 'pad:' + a), ['padReset', 'close']);
     if (page !== 0) return ['page'];
     return ['page', 'music', 'sound', 'shake', 'radio', 'voices', 'voice', 'autofire', 'layout']
       .concat(K.ACTIONS.map(a => 'key:' + a), ['reset', 'progress', 'close']);
   }
 
   function create() {
-    return { page: 0, row: 0, waiting: null, message: '', sure: false };
+    // slot: which of an action's two joystick buttons is chosen.
+    return { page: 0, row: 0, slot: 0, waiting: null, waited: 0, message: '', sure: false };
   }
 
   // Handles one pressed key. Returns { changed, close, sound, resetProgress }.
@@ -21,6 +24,10 @@
       if (code === 'Escape' || code === 'KeyI') {
         menu.waiting = null;
         menu.message = 'CANCELLED';
+        return out;
+      }
+      if (menu.waiting.startsWith('pad:')) {
+        if (code.startsWith('Pad:')) bindPad(menu, code.slice(4), settings, out);
         return out;
       }
       const result = K.rebind(settings.keys, menu.waiting, code);
@@ -61,7 +68,25 @@
       out.changed = true;
       out.sound = 'menuSelect';
     };
-    if (row === 'page') {
+    if (row.startsWith('pad:')) {
+      if (dir) {
+        menu.slot = dir < 0 ? 0 : 1;
+        out.sound = 'menuMove';
+      } else if (!settings.padInfo) {
+        menu.message = 'NO JOYSTICK - PRESS A BUTTON ON IT FIRST';
+        out.sound = 'menuError';
+      } else {
+        menu.waiting = row;
+        menu.waited = 0;
+        const what = K.ACTION_NAMES[row.slice(4)];
+        menu.message = 'PRESS A BUTTON OR PUSH THE STICK FOR ' + what + ' (ESC CANCELS)';
+        out.sound = 'menuSelect';
+      }
+    } else if (row === 'padReset' && select) {
+      settings.pad = null;
+      menu.message = 'JOYSTICK DEFAULTS RESTORED';
+      done();
+    } else if (row === 'page') {
       menu.page = (menu.page + (dir || 1) + PAGES.length) % PAGES.length;
       menu.row = 0;
       out.sound = 'menuSelect';
@@ -105,6 +130,21 @@
       out.close = true;
     }
     return out;
+  }
+
+  function bindPad(menu, code, settings, out) {
+    const info = settings.padInfo;
+    if (!info) return;
+    const map = {};
+    const from = SL.pad.mapFor(info, settings.pad);
+    for (const a of K.ACTIONS) map[a] = from[a].slice();
+    const result = SL.pad.rebind(map, menu.waiting.slice(4), menu.slot, code);
+    menu.message = result.message;
+    out.sound = result.ok ? 'menuSelect' : 'menuError';
+    if (!result.ok) return;
+    menu.waiting = null;
+    settings.pad = { id: info.id, map };
+    out.changed = true;
   }
 
   SL.menu = { PAGES, rows, create, press };

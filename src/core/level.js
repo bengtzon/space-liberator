@@ -141,6 +141,10 @@
       fall: (s, t, y, w, h) => data.falls.push({ x: at(s, t) + C.width + 30, y: fitY(y), w: w || 64, h: h || 48 }),
       wind: (s, t, push, seconds) => event(s, t, w => SL.hazards.wind(w, push, seconds)),
       lightning: (s, t, dx) => event(s, t, w => SL.hazards.lightning(w, dx)),
+      // A bellows of Windfall on a deck (side 1) or under a balloon (-1).
+      bellows: (s, t, side, opts) => fixed('bellows', s, t, side, 46, opts),
+      // A great fan that blows along a band at height y: dir -1 towards the ship, 1 behind it.
+      fan: (s, t, y, dir, opts) => event(s, t, w => { SL.enemies.gale(w, fitY(y), dir, opts); }),
       // The lava of Cindra goes to a new level: h from the bottom (side 1) or top (-1).
       lava: (s, t, h, side) => {
         data.surges.push({ x: at(s, t), h, side: side || 1 });

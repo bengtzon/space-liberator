@@ -11,7 +11,8 @@
     sill: { name: 'MATRON SILL', pitch: 260 },
     vesk: { name: 'PROPRIETOR VESK', pitch: 340 },
     quill: { name: 'DIRECTOR QUILL', pitch: 580 },
-    grudd: { name: 'BARON GRUDD', pitch: 110 }
+    grudd: { name: 'BARON GRUDD', pitch: 110 },
+    bellows: { name: 'CHAIRMAN BELLOWS', pitch: 210 }
   };
 
   // Radio lines: id -> list of [who, text]. Keep them short.
@@ -177,7 +178,28 @@
     coach_meter_1: [['mira', 'You can break that shade meter. Keep shooting it.']],
     coach_meter_2: [['kest', 'Break the meter, then fly into what drops out.']],
     coach_ledger_1: [['mira', 'Shoot the mirror, not the box. The mirror beam burns the book.']],
-    coach_ledger_2: [['kest', 'Turn a mirror near the debt book. It does the rest.']]
+    coach_ledger_2: [['kest', 'Turn a mirror near the debt book. It does the rest.']],
+
+    // Windfall: Rent Day.
+    m13_mines: [['zhurr', 'Balloon mines. Let the wind take them. Not me.'], ['mira', 'A mine that blows into an enemy will hurt that enemy.']],
+    m13_nozzle: [['tavi', 'Shoot the mouth of a bellows. Then it blows the other way.']],
+    m13_tap: [['mira', 'A locked air tap. Shoot it open. Then people breathe free.']],
+    m13_tap_got: [['mira', 'That tap is open. The air there costs nothing now.']],
+    m13_tap_missed: [['mira', 'We passed an air tap. It is still locked.']],
+    m13_pump: [['tavi', 'Air pumps. They pull you in and then they spit.'], ['zhurr', 'I sold him those pumps. I mean, I saw them once.']],
+    m13_bailiff: [['zhurr', 'A rent collector! Behind us! They take anything.'], ['mira', 'Shoot it, and you get back what it took.']],
+    m13_meter: [['mira', 'That is the Air Meter. Shoot the round dial.'], ['zhurr', 'It counts every breath. I am holding mine.']],
+    m13_fans: [['mira', 'Great fans ahead. Fly out of the stream, or use it.'], ['kest', 'Turn a fan around and their shots go back home.']],
+    m13_high: [['bellows', 'You are breathing... very hard. That will cost you.']],
+
+    // The Last Breath.
+    m14_family: [['tavi', 'A family in a rescue balloon. Shoot the rope box.']],
+    m14_family_got: [['tavi', 'They are safe. The little one waved at you.']],
+    m14_family_missed: [['tavi', 'We missed that family. Somebody else must help them.']],
+    m14_kites: [['zhurr', 'Dragon ships on ropes. The wind swings them far.'], ['mira', 'Watch the wind. It shows where they will swing.']],
+    m14_winch: [['mira', 'A great winch holds the dragon ships. Shoot its lit drum.']],
+    m14_props: [['tavi', 'Small drones with propellers. They make their own wind.'], ['tavi', 'Shoot the drone and its wind stops.']],
+    m14_high: [['zhurr', 'There is a small boat here. I could just leave.'], ['zhurr', 'No. I will cut his bill ropes first. One of them.'], ['kest', 'One whole rope. Zhurr, are you feeling all right?']]
   };
 
   // Messages that stop the game: id -> list of [who, text]. A few per mission, each in
@@ -212,6 +234,10 @@
     m12_start: [['mira', 'We are inside the forge. The lava goes higher here.'], ['kest', 'Look at those hammers. Do not be the thing on the anvil.']],
     m12_gate: [['tavi', 'A lava gate ahead. It drips before it pours.'], ['tavi', 'Shoot the wheel on the gate. That shuts it for good.']],
     m12_boss: [['grudd', 'My walking furnace! I made the chair myself. Admire it.'], ['mira', 'Shoot the hammers first. The lava will open the rest.']],
+    m13_start: [['mira', 'See that bellows? It swells up before it blows.'], ['tavi', 'The wind moves you. It moves them and their shots too.']],
+    m13_boss: [['bellows', 'My Collection Engine has come for your payment.'], ['mira', 'Shoot the two horns first. Then the tanks.']],
+    m14_start: [['mira', 'This city is sinking. Bellows is letting the balloons empty.'], ['zhurr', 'He did that to late payers. I used to watch.']],
+    m14_boss: [['bellows', 'Breathe in, friend. Breathe out. Now pay for both.'], ['mira', 'The wind follows his breath. The low valve turns it.']],
     mod_orbiter: [['mira','You have an ORBITER. It circles you, bites, and stops shots.'], ['mira', 'Press {module}: CLOSE protects you, WIDE reaches further.']],
     mod_aegis: [['mira', 'That is an AEGIS shield. It stops shots dead.'], ['mira', 'Press {module}: FRONT for what comes at you, REAR for raiders.']],
     mod_hunter: [['mira', 'A HUNTER. It flies off and shoots on its own.'], ['mira', 'Press {module}: HUNT sends it out, FOLLOW keeps it by you.']]
@@ -511,8 +537,62 @@
         ['tavi', 'Windfall? The cities in the clouds, where air costs money?'],
         ['mira', 'A message just came in. It is Zhurr. He says he knows the way.']
       ],
-      ending: 'TO BE CONTINUED', nextTime: 'NEXT TIME: THE CITIES OF WINDFALL',
       winTitle: 'CINDRA IS FREE', anthem: true
+    },
+    {
+      title: 'RENT DAY',
+      place: 'WINDFALL, THE CITIES IN THE CLOUDS',
+      world: 'windfall', art: 'sky',
+      briefing: [
+        ['mira', 'This is Windfall. The last load of Crown parts flew here.'],
+        ['zhurr', 'It is me, Zhurr. You took my station. I have been here before.'],
+        ['mira', 'Here Chairman Bellows makes people pay for every breath.']
+      ],
+      notes: [
+        ['mira', 'A city that cannot pay is lowered into the clouds.'],
+        ['tavi', 'Bellows blow strong wind here. Watch them fill before they blow.']
+      ],
+      objective: 'CROSS THE CITIES AND BREAK THE COLLECTION ENGINE',
+      bonus: 'BONUS: OPEN THE THREE LOCKED AIR TAPS',
+      goal: 'taps', goalName: 'AIR TAPS OPENED', goalTotal: 3,
+      outro: [
+        ['mira', 'The engine is broken. The sunken cities are coming back up.'],
+        ['tavi', 'People are taking deep breaths. Nobody is counting them.'],
+        ['kest', 'Zhurr. How did you know every door in this place?'],
+        ['zhurr', 'I was the first rent collector of the Crown. I started here.'],
+        ['zhurr', 'I was very good at it. Then I was given a station.'],
+        ['mira', 'We will talk about that. First we stop Bellows.']
+      ]
+    },
+    {
+      title: 'THE LAST BREATH',
+      place: 'WINDFALL, THE AIRSHIP OF BELLOWS',
+      world: 'windfall', art: 'sky',
+      briefing: [
+        ['mira', 'Bellows flies in a great airship. He still holds the air.'],
+        ['kest', 'Zhurr says he knows the way. Do we trust Zhurr?'],
+        ['mira', 'I am not sure. We go to beat Bellows anyway.'],
+        ['zhurr', 'I am right here. I can hear you on this radio.']
+      ],
+      notes: [
+        ['mira', 'Three families are stuck in rescue balloons. Save them.'],
+        ['tavi', 'Dragon ships swing on long ropes in the wind.']
+      ],
+      objective: 'REACH THE AIRSHIP AND BEAT CHAIRMAN BELLOWS',
+      bonus: 'BONUS: SAVE THE THREE FAMILIES',
+      goal: 'families', goalName: 'FAMILIES SAVED', goalTotal: 3,
+      outro: [
+        ['mira', 'Bellows is beaten. The air in Windfall is free.'],
+        ['tavi', 'His papers say where the air went. It was pumped far away.'],
+        ['kest', 'It says: food for the Crown. The Crown eats air?'],
+        ['mira', 'Not eats. Something big in there is breathing.'],
+        ['zhurr', 'I cut a rope today. Did everybody see that?'],
+        ['mira', 'Look at the last page. There is a face drawn on it.'],
+        ['mira', 'It is my face. It was sent from a moon called Glassen.'],
+        ['tavi', 'Then we fly to Glassen next. We find out who drew it.']
+      ],
+      ending: 'TO BE CONTINUED', nextTime: 'NEXT TIME: THE CRYSTAL MOON OF GLASSEN',
+      winTitle: 'WINDFALL IS FREE', anthem: true
     }
   ];
 
@@ -525,7 +605,7 @@
     world('solm', 'SOLM', 'PROPRIETOR VESK', ['gold', 'rust'], [6, 7]),
     world('horol', 'HOROL', 'DIRECTOR QUILL', ['orange', 'gun'], [8, 9]),
     world('cindra', 'CINDRA', 'BARON GRUDD', ['red', 'smoke'], [10, 11]),
-    world('windfall', 'WINDFALL', 'CHAIRMAN BELLOWS', ['hull', 'violet'], [], ['RENT DAY', 'THE LAST BREATH']),
+    world('windfall', 'WINDFALL', 'CHAIRMAN BELLOWS', ['hull', 'violet'], [12, 13]),
     world('glassen', 'GLASSEN', 'LADY VAINE', ['violet', 'cyan'], [], ['HALL OF FACES', 'THE FAIREST SKY']),
     world('limbra', 'LIMBRA', 'ARCHIVIST NULL', ['deep', 'olive'], [], ['THE NIGHT SHELVES', 'THE TRUE PAGE']),
     world('crown', 'CROWN', 'THE CROWN', ['gold', 'red'], [], ['OLD ENEMIES', 'NINE VOICES', 'THE LAST SONG'])
@@ -679,7 +759,7 @@
   }
 
   // Names the keys in a text, so that a change of keys shows at once.
-  const fill = (text, settings) => text.replace(/\{(\w+)\}/g, (m, action) => SL.keys.name(settings.keys[action]));
+  const fill = (text, settings) => text.replace(/\{(\w+)\}/g, (m, action) => SL.keys.label(settings, action));
   // [who, shown, spoken, the sentences as [shown, spoken]].
   const filled = (lines, settings) => lines.map(([who, text]) => [who, fill(text, settings), SL.speech.spoken(text),
     sentences(text).map(part => [fill(part, settings), SL.speech.spoken(part)])]);

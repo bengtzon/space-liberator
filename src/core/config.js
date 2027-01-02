@@ -1,7 +1,7 @@
 // Tuning values. Times are in fixed steps (60 per second), distances in internal pixels.
 (function (SL) {
   'use strict';
-  SL.VERSION = '1.7.0';      // also in the script addresses of index.html
+  SL.VERSION = '1.8.0';      // also in the script addresses of index.html
   SL.CONFIG = Object.freeze({
     // The playing field. Figures keep their size in pixels, so a larger field shows
     // more of the world.
@@ -46,6 +46,8 @@
       // With nobody there the game goes on after a while, and ends by itself.
       dialogSteps: 90 * 60, gameOverSteps: 30 * 60, entrySteps: 30 * 60,
       selectSteps: 20 * 60, briefingSteps: 30 * 60, briefingGuard: 40,
+      // A wait for a joystick button that nobody answers is given up.
+      bindSteps: 10 * 60,
       // Long enough for the hymn to reach full orchestra; fire skips it.
       victorySteps: 28 * 60, victoryGuard: 5 * 60, resultSteps: 20 * 60,
       demoTitleSteps: 8 * 60, demoPlaySteps: 14 * 60, demoScoreSteps: 6 * 60, demoStorySteps: 9 * 60

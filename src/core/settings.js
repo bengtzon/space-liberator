@@ -27,7 +27,7 @@
 
   function defaults() {
     return { music: 7, sound: 8, shake: true, radio: 'nopause', autofire: true, voices: true, voice: 8,
-      rev: REV, keys: SL.keys.preset('arrows') };
+      rev: REV, keys: SL.keys.preset('arrows'), pad: null };
   }
 
   // Raised when a default changes that saved settings should also get, once.
@@ -59,6 +59,7 @@
     if (!(raw.rev >= REV) && out.radio === 'pause') out.radio = 'nopause';
     const keys = completeKeys(raw.keys);
     if (SL.keys.valid(keys)) for (const a of SL.keys.ACTIONS) out.keys[a] = keys[a];
+    out.pad = SL.pad.sanitize(raw.pad);
     return out;
   }
 

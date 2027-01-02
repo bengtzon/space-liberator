@@ -9,7 +9,7 @@
   const W = C.ui.width, H = C.ui.height, CX = W / 2;
   const TOP = C.design.top;
 
-  const NAME_COLORS = { mira: R.teal[6], zhurr: R.red[6], kest: R.gold[6], tavi: R.green[6], sill: R.violet[6], vesk: R.orange[6], quill: R.hull[5], grudd: R.rust[6] };
+  const NAME_COLORS = { mira: R.teal[6], zhurr: R.red[6], kest: R.gold[6], tavi: R.green[6], sill: R.violet[6], vesk: R.orange[6], quill: R.hull[5], grudd: R.rust[6], bellows: R.cyan[5] };
 
   // ---- portraits, 48 x 48, two mouth positions ----------------------------
 
@@ -196,7 +196,34 @@
     return p.img;
   }
 
-  const PAINTERS = { mira, zhurr, kest, tavi, sill, vesk, quill, grudd };
+  // A round, short-winded landlord: rosy cheeks, thin white hair, a tall hat, a high
+  // collar and a great gold watch chain for counting breaths.
+  function bellows(open) {
+    const p = art.painter(48, 48);
+    p.rect(0, 0, 48, 48, 'cyan', 0.62, { bevel: 0 });
+    p.ellipse(9, 38, 12, 6, 'hull', 0.9, { bevel: 0 });
+    p.poly([[1, 48], [5, 36], [16, 31], [32, 31], [43, 36], [47, 48]], 'violet', 0.48);
+    p.poly([[17, 31], [31, 31], [24, 42]], 'hull', 0.86);
+    p.ellipse(24, 22, 15, 13, 'rust', 0.88, { bevel: 0.14 });
+    p.rect(13, 2, 22, 10, 'gun', 0.4);
+    p.rect(8, 11, 32, 3, 'gun', 0.5);
+    p.rect(13, 9, 22, 2, 'red', 0.6, { bevel: 0 });
+    for (const x of [9, 39]) p.sphere(x, 20, 4, 'hull', 0.8);
+    for (const x of [18, 30]) {
+      p.line(x - 3, 17, x + 2, 16, R.hull[3]);
+      p.rect(x - 1, 20, 3, 2, 'night', 0.6, { bevel: 0 });
+    }
+    for (const x of [13, 35]) p.sphere(x, 26, 3, 'red', 0.72);
+    p.sphere(24, 25, 3.5, 'rust', 0.8);
+    p.poly([[15, 29], [24, 27], [33, 29], [24, 31]], 'hull', 0.82);
+    if (open) p.ellipse(24, 33, 4, 3, 'night', 0.5, { bevel: 0 });
+    else p.line(21, 33, 27, 33, R.red[3]);
+    for (let x = 14; x <= 34; x += 4) p.sphere(x, 43 + Math.abs(24 - x) / -5 + 2, 1.6, 'gold', 0.7);
+    p.sphere(35, 43, 4, 'gold', 0.62);
+    return p.img;
+  }
+
+  const PAINTERS = { mira, zhurr, kest, tavi, sill, vesk, quill, grudd, bellows };
 
   function create(ctx, screens, sprites) {
     const faces = {};
@@ -233,7 +260,7 @@
         rowY += 10;
       }
       if (t > C.flow.dialogGuard) {
-        screens.center('PRESS ' + SL.keys.name(settings.keys.fire) + ' OR ENTER TO CONTINUE', y + height - 30,
+        screens.center('PRESS ' + SL.keys.label(settings, 'fire') + (settings.padShown ? '' : ' OR ENTER') + ' TO CONTINUE', y + height - 30,
           Math.floor(time / 30) % 2 ? R.gold[7] : R.gold[5]);
       }
     }
@@ -384,6 +411,17 @@
         gfx.rect(ctx, x + 268, y + 16, 12, 24, R.smoke[3]);
         gfx.rect(ctx, x + 246, y + 78, 24, 22, R.orange[5]);
         for (let k = 0; k < 4; k++) gfx.rect(ctx, x + 248 + k * 6, y + 78, 2, 22, R.night[1]);
+      } else if (kind === 'sky') {
+        gfx.rect(ctx, x + 4, y + 4, 312, 142, R.blue[5]);
+        for (let i = 0; i < 9; i++) gfx.disc(ctx, x + 30 + i * 32, y + 132 - (i * 13) % 14, 20, i % 2 ? R.hull[6] : R.hull[7]);
+        gfx.rect(ctx, x + 4, y + 132, 312, 14, R.hull[6]);
+        for (const [dx, dy, r, tone] of [[64, 44, 18, R.red[5]], [150, 36, 22, R.gold[5]], [248, 50, 26, R.violet[5]]]) {
+          gfx.disc(ctx, x + dx, y + dy, r, tone);
+          gfx.rect(ctx, x + dx - 9, y + dy + r, 1, 18, R.rust[2]);
+          gfx.rect(ctx, x + dx + 8, y + dy + r, 1, 18, R.rust[2]);
+          gfx.rect(ctx, x + dx - 18, y + dy + r + 16, 36, 8, R.rust[3]);
+          gfx.rect(ctx, x + dx - 10, y + dy + r + 8, 10, 8, R.orange[5]);
+        }
       } else if (kind === 'city') {
         for (let i = 0; i < 12; i++) {
           const h = 30 + (i * 41) % 60;
@@ -442,7 +480,7 @@
       const lines = settings ? SL.story.briefingLines(mission, settings) : m.briefing;
       dialogue(lines, t, 250, time, read, settings ? 504 : 430);
       if (settings && Math.floor(time / 30) % 2) {
-        screens.center('PRESS ' + SL.keys.name(settings.keys.fire) + ' TO SKIP', 510, R.steel[5]);
+        screens.center('PRESS ' + SL.keys.label(settings, 'fire') + ' TO SKIP', 510, R.steel[5]);
       }
     }
 
@@ -652,6 +690,11 @@
       }
     }
 
+    // Windfall free: the sunken cities rise out of the clouds on full balloons.
+    function freedSky(t) {
+      SL.windArt.victory(gfx, ctx, t, W, H);
+    }
+
     function victory(mission, t, lines, time, script) {
       const kind = SL.story.MISSIONS[mission].art;
       if (kind === 'orbit') freedOrbit(t);
@@ -660,6 +703,7 @@
       else if (kind === 'dunes') freedDunes(t);
       else if (kind === 'city') freedCity(t);
       else if (kind === 'forge') freedForge(t);
+      else if (kind === 'sky') freedSky(t);
       else freedCamp(t);
       ctx.globalAlpha = 0.82;
       gfx.rect(ctx, 0, 392, W, H - 392, R.night[0]);
@@ -699,7 +743,7 @@
       else if (next) screens.center('NEXT: ' + next.title, 390, R.steel[6], 3);
       if (m.ending) screens.center(m.nextTime || '', 446, R.steel[5]);
       else screens.center('YOUR EQUIPMENT COMES WITH YOU', 446, R.steel[5]);
-      if (t > 90) screens.center('PRESS ' + SL.keys.name(settings.keys.fire) + ' TO CONTINUE', 500, Math.floor(time / 30) % 2 ? R.steel[6] : R.steel[4]);
+      if (t > 90) screens.center('PRESS ' + SL.keys.label(settings, 'fire') + ' TO CONTINUE', 500, Math.floor(time / 30) % 2 ? R.steel[6] : R.steel[4]);
     }
 
     return { radio, radioPlace, pause, briefing, victory, result, portrait };

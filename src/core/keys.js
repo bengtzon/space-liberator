@@ -32,6 +32,12 @@
     return String(code).replace(/^Key|^Digit/, '').replace(/^Numpad/, 'NUM ').toUpperCase().slice(0, 9);
   }
 
+  // What a text on the screen calls an action: the joystick button when the joystick was
+  // last used (settings.padShown, which is never saved), else the key.
+  function label(settings, action) {
+    return settings.padShown ? settings.padShown[action] : name(settings.keys[action]);
+  }
+
   function preset(id) {
     return Object.assign({}, LAYOUTS[id].map);
   }
@@ -69,5 +75,5 @@
     return !!map && ACTIONS.every(a => bindable(map[a])) && new Set(ACTIONS.map(a => map[a])).size === ACTIONS.length;
   }
 
-  SL.keys = { ACTIONS, ACTION_NAMES, LAYOUTS, SYSTEM, name, preset, layoutOf, bindable, rebind, valid };
+  SL.keys = { ACTIONS, ACTION_NAMES, LAYOUTS, SYSTEM, name, label, preset, layoutOf, bindable, rebind, valid };
 })(globalThis.SL || (globalThis.SL = {}));

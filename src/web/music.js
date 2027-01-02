@@ -179,6 +179,21 @@
           out(g, side * 0.7, 0.25);
         }
       },
+      // A woodwind: a hollow tone with breath at its start and a late, slow vibrato.
+      reed(at, n, len) {
+        const g = env(at, 0.06, 0.13 * n.vel, len, 0.18);
+        const f = filtered('lowpass', 2200, g, 0, at, len);
+        const a = osc('square', hz(n.midi), at, at + len + 0.25, f);
+        osc('triangle', hz(n.midi) * 2, at, at + len + 0.25, f, 4);
+        if (len > 0.3) {
+          const depth = ctx.createGain();
+          depth.gain.value = hz(n.midi) * 0.007;
+          depth.connect(a.frequency);
+          osc('sine', 5, at + 0.2, at + len + 0.25, depth);
+        }
+        hiss(at, 0.07, 'bandpass', hz(n.midi) * 3, 0.05 * n.vel, -0.25);
+        out(g, -0.25, 0.4);
+      },
       brass(at, n, len) {
         const g = env(at, 0.05, 0.11 * n.vel, len, 0.15);
         const f = filtered('lowpass', 500, g, 2400, at, Math.min(0.25, len));
